@@ -246,9 +246,15 @@ export const apiClient = {
   // Health check
   health: () => api.get('/api/health'),
 
-  // Scraping
-  startScrape: (request: ScrapeRequest) => api.post<{ job_id: number }>('/api/scrape', request),
-  getScrapeStatus: (jobId: number) => api.get<ScrapeJob>(`/api/scrape/status/${jobId}`),
+  // Scraping (admin-authenticated)
+  startScrape: (request: ScrapeRequest) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
+    return api.post<{ job_id: number }>('/api/scrape', request, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+  },
+  getScrapeStatus: (jobId: number) => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
+    return api.get<ScrapeJob>(`/api/scrape/status/${jobId}`, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+  },
 
   // Companies
   getCompanies: (filters: CompanyFilter) =>
