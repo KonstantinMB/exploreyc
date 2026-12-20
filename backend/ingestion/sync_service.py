@@ -30,16 +30,37 @@ def run_sync(db, sources=None, full=False):
             # violation) is skipped and logged, never aborting the whole source or
             # losing the cursor progress.
             upserted, failed = 0, 0
-            for row in result.rows:
-                try:
-                    db.insert_company(row)
-                    upserted += 1
-                except Exception as row_err:  # noqa: BLE001
-                    failed += 1
-                    logger.warning(
-                        "sync %s: skipped row source_id=%s slug=%s: %s",
-                        key, row.get("source_id"), row.get("slug"), row_err,
-                    )
+            rows = list(result.rows)
+            if rows and hasattr(db, "bulk_insert_companies"):
+                chunk_size = 250
+                for start in range(0, len(rows), chunk_size):
+                    chunk = rows[start:start + chunk_size]
+                    try:
+                        db.bulk_insert_companies(chunk, batch_size=chunk_size)
+                        upserted += len(chunk)
+                    except Exception as chunk_err:  # noqa: BLE001 — isolate poison row within chunk
+                        logger.warning("sync %s: bulk chunk failed (%s), falling back per-row", key, chunk_err)
+                        for row in chunk:
+                            try:
+                                db.insert_company(row)
+                                upserted += 1
+                            except Exception as row_err:  # noqa: BLE001
+                                failed += 1
+                                logger.warning(
+                                    "sync %s: skipped row source_id=%s slug=%s: %s",
+                                    key, row.get("source_id"), row.get("slug"), row_err,
+                                )
+            else:
+                for row in rows:
+                    try:
+                        db.insert_company(row)
+                        upserted += 1
+                    except Exception as row_err:  # noqa: BLE001
+                        failed += 1
+                        logger.warning(
+                            "sync %s: skipped row source_id=%s slug=%s: %s",
+                            key, row.get("source_id"), row.get("slug"), row_err,
+                        )
             _soft_remove(db, key, result.removed_source_ids)
             db.save_sync_state(key, result.cursor, "ok", upserted)
             results[key] = {"upserted": upserted, "failed": failed,

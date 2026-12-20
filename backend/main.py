@@ -1659,18 +1659,26 @@ def normalize_batch_name(batch_name: str) -> str:
     batch = batch_name.strip()
 
     # If already in full format, return as-is
-    if any(season in batch for season in ["Winter", "Summer"]):
+    if any(season in batch for season in ["Winter", "Spring", "Summer", "Fall"]):
         return batch
 
-    # Convert short format (e.g., "W24", "S23")
-    if len(batch) >= 2:
-        season_code = batch[0].upper()
-        year_suffix = batch[1:]
+    # Convert short format (e.g., "W24", "S23", "SP26", "F26", "X26")
+    upper = batch.upper()
+    if upper.startswith("SP") and len(upper) >= 3:
+        season_code, year_suffix = "SP", upper[2:]
+    elif len(upper) >= 2:
+        season_code, year_suffix = upper[0], upper[1:]
+    else:
+        season_code, year_suffix = "", ""
 
+    if season_code:
         # Map season codes
         season_map = {
             'W': 'Winter',
+            'SP': 'Spring',
+            'X': 'Spring',
             'S': 'Summer',
+            'F': 'Fall',
         }
 
         if season_code in season_map:
@@ -2006,7 +2014,7 @@ async def _run_source_sync(full: bool = False):
     try:
         db.backfill_dedupe_keys()
         results = sync_service.run_sync(db, full=full)
-        embedded = sync_service.embed_missing(db)
+        embedded = sync_service.embed_missing(db, limit=500)
         # Drop HN/PH rows that carry a YC batch — they duplicate the canonical YC row.
         deduped = (
             db.delete_source_companies_with_batch()
