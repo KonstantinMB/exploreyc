@@ -105,6 +105,9 @@ research_query_limiter = ResearchRateLimiter(max_requests=5, window_seconds=60)
 subscribe_limiter = ResearchRateLimiter(max_requests=3, window_seconds=60)
 scrape_limiter = ResearchRateLimiter(max_requests=3, window_seconds=3600)
 dev_auth_limiter = ResearchRateLimiter(max_requests=10, window_seconds=3600)  # signup/login per IP
+admin_auth_limiter = ResearchRateLimiter(max_requests=10, window_seconds=900)  # admin login per IP
+terminal_alert_limiter = ResearchRateLimiter(max_requests=10, window_seconds=3600)
+contact_form_limiter = ResearchRateLimiter(max_requests=5, window_seconds=3600)
 
 
 def _enforce_rate_limit(limiter: ResearchRateLimiter, request_obj: Request, label: str) -> None:
@@ -162,7 +165,7 @@ app.add_middleware(
     allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
-    allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+    allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With", "X-Admin-Secret", "X-API-Key"],
 )
 
 # Initialize database, scraper service, email service, and company cache
@@ -315,15 +318,19 @@ async def health():
 
 # Admin Authentication Endpoints
 @app.post("/api/admin/login")
-async def admin_login(request: AdminLoginRequest):
+async def admin_login(request: AdminLoginRequest, request_obj: Request):
     """Admin login endpoint"""
+    import secrets as _secrets
+    _enforce_rate_limit(admin_auth_limiter, request_obj, "admin login attempts")
     admin_username = os.environ.get("ADMIN_USERNAME")
     admin_password = os.environ.get("ADMIN_PASSWORD")
 
     if not admin_username or not admin_password:
         raise HTTPException(status_code=500, detail="Admin credentials not configured")
 
-    if request.username != admin_username or request.password != admin_password:
+    valid_user = _secrets.compare_digest(request.username.encode(), admin_username.encode())
+    valid_pass = _secrets.compare_digest(request.password.encode(), admin_password.encode())
+    if not (valid_user and valid_pass):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     token = create_admin_session(request.username)
@@ -476,7 +483,12 @@ async def get_enrichment_stats(session: dict = Depends(verify_admin_session)):
 
 
 @app.post("/api/scrape")
-async def start_scrape(request: ScrapeRequest, background_tasks: BackgroundTasks, request_obj: Request):
+async def start_scrape(
+    request: ScrapeRequest,
+    background_tasks: BackgroundTasks,
+    request_obj: Request,
+    session: dict = Depends(verify_admin_session),
+):
     """Start a new scraping job"""
     _enforce_rate_limit(scrape_limiter, request_obj, "scrape jobs")
 
@@ -539,7 +551,7 @@ async def start_scrape(request: ScrapeRequest, background_tasks: BackgroundTasks
 
 
 @app.get("/api/scrape/status/{job_id}")
-async def get_scrape_status(job_id: int):
+async def get_scrape_status(job_id: int, session: dict = Depends(verify_admin_session)):
     """Get the status of a scraping job"""
     job = db.get_scrape_job(job_id)
 
@@ -646,8 +658,9 @@ class TerminalAlertSubscribeRequest(BaseModel):
 
 
 @app.post("/api/terminal/alerts")
-async def subscribe_terminal_alerts(req: TerminalAlertSubscribeRequest):
+async def subscribe_terminal_alerts(req: TerminalAlertSubscribeRequest, request_obj: Request):
     """Subscribe an email and/or HTTPS webhook URL to watchlist company change alerts."""
+    _enforce_rate_limit(terminal_alert_limiter, request_obj, "terminal alert subscriptions")
     from terminal_alerts import subscribe_terminal_alert
     try:
         sub = subscribe_terminal_alert(
@@ -890,13 +903,43 @@ async def proxy_logo(url: str):
         raise HTTPException(status_code=400, detail="Invalid URL")
     try:
         parsed = urlparse(url)
-        domain = parsed.netloc.lower().replace("www.", "")
-        if not any(allowed in domain for allowed in _LOGO_PROXY_ALLOWED):
+        if parsed.username or parsed.password or parsed.port not in (None, 443):
+            raise HTTPException(status_code=400, detail="Invalid URL")
+        host = (parsed.hostname or "").lower().removeprefix("www.")
+        if not host or not any(host == allowed or host.endswith("." + allowed) for allowed in _LOGO_PROXY_ALLOWED):
             raise HTTPException(status_code=400, detail="Domain not allowed")
-        r = requests.get(url, timeout=5, headers={"User-Agent": "YCExplorer/1.0"}, stream=True)
+        r = requests.get(
+            url,
+            timeout=5,
+            headers={"User-Agent": "YCExplorer/1.0"},
+            stream=True,
+            allow_redirects=False,
+        )
         r.raise_for_status()
-        content_type = r.headers.get("Content-Type", "image/png")
-        return Response(content=r.content, media_type=content_type)
+        content_type = (r.headers.get("Content-Type") or "image/png").split(";")[0].strip().lower()
+        if not content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Target did not return an image")
+        chunks = []
+        total_bytes = 0
+        max_bytes = 2 * 1024 * 1024
+        for chunk in r.iter_content(chunk_size=65536):
+            if not chunk:
+                continue
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                raise HTTPException(status_code=413, detail="Image too large")
+            chunks.append(chunk)
+        return Response(
+            content=b"".join(chunks),
+            media_type=content_type,
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "sandbox",
+                "Cache-Control": "public, max-age=86400",
+            },
+        )
+    except HTTPException:
+        raise
     except requests.RequestException as e:
         logger.warning(f"Logo proxy failed for {url[:80]}: {e}")
         raise HTTPException(status_code=502, detail="Failed to fetch image")
@@ -1073,7 +1116,7 @@ async def unsubscribe(request: UnsubscribeRequest):
 
 
 @app.get("/api/subscription/{email}")
-async def get_subscription(email: str):
+async def get_subscription(email: str, session: dict = Depends(verify_admin_session)):
     """Get subscription details (for settings page)"""
     subscription = db.get_subscription(email)
     if not subscription:
@@ -1086,7 +1129,7 @@ async def get_subscription(email: str):
 
 
 @app.put("/api/subscription/{email}/preferences")
-async def update_preferences(email: str, preferences: dict):
+async def update_preferences(email: str, preferences: dict, session: dict = Depends(verify_admin_session)):
     """Update subscription preferences"""
     success = db.update_subscription_preferences(email, preferences)
     if success:
@@ -1102,8 +1145,9 @@ class ContactFormRequest(BaseModel):
 
 
 @app.post("/api/contact")
-async def submit_contact_form(request: ContactFormRequest):
+async def submit_contact_form(request: ContactFormRequest, request_obj: Request):
     """Submit contact/feature idea form (emails to ideas@exploreyc.com via Resend)"""
+    _enforce_rate_limit(contact_form_limiter, request_obj, "contact messages")
     if not request.email or not request.message.strip():
         raise HTTPException(status_code=400, detail="Email and message are required")
     success = email_service.send_contact_form(
@@ -1981,12 +2025,13 @@ async def register_feature_interest(request: FeatureInterestRequest):
 
 def _verify_cron_secret(request: Request):
     """Verify cron endpoints are called with correct secret"""
+    import secrets as _secrets
     cron_secret = (os.environ.get("CRON_SECRET") or "").strip()
     if not cron_secret:
         raise HTTPException(status_code=500, detail="CRON_SECRET not configured")
     expected = f"Bearer {cron_secret}"
     got = (request.headers.get("Authorization") or "").strip()
-    if not got or got != expected:
+    if not got or not _secrets.compare_digest(got.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Invalid or missing Authorization")
 
 
@@ -3279,7 +3324,10 @@ class UploadHiringDataRequest(BaseModel):
 
 
 @app.post("/api/hiring/upload-from-browser")
-async def upload_hiring_data_from_browser(request: UploadHiringDataRequest):
+async def upload_hiring_data_from_browser(
+    request: UploadHiringDataRequest,
+    session: dict = Depends(verify_admin_session),
+):
     """
     Accept hiring data fetched from browser and save to database.
     Can be called from browser console to upload companies and jobs.
