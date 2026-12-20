@@ -2,13 +2,12 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
-import { Search, TrendingUp, Building2, Briefcase, Users, Zap } from 'lucide-react';
+import { Search, TrendingUp, Building2, Briefcase, Users, AlertTriangle } from 'lucide-react';
 import { apiClient } from '../lib/api';
 import { JobCard } from '../components/hiring/JobCard';
 import { JobFilters } from '../components/hiring/JobFilters';
 import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
-import { GridPattern } from '../components/ui/grid-pattern';
+import { PageHeader } from '../components/ui/PageHeader';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import type { Company, HiringFilters, Job, JobWithCompany } from '../types/hiring';
@@ -162,31 +161,18 @@ export function HiringBoardPage() {
         />
       </Helmet>
 
-      <div className="relative min-h-screen bg-background pb-24">
-        {/* Background patterns */}
-        <DotPattern color="hsl(var(--primary) / 0.15)" size={24} radius={0.5} />
-        <GridPattern size={32} className="opacity-50" />
-
-        {/* Content */}
-        <div className="relative z-10 container mx-auto px-4 py-8 md:py-12">
+      <div className="min-h-screen bg-background font-sans pb-24">
+        <div className="container mx-auto px-4 py-8 md:py-12">
           {/* Hero Header */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-12"
+            className="mb-8"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#FB651E]/10 border border-[#FB651E]/30 rounded-full mb-6">
-              <Zap className="h-4 w-4 text-[#FB651E]" />
-              <span className="text-sm font-mono text-[#FB651E]">Live Hiring Board</span>
-            </div>
-
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
-              <span className="font-mono text-[#FB651E]">&gt;</span> YC Hiring Board
-            </h1>
-            <p className="text-lg text-muted-foreground font-mono max-w-2xl">
-              {filteredAndSortedJobs.length || '1,425+'} live job openings from Y Combinator companies.
-              Filter by role, batch, location. One-click apply.
-            </p>
+            <PageHeader
+              title="YC Hiring Board"
+              subtitle={`${filteredAndSortedJobs.length || '1,425+'} live job openings from Y Combinator companies. Filter by role, batch, and location.`}
+            />
           </motion.div>
 
           {/* Stats Grid */}
@@ -195,19 +181,19 @@ export function HiringBoardPage() {
               variants={containerVariants}
               initial="hidden"
               animate="show"
-              className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12"
+              className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10"
             >
               <motion.div variants={itemVariants} whileHover={{ y: -4 }}>
-                <HackerCard glowColor="orange" className="p-4 cursor-default transition-all duration-300">
+                <HackerCard className="p-4 cursor-default transition-all duration-300">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-[#FB651E]/10 rounded-lg">
-                      <Briefcase className="h-5 w-5 text-[#FB651E]" />
+                    <div className="p-2 bg-[#FF6600]/10 rounded-lg">
+                      <Briefcase className="h-5 w-5 text-[#FF6600]" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        JOBS_OPEN:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Open roles
                       </div>
-                      <div className="text-2xl font-bold font-mono text-[#FB651E] tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-[var(--w-accent-ink)] tabular-nums">
                         {hiringStats.totalJobs || '1.4K+'}
                       </div>
                     </div>
@@ -216,16 +202,16 @@ export function HiringBoardPage() {
               </motion.div>
 
               <motion.div variants={itemVariants} whileHover={{ y: -4 }}>
-                <HackerCard glowColor="green" className="p-4 cursor-default transition-all duration-300">
+                <HackerCard className="p-4 cursor-default transition-all duration-300">
                   <div className="flex items-center gap-3">
                     <div className="p-2 bg-emerald-500/10 rounded-lg">
                       <Building2 className="h-5 w-5 text-emerald-500" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        HIRING_COMPANIES:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Hiring companies
                       </div>
-                      <div className="text-2xl font-bold font-mono text-emerald-500 tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {hiringStats.hiringCompanies || '1.4K'}
                       </div>
                     </div>
@@ -234,16 +220,16 @@ export function HiringBoardPage() {
               </motion.div>
 
               <motion.div variants={itemVariants} whileHover={{ y: -4 }}>
-                <HackerCard glowColor="blue" className="p-4 cursor-default transition-all duration-300">
+                <HackerCard className="p-4 cursor-default transition-all duration-300">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-blue-500/10 rounded-lg">
-                      <TrendingUp className="h-5 w-5 text-blue-500" />
+                    <div className="p-2 bg-[#FF6600]/10 rounded-lg">
+                      <TrendingUp className="h-5 w-5 text-[#FF6600]" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        NEW_THIS_WEEK:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        New this week
                       </div>
-                      <div className="text-2xl font-bold font-mono text-blue-500 tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-foreground tabular-nums">
                         {hiringStats.newJobsThisWeek || '50+'}
                       </div>
                     </div>
@@ -252,16 +238,16 @@ export function HiringBoardPage() {
               </motion.div>
 
               <motion.div variants={itemVariants} whileHover={{ y: -4 }}>
-                <HackerCard glowColor="purple" className="p-4 cursor-default transition-all duration-300">
+                <HackerCard className="p-4 cursor-default transition-all duration-300">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-violet-500/10 rounded-lg">
-                      <Users className="h-5 w-5 text-violet-500" />
+                    <div className="p-2 bg-[#FF6600]/10 rounded-lg">
+                      <Users className="h-5 w-5 text-[#FF6600]" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        AVG_SALARY:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Average salary
                       </div>
-                      <div className="text-2xl font-bold font-mono text-violet-500 tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-foreground tabular-nums">
                         ${hiringStats.avgSalary ? (hiringStats.avgSalary / 1000).toFixed(0) : '150'}K
                       </div>
                     </div>
@@ -285,7 +271,7 @@ export function HiringBoardPage() {
                 placeholder="Search jobs, companies, roles..."
                 value={filters.searchQuery}
                 onChange={(e) => setFilters({ ...filters, searchQuery: e.target.value })}
-                className="pl-10 font-mono"
+                className="pl-10 rounded-md"
               />
             </div>
 
@@ -294,7 +280,7 @@ export function HiringBoardPage() {
                 variant={sortBy === 'recent' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setSortBy('recent')}
-                className={sortBy === 'recent' ? 'bg-[#FB651E] hover:bg-[#E65C00]' : ''}
+                className={sortBy === 'recent' ? 'rounded-md bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]' : 'rounded-md'}
               >
                 Recent
               </Button>
@@ -302,7 +288,7 @@ export function HiringBoardPage() {
                 variant={sortBy === 'salary' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setSortBy('salary')}
-                className={sortBy === 'salary' ? 'bg-[#FB651E] hover:bg-[#E65C00]' : ''}
+                className={sortBy === 'salary' ? 'rounded-md bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]' : 'rounded-md'}
               >
                 Salary
               </Button>
@@ -319,7 +305,7 @@ export function HiringBoardPage() {
                 transition={{ delay: 0.3 }}
                 className="hidden lg:block"
               >
-                <HackerCard glowColor="blue" className="p-6 sticky top-24">
+                <HackerCard className="p-6 sticky top-24">
                   <JobFilters
                     filters={filters}
                     onFiltersChange={setFilters}
@@ -349,7 +335,7 @@ export function HiringBoardPage() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: i * 0.05 }}
                     >
-                      <div className="h-64 bg-muted/40 rounded-lg border border-border animate-pulse" />
+                      <div className="h-64 bg-muted/40 rounded-xl border border-border animate-pulse" />
                     </motion.div>
                   ))}
                 </div>
@@ -359,11 +345,11 @@ export function HiringBoardPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-center justify-center py-24"
                 >
-                  <div className="text-center font-mono text-muted-foreground max-w-md">
-                    <div className="w-16 h-16 mx-auto bg-red-500/10 rounded-lg flex items-center justify-center mb-4">
-                      <span className="text-3xl">⚠️</span>
+                  <div className="text-center text-muted-foreground max-w-md">
+                    <div className="w-14 h-14 mx-auto bg-red-500/10 border border-red-500/25 rounded-xl flex items-center justify-center mb-4">
+                      <AlertTriangle className="h-7 w-7 text-red-500" />
                     </div>
-                    <div className="text-lg font-medium mb-2">Error loading jobs</div>
+                    <div className="text-lg font-semibold text-foreground mb-2">Error loading jobs</div>
                     <div className="text-sm">
                       Failed to fetch hiring board data. Please check your connection and try again.
                     </div>
@@ -375,11 +361,11 @@ export function HiringBoardPage() {
                   animate={{ opacity: 1, y: 0 }}
                   className="flex items-center justify-center py-24"
                 >
-                  <div className="text-center font-mono text-muted-foreground max-w-md">
-                    <div className="w-16 h-16 mx-auto bg-[#FB651E]/10 rounded-lg flex items-center justify-center mb-4">
-                      <span className="text-3xl">🔍</span>
+                  <div className="text-center text-muted-foreground max-w-md">
+                    <div className="w-14 h-14 mx-auto bg-[#FF6600]/10 border border-[#FF6600]/25 rounded-xl flex items-center justify-center mb-4">
+                      <Search className="h-7 w-7 text-[#FF6600]" />
                     </div>
-                    <div className="text-lg font-medium mb-2">No jobs found</div>
+                    <div className="text-lg font-semibold text-foreground mb-2">No jobs found</div>
                     <div className="text-sm mb-6">
                       Try adjusting your filters or clearing your search
                     </div>
@@ -396,7 +382,7 @@ export function HiringBoardPage() {
                         salaryMax: null,
                         searchQuery: '',
                       })}
-                      className="border-[#FB651E]/30 hover:border-[#FB651E]/50 text-[#FB651E]"
+                      className="rounded-md border-border hover:bg-muted text-foreground"
                     >
                       Clear all filters
                     </Button>
@@ -412,8 +398,9 @@ export function HiringBoardPage() {
 
               {/* Results count */}
               {filteredAndSortedJobs.length > 0 && (
-                <div className="mt-8 text-center text-sm text-muted-foreground font-mono">
-                  Showing {filteredAndSortedJobs.length} of {hiringData?.jobs.length || 0} jobs
+                <div className="mt-8 text-center text-sm text-muted-foreground">
+                  Showing <span className="font-mono tabular-nums">{filteredAndSortedJobs.length}</span> of{' '}
+                  <span className="font-mono tabular-nums">{hiringData?.jobs.length || 0}</span> jobs
                 </div>
               )}
             </motion.div>

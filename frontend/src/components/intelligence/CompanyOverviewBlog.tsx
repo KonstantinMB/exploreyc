@@ -63,7 +63,7 @@ export function CompanyOverviewBlog({
       className="mb-12"
     >
       {/* Hero Background */}
-      <div className="bg-white dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden mb-8">
+      <div className="bg-card border border-border rounded-xl overflow-hidden mb-8">
         <div className="px-6 py-8 md:px-10 md:py-12">
           {/* Content */}
           <motion.div
@@ -87,7 +87,7 @@ export function CompanyOverviewBlog({
               {badges.map((badge) => (
                 <span
                   key={badge}
-                  className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30"
+                  className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted/40 text-foreground border border-border"
                 >
                   {badge}
                 </span>

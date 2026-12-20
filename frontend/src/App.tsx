@@ -250,7 +250,28 @@ function LayoutContent() {
   // /api/world/globe payload, and before the merge it lived outside <Layout>
   // entirely — making the globe wait on 8,600 unrelated company rows would be
   // a straight regression paid for by every visitor arriving from a plot link.
-  const chromeOnly = location.pathname === '/' || ['/database', '/mcp', '/pricing', '/advertise', '/terminal', '/api-docs', '/dashboard', '/signup', '/login', '/world'].some((p) => location.pathname.startsWith(p));
+  const chromeOnly =
+    location.pathname === '/' ||
+    [
+      '/database',
+      '/mcp',
+      '/pricing',
+      '/advertise',
+      '/terminal',
+      '/api-docs',
+      '/dashboard',
+      '/signup',
+      '/login',
+      '/world',
+      '/verify-email',
+      '/validator',
+      '/idea',
+      '/success-predictor',
+      '/research',
+      '/research-hub',
+      '/batch',
+      '/company/',
+    ].some((p) => location.pathname.startsWith(p));
 
   const fullBleed = WORLD_STAGE_ROUTES.has(location.pathname);
   const stageRef = React.useRef<HTMLDivElement>(null);
@@ -386,16 +407,8 @@ function AnimatedRoutes() {
 
   return (
     <Routes location={location}>
-      {/* Full-screen pages without navigation */}
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/validator" element={<ValidatorPage />} />
-      <Route path="/idea" element={<IdeaBreakdownPage />} />
-      <Route path="/success-predictor" element={<SuccessPredictorPage />} />
-      <Route path="/research" element={<CompanyIntelligencePage />} />
-      <Route path="/research-hub" element={<ResearchHubPage />} />
-      <Route path="/batch/:batch/wrapped" element={<BatchWrappedPage />} />
+      {/* Full-screen standalone pages without navigation */}
       <Route path="/admin" element={<AdminPage />} />
-      <Route path="/company/:slug" element={<CompanyPage />} />
       <Route path="/share/company/:slug" element={<CompanyCardPage />} />
       <Route path="/share/company" element={<CompanyCardPage />} />
 
@@ -403,6 +416,14 @@ function AnimatedRoutes() {
       <Route path="/explore" element={<Navigate to="/" replace />} />
       <Route path="/" element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
+        <Route path="validator" element={<ValidatorPage />} />
+        <Route path="idea" element={<IdeaBreakdownPage />} />
+        <Route path="success-predictor" element={<SuccessPredictorPage />} />
+        <Route path="research" element={<CompanyIntelligencePage />} />
+        <Route path="research-hub" element={<ResearchHubPage />} />
+        <Route path="batch/:batch/wrapped" element={<BatchWrappedPage />} />
+        <Route path="company/:slug" element={<CompanyPage />} />
         <Route path="terminal" element={<TerminalPage />} />
         <Route path="mcp" element={<McpPage />} />
         <Route path="pricing" element={<PlansPage />} />

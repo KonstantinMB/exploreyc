@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Database, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { apiClient, type Company } from '../lib/api';
 import { CompanyLogo } from './ui/CompanyLogo';
-import { HackerCard } from './ui/hacker-card';
 
 const PREVIEW_LIMIT = 8;
 
@@ -22,38 +21,38 @@ export function DatabasePreview() {
   const total = data?.total ?? 0;
 
   return (
-    <HackerCard className="overflow-hidden" glowColor="orange">
+    <div className="rounded-xl border border-border bg-card overflow-hidden font-sans">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border bg-muted/20">
-        <div className="flex items-center gap-2 font-mono text-sm">
-          <Database className="w-4 h-4 text-[#FB651E]" />
-          <span className="font-semibold">Latest YC companies</span>
+        <div className="flex items-center gap-2 text-sm">
+          <Database className="w-4 h-4 text-[var(--w-accent-ink)]" />
+          <span className="font-semibold tracking-tight">Latest YC companies</span>
           {total > 0 && (
-            <span className="text-muted-foreground text-xs">
+            <span className="font-mono tabular-nums text-muted-foreground text-xs">
               {total.toLocaleString()} total
             </span>
           )}
         </div>
         <Link
           to="/database"
-          className="group inline-flex items-center gap-1.5 text-xs font-mono text-[#FB651E] hover:underline"
+          className="group inline-flex items-center gap-1.5 text-xs font-medium text-[var(--w-accent-ink)] hover:underline"
         >
           Open full database
-          <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </div>
 
       {/* Table */}
       <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
-        <table className="w-full text-xs font-mono border-collapse" style={{ minWidth: 'max-content' }}>
+        <table className="w-full text-sm border-collapse" style={{ minWidth: 'max-content' }}>
           <thead>
-            <tr className="border-b border-border bg-muted/30 text-[10px] uppercase tracking-wider text-muted-foreground">
-              <th className="px-3 py-2.5 text-left font-semibold">Company</th>
-              <th className="px-3 py-2.5 text-left font-semibold">Batch</th>
-              <th className="px-3 py-2.5 text-left font-semibold hidden sm:table-cell">Industry</th>
-              <th className="px-3 py-2.5 text-left font-semibold hidden md:table-cell">Location</th>
-              <th className="px-3 py-2.5 text-right font-semibold hidden md:table-cell">Team</th>
-              <th className="px-3 py-2.5 text-center font-semibold">Hiring</th>
+            <tr className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+              <th className="px-3 py-2.5 text-left font-medium">Company</th>
+              <th className="px-3 py-2.5 text-left font-medium">Batch</th>
+              <th className="px-3 py-2.5 text-left font-medium hidden sm:table-cell">Industry</th>
+              <th className="px-3 py-2.5 text-left font-medium hidden md:table-cell">Location</th>
+              <th className="px-3 py-2.5 text-right font-medium hidden md:table-cell">Team</th>
+              <th className="px-3 py-2.5 text-center font-medium">Hiring</th>
             </tr>
           </thead>
           <tbody>
@@ -72,35 +71,35 @@ export function DatabasePreview() {
                       i % 2 === 0 ? '' : 'bg-muted/5'
                     }`}
                   >
-                    <td className="px-3 py-2">
-                      <Link to={`/company/${c.slug}`} className="flex items-center gap-2 min-w-0 group">
+                    <td className="px-3 py-2.5">
+                      <Link to={`/company/${c.slug}`} className="flex items-center gap-2.5 min-w-0 group">
                         <CompanyLogo
                           src={c.small_logo_thumb_url}
                           name={c.name}
                           className="w-5 h-5"
-                          rounded="rounded-sm"
+                          rounded="rounded-md"
                           letterClass="text-[8px]"
                         />
-                        <span className="font-medium truncate group-hover:text-[#FB651E] transition-colors max-w-[160px]">
+                        <span className="font-medium truncate group-hover:text-[var(--w-accent-ink)] transition-colors max-w-[160px]">
                           {c.name}
                         </span>
                       </Link>
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{c.batch || '—'}</td>
-                    <td className="px-3 py-2 text-muted-foreground hidden sm:table-cell">
+                    <td className="px-3 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{c.batch || '—'}</td>
+                    <td className="px-3 py-2.5 text-xs text-muted-foreground hidden sm:table-cell">
                       <span className="truncate block max-w-[130px]">{c.industry || '—'}</span>
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground hidden md:table-cell">
+                    <td className="px-3 py-2.5 text-xs text-muted-foreground hidden md:table-cell">
                       <span className="truncate block max-w-[120px]">
                         {c.all_locations ? c.all_locations.split(';')[0].trim() : '—'}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums hidden md:table-cell">
+                    <td className="px-3 py-2.5 text-xs text-right font-mono tabular-nums hidden md:table-cell">
                       {c.team_size ? c.team_size.toLocaleString() : '—'}
                     </td>
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-3 py-2.5 text-center">
                       {c.is_hiring ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mx-auto" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mx-auto" />
                       ) : (
                         <span className="text-muted-foreground/40">—</span>
                       )}
@@ -113,17 +112,17 @@ export function DatabasePreview() {
 
       {/* Footer CTA */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border bg-muted/10">
-        <span className="text-xs text-muted-foreground font-mono">
-          {total > 0 ? `${total.toLocaleString()} companies · ` : ''}sortable · filterable
+        <span className="text-xs text-muted-foreground">
+          {total > 0 ? <><span className="font-mono tabular-nums">{total.toLocaleString()}</span> companies · </> : ''}sortable · filterable
         </span>
         <Link
           to="/database"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#FB651E] hover:bg-[#E65C00] text-white text-xs font-semibold font-mono transition-colors rounded-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-[#ff6600] hover:bg-[#ff8030] text-black text-xs font-semibold transition-colors rounded-md"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           Explore the database
         </Link>
       </div>
-    </HackerCard>
+    </div>
   );
 }

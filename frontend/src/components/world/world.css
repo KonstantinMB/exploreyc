@@ -54,7 +54,7 @@
    the app's Tailwind build has no utility for. */
 
 .world-link {
-  color: #fb651e;
+  color: var(--w-accent-ink);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;

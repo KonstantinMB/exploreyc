@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Terminal, KeyRound, ArrowRight, Copy, Check, Zap } from 'lucide-react';
+import { KeyRound, ArrowRight, Copy, Check, Zap } from 'lucide-react';
 
 // Real ExploreYC public API surface (mirrors /api-docs).
 const API_BASE = 'https://api.exploreyc.com/api/v1';
@@ -101,17 +101,17 @@ function highlight(line: string): React.ReactNode[] {
     if (m[1]) {
       const isKey = !!m[2];
       nodes.push(
-        <span key={key++} className={isKey ? 'text-[#FB651E]' : 'text-emerald-400'}>
+        <span key={key++} className={isKey ? 'text-orange-400' : 'text-emerald-300'}>
           {m[1]}
         </span>
       );
-      if (m[2]) nodes.push(<span key={key++} className="text-white/30">{m[2]}</span>);
+      if (m[2]) nodes.push(<span key={key++} className="text-zinc-500">{m[2]}</span>);
     } else if (m[3]) {
-      nodes.push(<span key={key++} className="text-sky-400">{m[3]}</span>);
+      nodes.push(<span key={key++} className="text-zinc-200">{m[3]}</span>);
     } else if (m[4]) {
-      nodes.push(<span key={key++} className="text-violet-400">{m[4]}</span>);
+      nodes.push(<span key={key++} className="text-orange-300">{m[4]}</span>);
     } else if (m[5]) {
-      nodes.push(<span key={key++} className="text-white/30">{m[5]}</span>);
+      nodes.push(<span key={key++} className="text-zinc-500">{m[5]}</span>);
     }
     last = re.lastIndex;
   }
@@ -204,22 +204,21 @@ export function ApiShowcase() {
   );
 
   return (
-    <div className="relative">
+    <div className="relative font-sans">
       {/* Section heading */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
         <div>
-          <div className="flex items-center gap-2 font-mono text-sm text-muted-foreground mb-2">
-            <Terminal className="h-4 w-4 text-[#FB651E]" />
-            <span>$ curl api.exploreyc.com/api/v1</span>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold font-mono">
-            <span className="text-[#FB651E]">&gt;</span> YC data, one request away
+          <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">
+            YC data, one request away
           </h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Query <code className="font-mono text-xs text-foreground">api.exploreyc.com/api/v1</code> with JSON over HTTPS.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2 flex-shrink-0">
           <Link
             to="/signup"
-            className="group inline-flex items-center gap-2 px-4 py-2.5 bg-[#FB651E] hover:bg-[#E65C00] text-white text-sm font-semibold font-mono transition-colors rounded-sm"
+            className="group inline-flex items-center gap-2 px-4 py-2.5 bg-[#ff6600] hover:bg-[#ff8030] text-black text-sm font-semibold transition-colors rounded-md"
           >
             <KeyRound className="h-4 w-4" />
             Get your API key
@@ -227,7 +226,7 @@ export function ApiShowcase() {
           </Link>
           <Link
             to="/api-docs"
-            className="inline-flex items-center gap-2 px-4 py-2.5 border border-border hover:border-[#FB651E]/50 text-sm font-mono bg-background/50 transition-colors rounded-sm"
+            className="inline-flex items-center gap-2 px-4 py-2.5 border border-border hover:bg-muted text-sm font-medium bg-background transition-colors rounded-md"
           >
             Read the docs
           </Link>
@@ -235,29 +234,26 @@ export function ApiShowcase() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 items-stretch">
-        {/* Terminal window — always dark so it reads as a real console in both themes */}
+        {/* Code showcase — clean dark code surface */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-60px' }}
           transition={{ duration: 0.5 }}
-          className="lg:col-span-3 relative flex flex-col overflow-hidden rounded-lg border border-[#FB651E]/25 bg-[#0a0c11] shadow-[0_0_40px_rgba(251,101,30,0.08)]"
+          className="lg:col-span-3 relative flex flex-col overflow-hidden rounded-lg border border-border bg-[#111317] text-zinc-100"
         >
-          {/* window chrome */}
-          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.06] bg-white/[0.02]">
-            <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
-            <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
-            <span className="w-2.5 h-2.5 rounded-full bg-white/15" />
-            <span className="ml-2 font-mono text-[11px] text-white/40 truncate">
+          {/* header bar */}
+          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/10">
+            <span className="font-mono text-xs text-zinc-400 truncate">
               exploreyc — api — curl
             </span>
-            <div className="ml-auto flex items-center gap-2">
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <div className="ml-auto flex items-center gap-2.5">
+              <span className="font-mono text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 {ex.method} {ex.path}
               </span>
               <button
                 onClick={copyCmd}
-                className="text-white/40 hover:text-white transition-colors"
+                className="text-zinc-400 hover:text-white transition-colors"
                 title="Copy request"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
@@ -265,21 +261,20 @@ export function ApiShowcase() {
             </div>
           </div>
 
-          {/* terminal body */}
+          {/* code body */}
           <div className="flex-1 p-4 font-mono text-[12px] sm:text-[13px] leading-relaxed min-h-[292px]">
             {/* request */}
-            <div className="text-white/85 whitespace-pre-wrap break-all">
-              <span className="text-[#FB651E]">$ </span>
+            <div className="text-zinc-100 whitespace-pre-wrap break-all">
               {typedCmd}
               {phase === 'typing' && !reduced && (
-                <span className="inline-block w-[7px] h-[15px] -mb-0.5 bg-[#FB651E] animate-pulse" />
+                <span className="inline-block w-[7px] h-[15px] -mb-0.5 bg-[#ff6600] animate-pulse" />
               )}
             </div>
 
             {/* fetching spinner */}
             {fetching && (
-              <div className="mt-3 text-white/50 flex items-center gap-2">
-                <span className="inline-block w-3 h-3 rounded-full border-2 border-[#FB651E]/40 border-t-[#FB651E] animate-spin" />
+              <div className="mt-3 text-zinc-400 flex items-center gap-2">
+                <span className="inline-block w-3 h-3 rounded-full border-2 border-[#ff6600]/40 border-t-[#ff6600] animate-spin" />
                 fetching…
               </div>
             )}
@@ -287,8 +282,8 @@ export function ApiShowcase() {
             {/* response */}
             {showResponse && (
               <div className="mt-3">
-                <div className="text-white/30 mb-1">↳ 200 OK · application/json</div>
-                <pre className="whitespace-pre-wrap break-all text-white/80">
+                <div className="text-zinc-500 mb-1">200 OK · application/json</div>
+                <pre className="whitespace-pre-wrap break-all text-zinc-200">
                   {ex.response.slice(0, reduced ? ex.response.length : lines).map((ln, i) => (
                     <motion.div
                       key={`${idx}-${i}`}
@@ -305,12 +300,12 @@ export function ApiShowcase() {
           </div>
 
           {/* endpoint chips */}
-          <div className="px-4 py-3 border-t border-white/[0.06] bg-white/[0.02] flex flex-wrap gap-1.5">
+          <div className="px-4 py-3 border-t border-white/10 flex flex-wrap gap-1.5">
             {ENDPOINT_CHIPS.map((chip) => (
               <Link
                 key={chip}
                 to="/api-docs"
-                className="font-mono text-[11px] px-2 py-1 rounded-sm border border-white/10 text-white/50 hover:text-[#FB651E] hover:border-[#FB651E]/40 transition-colors"
+                className="font-mono text-xs px-2 py-1 rounded-md border border-white/10 text-zinc-400 hover:text-orange-400 hover:border-orange-400/40 transition-colors"
               >
                 {chip}
               </Link>
@@ -327,25 +322,25 @@ export function ApiShowcase() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, margin: '-40px' }}
               transition={{ duration: 0.45, delay: 0.1 + i * 0.08 }}
-              className="group relative flex-1 rounded-sm border border-border/80 bg-card/50 dark:border-white/5 dark:bg-white/[0.02] p-4 hover:border-[#FB651E]/40 transition-colors"
+              className="group relative flex-1 rounded-xl border border-border bg-card p-4 hover:border-foreground/30 transition-colors"
             >
               <Link to={s.to} className="flex h-full items-center gap-3">
-                <span className="font-mono text-lg font-bold text-[#FB651E]/40 group-hover:text-[#FB651E] transition-colors tabular-nums">
+                <span className="font-mono text-lg font-semibold text-[var(--w-accent-ink)] tabular-nums">
                   {s.n}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-mono font-bold text-sm">{s.title}</h3>
-                  <code className="mt-1 block truncate rounded-sm border border-[#FB651E]/15 bg-[#FB651E]/[0.06] px-2 py-1 font-mono text-[11px] text-[#FB651E]/90">
+                  <h3 className="font-semibold text-sm tracking-tight">{s.title}</h3>
+                  <code className="mt-1 block truncate rounded-md border border-border bg-muted/40 px-2.5 py-1 font-mono text-xs text-foreground">
                     {s.code}
                   </code>
                 </div>
-                <ArrowRight className="h-4 w-4 flex-shrink-0 text-muted-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:text-[#FB651E]" />
+                <ArrowRight className="h-4 w-4 flex-shrink-0 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:text-[var(--w-accent-ink)]" />
               </Link>
             </motion.div>
           ))}
-          <div className="rounded-sm border border-[#FB651E]/20 bg-[#FB651E]/[0.04] p-3 flex items-center gap-2 font-mono text-xs text-muted-foreground">
-            <Zap className="h-3.5 w-3.5 text-[#FB651E] flex-shrink-0" />
-            Free tier · rate-limited · no credit card
+          <div className="rounded-xl border border-border bg-muted/20 p-3.5 flex items-center gap-2 text-xs text-muted-foreground">
+            <Zap className="h-4 w-4 text-[var(--w-accent-ink)] flex-shrink-0" />
+            <span>Free tier · rate-limited · no credit card</span>
           </div>
         </div>
       </div>

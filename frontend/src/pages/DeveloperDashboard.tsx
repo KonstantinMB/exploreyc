@@ -4,12 +4,10 @@ import { Helmet } from 'react-helmet-async'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import {
-  KeyRound, Copy, Check, Trash2, Plus, LogOut, Loader2, BookOpen, AlertCircle, Terminal, Activity, Camera,
+  KeyRound, Copy, Check, Trash2, Plus, LogOut, Loader2, BookOpen, AlertCircle, Activity, Camera,
   CreditCard, Zap,
 } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
-import { HackerCard } from '../components/ui/hacker-card'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../components/ui/dialog'
@@ -43,27 +41,14 @@ function resizeToDataUrl(file: File, size = 160): Promise<string> {
   })
 }
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReduced(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-  return reduced
-}
-
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
       onClick={() => { navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500) }}
-      className="inline-flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-[#FB651E] transition-colors"
+      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-[var(--w-accent-ink)] transition-colors"
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
       {copied ? 'Copied' : 'Copy'}
     </button>
   )
@@ -96,7 +81,6 @@ export function DeveloperDashboard() {
   })
 
   const [billingError, setBillingError] = useState('')
-  const reducedMotion = usePrefersReducedMotion()
   const [searchParams, setSearchParams] = useSearchParams()
   const billingResult = searchParams.get('billing') // 'success' | 'cancelled' | null
 
@@ -158,8 +142,8 @@ export function DeveloperDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-[#FB651E]" />
+      <div className="min-h-screen flex items-center justify-center bg-background font-sans">
+        <Loader2 className="h-8 w-8 animate-spin text-[var(--w-accent-ink)]" />
       </div>
     )
   }
@@ -175,84 +159,75 @@ export function DeveloperDashboard() {
   return (
     <>
       <Helmet><title>Developer Dashboard | ExploreYC API</title></Helmet>
-      <div className="min-h-screen bg-background p-4 md:p-8 relative overflow-x-clip">
-        {/* Ambient glow — anchors the page to the brand without shouting */}
-        <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-[36rem] max-w-full rounded-full bg-[#FB651E]/10 blur-3xl" />
-        <div className="max-w-4xl mx-auto relative">
+      <div className="min-h-screen bg-background p-4 md:p-8 font-sans">
+        <div className="max-w-4xl mx-auto">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
             <div>
-              <div className="flex items-center gap-2 mb-2 font-mono text-sm text-muted-foreground">
-                <Terminal className="h-4 w-4 text-[#FB651E]" />
-                <span>$ exploreyc --api<span className="terminal-cursor" aria-hidden /></span>
-              </div>
-              <h1 className="text-3xl font-bold font-mono">
-                <span className="text-[#FB651E]">&gt;</span> Developer Dashboard
+              <h1 className="text-3xl font-semibold tracking-tight">
+                Developer Dashboard
               </h1>
-              <p className="text-sm text-muted-foreground font-mono mt-1">{user.email}</p>
+              <p className="text-sm text-muted-foreground mt-1">{user.email}</p>
             </div>
             <div className="flex items-center gap-2">
               <Link to="/api-docs">
-                <Button className="font-mono bg-[#FB651E] hover:bg-[#E65C00] text-white shadow-[0_0_16px_rgba(251,101,30,0.35)]">
+                <Button className="bg-[#ff6600] hover:bg-[#ff8030] text-black font-semibold">
                   <BookOpen className="h-4 w-4 mr-2" />API Docs
                 </Button>
               </Link>
-              <Button variant="outline" className="font-mono" onClick={logout}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
+              <Button variant="outline" onClick={logout}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
             </div>
           </div>
 
-          {/* Quick start — the one path: key → call → quota */}
-          <div className="mb-6 rounded-md border border-border overflow-hidden font-mono text-sm">
-            <div className="flex items-center gap-1.5 bg-[#0a0c11] px-3 py-2 border-b border-white/10">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-yellow-500/80" />
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
-              <span className="ml-2 text-[11px] text-white/40">quick start</span>
+          {/* Quick start — clean dark code surface */}
+          <div className="mb-6 rounded-lg border border-border bg-[#111317] text-zinc-100 overflow-hidden text-sm">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-white/10">
+              <span className="font-mono text-xs text-zinc-400">Quick start</span>
             </div>
-            <div className="bg-[#0a0c11] text-white/85 px-4 py-3 grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-2">
-              <a href="#keys" className="group flex items-baseline gap-2 hover:text-white transition-colors">
-                <span className="text-[#FB651E]">$</span>
-                <span>create-key<span className="hidden lg:inline text-white/35"> — mint your eyc_live_… token below</span></span>
+            <div className="px-4 py-3 grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-2 font-mono text-xs">
+              <a href="#keys" className="flex items-baseline gap-2 text-zinc-200 hover:text-white transition-colors">
+                <span className="text-orange-400">1.</span>
+                <span>Create key<span className="hidden lg:inline text-zinc-400"> — eyc_live_… below</span></span>
               </a>
-              <div className="flex items-baseline gap-2 min-w-0">
-                <span className="text-[#FB651E]">$</span>
-                <span className="truncate">curl api.exploreyc.com/api/v1/companies</span>
+              <div className="flex items-center gap-2 min-w-0 text-zinc-200">
+                <span className="text-orange-400">2.</span>
+                <span className="truncate text-emerald-300">curl api.exploreyc.com/api/v1/companies</span>
                 <button
                   onClick={() => navigator.clipboard.writeText('curl -H "Authorization: Bearer YOUR_KEY" https://api.exploreyc.com/api/v1/companies')}
-                  className="text-white/40 hover:text-[#FB651E] transition-colors flex-shrink-0" title="Copy example request"
+                  className="text-zinc-400 hover:text-white transition-colors flex-shrink-0" title="Copy example request"
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <Link to="/api-docs" className="group flex items-baseline gap-2 hover:text-white transition-colors">
-                <span className="text-[#FB651E]">$</span>
-                <span>man exploreyc <span className="text-white/35 group-hover:text-[#FB651E] transition-colors">→ full docs</span></span>
+              <Link to="/api-docs" className="group flex items-baseline gap-2 text-zinc-200 hover:text-white transition-colors">
+                <span className="text-orange-400">3.</span>
+                <span>API reference <span className="text-zinc-400 group-hover:text-orange-400 transition-colors">→ full docs</span></span>
               </Link>
             </div>
           </div>
 
           {/* Profile */}
-          <HackerCard glowColor="orange" className="p-6 mb-6">
+          <div className="rounded-xl border border-border bg-card p-6 mb-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="relative flex-shrink-0">
                 <Avatar src={me?.avatar_url ?? user.avatar_url} name={(me?.company_name || user.company_name) ?? user.email} size={64} />
-                <label className="absolute -bottom-1 -right-1 w-6 h-6 bg-[#FB651E] hover:bg-[#E65C00] rounded-full flex items-center justify-center cursor-pointer border-2 border-background"
+                <label className="absolute -bottom-1 -right-1 w-6 h-6 bg-[#ff6600] hover:bg-[#ff8030] rounded-full flex items-center justify-center cursor-pointer border-2 border-background"
                        title="Upload a picture">
-                  {profile.isPending ? <Loader2 className="w-3.5 h-3.5 text-white animate-spin" /> : <Camera className="w-3.5 h-3.5 text-white" />}
+                  {profile.isPending ? <Loader2 className="w-3.5 h-3.5 text-black animate-spin" /> : <Camera className="w-3.5 h-3.5 text-black" />}
                   <input type="file" accept="image/*" className="hidden" onChange={onPickAvatar} />
                 </label>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-mono text-muted-foreground mb-2 truncate">{user.email}</div>
+                <div className="text-sm text-muted-foreground mb-2 truncate">{user.email}</div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Input
                     value={company ?? (me?.company_name ?? user.company_name ?? '')}
                     onChange={(e) => setCompany(e.target.value)}
                     placeholder="Company name"
-                    className="h-9 font-mono max-w-xs"
+                    className="h-9 max-w-xs"
                   />
                   <Button
-                    className="bg-[#FB651E] hover:bg-[#E65C00] h-9"
+                    className="bg-[#ff6600] hover:bg-[#ff8030] text-black font-semibold h-9"
                     disabled={profile.isPending || company === null}
                     onClick={() => profile.mutate({ company_name: company ?? '' })}
                   >
@@ -261,74 +236,74 @@ export function DeveloperDashboard() {
                   {(me?.avatar_url ?? user.avatar_url) && (
                     <button
                       onClick={() => profile.mutate({ avatar_url: '' })}
-                      className="text-xs font-mono text-muted-foreground hover:text-red-500"
+                      className="text-xs text-muted-foreground hover:text-destructive transition-colors"
                     >
                       Remove photo
                     </button>
                   )}
                 </div>
-                {avatarError && <p className="text-xs text-red-500 mt-1">{avatarError}</p>}
+                {avatarError && <p role="alert" className="text-xs text-destructive mt-1">{avatarError}</p>}
               </div>
             </div>
-          </HackerCard>
+          </div>
 
           {/* Plan + usage */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <HackerCard glowColor="orange" className="p-6">
-              <div className="text-sm font-mono text-muted-foreground mb-1">PLAN</div>
-              <div className="text-3xl font-bold font-mono capitalize text-[#FB651E]">{me?.plan_name || user.plan}</div>
-              <p className="text-xs text-muted-foreground font-mono mt-2">
-                {limit == null ? 'Unlimited requests' : `${limit.toLocaleString()} requests / day · rolling 24h window`}
+            <div className="rounded-xl border border-border bg-card p-6">
+              <div className="text-sm font-medium text-muted-foreground mb-1">Plan</div>
+              <div className="text-3xl font-semibold tracking-tight capitalize text-[var(--w-accent-ink)]">{me?.plan_name || user.plan}</div>
+              <p className="text-xs text-muted-foreground mt-2">
+                {limit == null ? 'Unlimited requests' : <><span className="font-mono tabular-nums">{limit.toLocaleString()}</span> requests / day · rolling 24h window</>}
               </p>
               {hasActiveSub && (
                 <button
                   onClick={() => portal.mutate('manage')}
                   disabled={portal.isPending}
-                  className="inline-flex items-center gap-1.5 mt-3 text-xs text-[#FB651E] hover:underline font-mono disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 mt-3 text-xs font-medium text-[var(--w-accent-ink)] hover:underline disabled:opacity-50"
                 >
                   <CreditCard className="h-3.5 w-3.5" />
                   {portal.isPending ? 'Opening…' : 'Manage billing →'}
                 </button>
               )}
-            </HackerCard>
+            </div>
 
-            <HackerCard glowColor="green" className="p-6">
-              <div className="text-sm font-mono text-muted-foreground mb-1">USAGE (LAST 24H)</div>
-              <div className="text-3xl font-bold font-mono tabular-nums">
-                {usage?.used_24h ?? 0}<span className="text-sm text-muted-foreground"> / {limit == null ? '∞' : limit.toLocaleString()}</span>
+            <div className="rounded-xl border border-border bg-card p-6">
+              <div className="text-sm font-medium text-muted-foreground mb-1">Usage (last 24h)</div>
+              <div className="text-3xl font-semibold font-mono tabular-nums">
+                {usage?.used_24h ?? 0}<span className="text-sm font-normal text-muted-foreground"> / {limit == null ? '∞' : limit.toLocaleString()}</span>
               </div>
               {limit != null && (
                 <div className="mt-3 h-2 w-full rounded-full bg-muted overflow-hidden">
                   <div
-                    className={`h-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-[#FB651E]' : 'bg-emerald-500'}`}
+                    className={`h-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${pct >= 100 ? 'bg-destructive' : pct >= 80 ? 'bg-[#ff6600]' : 'bg-emerald-500'}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
               )}
-              <p className="text-xs text-muted-foreground font-mono mt-2">
-                {limit == null ? 'No cap on this plan' : `${usage?.remaining ?? '—'} remaining`}
+              <p className="text-xs text-muted-foreground mt-2">
+                {limit == null ? 'No cap on this plan' : <><span className="font-mono tabular-nums">{usage?.remaining ?? '—'}</span> remaining</>}
               </p>
-            </HackerCard>
+            </div>
           </div>
 
           {/* Billing */}
           {billingResult === 'success' && (
-            <div className="mb-6 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 font-mono text-sm text-emerald-500 flex items-center justify-between gap-2">
+            <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400 flex items-center justify-between gap-2">
               <span className="flex items-center gap-2"><Check className="h-4 w-4" /> Subscription active — your new limit is live.</span>
-              <button onClick={() => setSearchParams({}, { replace: true })} className="text-xs opacity-70 hover:opacity-100">dismiss</button>
+              <button onClick={() => setSearchParams({}, { replace: true })} className="text-xs underline underline-offset-2 opacity-80 hover:opacity-100">Dismiss</button>
             </div>
           )}
           {billingError && (
-            <div className="mb-6 rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 font-mono text-sm text-red-500 flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" /> {billingError}
+            <div role="alert" className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" /> {billingError}
             </div>
           )}
           {plan !== 'unlimited' && paidPlans.length > 0 && (
-            <HackerCard glowColor="orange" className="p-6 mb-6">
-              <h2 className="text-xl font-bold font-mono mb-1 flex items-center gap-2">
-                <Zap className="h-5 w-5 text-[#FB651E]" /> Upgrade your plan
+            <div className="rounded-xl border border-border bg-card p-6 mb-6">
+              <h2 className="text-xl font-semibold tracking-tight mb-1 flex items-center gap-2">
+                <Zap className="h-5 w-5 text-[var(--w-accent-ink)]" /> Upgrade your plan
               </h2>
-              <p className="text-sm text-muted-foreground font-mono mb-4">
+              <p className="text-sm text-muted-foreground mb-4">
                 {hasActiveSub
                   ? 'Plan changes and cancellation are handled in the billing portal.'
                   : 'Monthly subscription via Stripe — cancel anytime from this dashboard.'}
@@ -337,49 +312,35 @@ export function DeveloperDashboard() {
                 {paidPlans.map((p) => {
                   const featured = p.key === 'pro' && plan === 'free'
                   return (
-                    <div key={p.key} className={featured ? 'relative rounded-lg p-[1.5px] overflow-hidden' : ''}>
-                      {/* Rotating conic ring — the one hero flourish, reserved for the recommended tier */}
-                      {featured && !reducedMotion && (
-                        <motion.div
-                          aria-hidden
-                          className="pointer-events-none absolute -inset-[150%]"
-                          style={{
-                            background:
-                              'conic-gradient(from 0deg, transparent 0deg, #FB651E 40deg, #ffb27a 70deg, transparent 130deg, transparent 230deg, #FB651E 300deg, transparent 340deg)',
-                          }}
-                          animate={{ rotate: 360 }}
-                          transition={{ duration: 7, ease: 'linear', repeat: Infinity }}
-                        />
-                      )}
-                      {featured && reducedMotion && (
-                        <div aria-hidden className="pointer-events-none absolute inset-0 rounded-lg border border-[#FB651E]/50" />
-                      )}
-                      <div
-                        className={`flex flex-col gap-2 p-4 ${
-                          featured
-                            ? 'relative rounded-[calc(0.5rem-1.5px)] bg-background shadow-[0_0_24px_rgba(251,101,30,0.10)]'
-                            : 'rounded-lg border border-border transition-shadow hover:border-[#FB651E]/40'
-                        }`}
-                      >
-                      <div className="flex items-baseline justify-between">
-                        <span className="font-mono font-bold text-lg flex items-center gap-2">
+                    <div
+                      key={p.key}
+                      className={`flex flex-col gap-2.5 p-5 rounded-xl bg-background ${
+                        featured
+                          ? 'border-2 border-[#ff6600]'
+                          : 'border border-border hover:border-foreground/30 transition-colors'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold text-lg flex items-center gap-2">
                           {p.name}
                           {featured && (
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-[#FB651E] border border-[#FB651E]/50 rounded px-1.5 py-0.5">
-                              recommended
+                            <span className="text-xs font-medium text-[var(--w-accent-ink)] bg-[#ff6600]/10 rounded-full px-2 py-0.5">
+                              Recommended
                             </span>
                           )}
                         </span>
-                        <span className="font-mono text-[#FB651E] font-bold text-xl">${p.price_usd_month}<span className="text-xs text-muted-foreground font-normal">/mo</span></span>
+                        <span className="font-mono tabular-nums text-[var(--w-accent-ink)] font-semibold text-xl">
+                          ${p.price_usd_month}<span className="text-xs text-muted-foreground font-normal font-sans">/mo</span>
+                        </span>
                       </div>
-                      <p className="text-xs text-muted-foreground font-mono">
-                        {p.daily_limit == null ? 'Unlimited requests' : `${p.daily_limit.toLocaleString()} requests / day`}
+                      <p className="text-xs text-muted-foreground">
+                        {p.daily_limit == null ? 'Unlimited requests' : <><span className="font-mono tabular-nums">{p.daily_limit.toLocaleString()}</span> requests / day</>}
                         {p.daily_limit != null && limit != null && p.daily_limit > limit && (
-                          <span className="text-emerald-500"> · {Math.round(p.daily_limit / Math.max(1, limit))}× your current limit</span>
+                          <span className="text-emerald-700 dark:text-emerald-400"> · <span className="font-mono tabular-nums">{Math.round(p.daily_limit / Math.max(1, limit))}×</span> your current limit</span>
                         )}
                       </p>
                       <Button
-                        className={`font-mono mt-1 ${featured ? 'bg-[#FB651E] hover:bg-[#E65C00] shadow-[0_0_14px_rgba(251,101,30,0.3)]' : 'bg-[#FB651E]/90 hover:bg-[#E65C00]'}`}
+                        className="mt-1 bg-[#ff6600] hover:bg-[#ff8030] text-black font-semibold"
                         disabled={checkout.isPending || portal.isPending}
                         onClick={() => (hasActiveSub ? portal.mutate(p.key) : checkout.mutate(p.key))}
                       >
@@ -387,21 +348,22 @@ export function DeveloperDashboard() {
                           ? <Loader2 className="h-4 w-4 animate-spin" />
                           : hasActiveSub ? 'Change plan' : `Subscribe — $${p.price_usd_month}/mo`}
                       </Button>
-                      </div>
                     </div>
                   )
                 })}
               </div>
-            </HackerCard>
+            </div>
           )}
 
           {/* Usage — last 7 days */}
-          <HackerCard glowColor="blue" className="p-6 mb-6">
+          <div className="rounded-xl border border-border bg-card p-6 mb-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold font-mono flex items-center gap-2">
-                <Activity className="h-5 w-5 text-blue-500" /> Usage — last 7 days
+              <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+                <Activity className="h-5 w-5 text-[var(--w-accent-ink)]" /> Usage — last 7 days
               </h2>
-              <span className="text-sm font-mono text-muted-foreground">{usageStats?.total ?? 0} requests</span>
+              <span className="text-sm text-muted-foreground">
+                <span className="font-mono tabular-nums">{usageStats?.total ?? 0}</span> requests
+              </span>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 h-48">
@@ -411,28 +373,28 @@ export function DeveloperDashboard() {
                       <XAxis
                         dataKey="date"
                         tickFormatter={(d) => new Date(d).toLocaleDateString(undefined, { weekday: 'short' })}
-                        tick={{ fontSize: 11, fontFamily: 'monospace' }}
+                        tick={{ fontSize: 11 }}
                         stroke="hsl(var(--muted-foreground))"
                       />
                       <Tooltip
-                        cursor={{ fill: 'rgba(251,101,30,0.08)' }}
-                        contentStyle={{ fontFamily: 'monospace', fontSize: 12, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                        cursor={{ fill: 'rgba(255,102,0,0.08)' }}
+                        contentStyle={{ fontSize: 12, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                         labelFormatter={(d) => new Date(d as string).toLocaleDateString()}
                         formatter={(v) => [`${v} requests`, '']}
                       />
-                      <Bar dataKey="count" radius={[2, 2, 0, 0]}>
-                        {usageStats.series.map((_, i) => <Cell key={i} fill="#FB651E" />)}
+                      <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                        {usageStats.series.map((_, i) => <Cell key={i} fill="#ff6600" />)}
                       </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-sm text-muted-foreground font-mono">
+                  <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
                     No requests yet — make your first call to see usage here.
                   </div>
                 )}
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground/70 mb-2">Top endpoints</div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">Top endpoints</div>
                 {usageStats && usageStats.by_endpoint.length > 0 ? (
                   <div className="space-y-1.5">
                     {usageStats.by_endpoint.slice(0, 6).map((e) => (
@@ -443,48 +405,59 @@ export function DeveloperDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-xs text-muted-foreground font-mono">—</div>
+                  <div className="text-xs text-muted-foreground">—</div>
                 )}
               </div>
             </div>
-          </HackerCard>
+          </div>
 
           {/* API keys */}
-          <HackerCard glowColor="orange" className="p-6 scroll-mt-24" id="keys">
+          <div className="rounded-xl border border-border bg-card p-6 scroll-mt-24" id="keys">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-              <h2 className="text-xl font-bold font-mono flex items-center gap-2">
-                <KeyRound className="h-5 w-5 text-[#FB651E]" /> API Keys
+              <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-[var(--w-accent-ink)]" /> API Keys
               </h2>
               <div className="flex items-center gap-2">
-                <Input value={keyName} onChange={(e) => setKeyName(e.target.value)}
-                       placeholder="Key name (optional)" className="font-mono h-9 w-48" />
-                <Button className="bg-[#FB651E] hover:bg-[#E65C00]" disabled={createKey.isPending}
-                        onClick={() => createKey.mutate()}>
+                <Input
+                  value={keyName}
+                  onChange={(e) => setKeyName(e.target.value)}
+                  placeholder="Key name (optional)"
+                  className="h-9 w-48"
+                />
+                <Button
+                  className="bg-[#ff6600] hover:bg-[#ff8030] text-black font-semibold"
+                  disabled={createKey.isPending}
+                  onClick={() => createKey.mutate()}
+                >
                   {createKey.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Plus className="h-4 w-4 mr-1" />New key</>}
                 </Button>
               </div>
             </div>
 
             {isLoading ? (
-              <div className="py-8 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto text-[#FB651E]" /></div>
+              <div className="py-8 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--w-accent-ink)]" /></div>
             ) : me && me.keys.length > 0 ? (
               <div className="divide-y divide-border">
                 {me.keys.map((k) => (
                   <div key={k.id} className="flex items-center justify-between py-3 gap-3">
                     <div className="min-w-0">
-                      <div className="font-mono text-sm truncate">
-                        <span className={k.is_active ? 'text-emerald-500' : ''}>{k.key_prefix}</span><span className="text-muted-foreground">…</span>
+                      <div className="text-sm truncate">
+                        <span className={`font-mono ${k.is_active ? 'text-emerald-700 dark:text-emerald-400' : ''}`}>{k.key_prefix}</span>
+                        <span className="font-mono text-muted-foreground">…</span>
                         {k.name && <span className="ml-2 text-muted-foreground">({k.name})</span>}
-                        {!k.is_active && <span className="ml-2 text-xs text-red-500">revoked</span>}
+                        {!k.is_active && <span className="ml-2 text-xs font-medium text-destructive">Revoked</span>}
                       </div>
-                      <div className="text-xs text-muted-foreground font-mono">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         Created {new Date(k.created_at).toLocaleDateString()} ·{' '}
                         {k.last_used_at ? `last used ${new Date(k.last_used_at).toLocaleDateString()}` : 'never used'}
                       </div>
                     </div>
                     {k.is_active && (
-                      <button onClick={() => revokeKey.mutate(k.id)} disabled={revokeKey.isPending}
-                              className="inline-flex items-center gap-1 text-xs font-mono text-red-500 hover:text-red-600 transition-colors">
+                      <button
+                        onClick={() => revokeKey.mutate(k.id)}
+                        disabled={revokeKey.isPending}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-destructive hover:text-destructive/80 transition-colors"
+                      >
                         <Trash2 className="h-3.5 w-3.5" /> Revoke
                       </button>
                     )}
@@ -492,33 +465,35 @@ export function DeveloperDashboard() {
                 ))}
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground font-mono">
+              <p className="py-8 text-center text-sm text-muted-foreground">
                 No keys yet. Create one to start calling the API.
               </p>
             )}
-          </HackerCard>
+          </div>
         </div>
       </div>
 
       {/* One-time key reveal */}
       <Dialog open={!!newKey} onOpenChange={(open) => !open && setNewKey(null)}>
-        <DialogContent>
+        <DialogContent className="font-sans">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-[#FB651E]" /> Your new API key</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 font-semibold tracking-tight">
+              <KeyRound className="h-5 w-5 text-[var(--w-accent-ink)]" /> Your new API key
+            </DialogTitle>
             <DialogDescription>
               Copy it now — for security we only store a hash and <strong>won't show it again</strong>.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-2 rounded-md border border-border bg-muted/50 p-3 font-mono text-sm break-all">
+          <div className="mt-2 rounded-lg border border-border bg-[#111317] text-emerald-300 p-3 font-mono text-sm break-all">
             {newKey?.api_key}
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 font-mono">
-              <AlertCircle className="h-4 w-4" /> Store it in a secret manager.
+            <div className="flex items-center gap-2 text-xs text-[var(--w-accent-ink)]">
+              <AlertCircle className="h-4 w-4 shrink-0" /> Store it in a secret manager.
             </div>
             {newKey && <CopyButton value={newKey.api_key} />}
           </div>
-          <Button className="mt-4 w-full bg-[#FB651E] hover:bg-[#E65C00]" onClick={() => setNewKey(null)}>
+          <Button className="mt-4 w-full bg-[#ff6600] hover:bg-[#ff8030] text-black font-semibold" onClick={() => setNewKey(null)}>
             I've saved my key
           </Button>
         </DialogContent>

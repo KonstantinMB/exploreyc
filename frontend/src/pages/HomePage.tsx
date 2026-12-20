@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Braces,
-  Cable,
   Check,
   Copy,
   Search,
@@ -12,6 +11,7 @@ import {
   SquareTerminal,
   Trophy,
 } from 'lucide-react'
+import { ChatGptLogo, ClaudeLogo, CursorLogo, VsCodeLogo } from '../components/ui/AiClientLogos'
 import { useApp } from '../contexts/AppContext'
 import { DatabasePreview } from '../components/DatabasePreview'
 import { HomeFaq } from '../components/HomeFaq'
@@ -125,19 +125,24 @@ const tools = [
   {
     title: 'Terminal',
     to: '/terminal',
-    icon: SquareTerminal,
+    renderIcon: () => <SquareTerminal size={22} className="mt-1 shrink-0 text-[var(--w-accent-ink)]" />,
     text: 'Build a watchlist and spot live hiring, team, and funding changes across startups.',
   },
   {
     title: 'Claude & ChatGPT',
     to: '/mcp',
-    icon: Cable,
+    renderIcon: () => (
+      <span className="mt-1 flex shrink-0 items-center gap-1" aria-hidden="true">
+        <ClaudeLogo size={20} />
+        <ChatGptLogo size={19} />
+      </span>
+    ),
     text: 'Connect ExploreYC via MCP to research companies and competitors in your AI assistant.',
   },
   {
     title: 'REST API',
     to: '/api-docs',
-    icon: Braces,
+    renderIcon: () => <Braces size={22} className="mt-1 shrink-0 text-[var(--w-accent-ink)]" />,
     text: 'Query companies, founders, batches, and hiring signals directly from your own app.',
   },
 ]
@@ -188,13 +193,19 @@ function IntegrationsShowcase() {
             Explore the web directory, watch companies in Terminal, or wire live startup data
             straight into Claude, ChatGPT, and your own scripts.
           </p>
-          <div className="mt-4 flex flex-wrap gap-3 text-sm font-medium">
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">
             <Link to={active.cta.to} className="inline-flex items-center gap-1.5 text-[var(--w-accent-ink)] hover:underline">
               {active.cta.label} <ArrowRight size={15} />
             </Link>
             <Link to={active.secondary.to} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline">
               {active.secondary.label} <ArrowRight size={15} />
             </Link>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><ClaudeLogo size={14} /> Claude</span>
+            <span className="inline-flex items-center gap-1.5"><ChatGptLogo size={14} /> ChatGPT</span>
+            <span className="inline-flex items-center gap-1.5"><CursorLogo size={14} /> Cursor</span>
+            <span className="inline-flex items-center gap-1.5"><VsCodeLogo size={14} /> VS Code</span>
           </div>
         </div>
 
@@ -297,9 +308,9 @@ export function HomePage() {
         </div>
 
         <nav aria-label="Research tools" className="grid gap-5 py-8 md:grid-cols-3 md:gap-8 lg:py-10">
-          {tools.map(({ title, to, icon: Icon, text }) => (
+          {tools.map(({ title, to, renderIcon, text }) => (
             <Link key={to} to={to} className="group flex gap-3">
-              <Icon size={22} className="mt-1 shrink-0 text-[var(--w-accent-ink)]" />
+              {renderIcon()}
               <div>
                 <span className="flex items-center gap-2 text-lg font-semibold tracking-tight group-hover:underline">
                   {title} <ArrowRight size={16} />

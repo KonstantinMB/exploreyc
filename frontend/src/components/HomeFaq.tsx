@@ -52,34 +52,33 @@ export function HomeFaq() {
       {/* Two columns from `lg`. Twelve questions stacked in one narrow column
           was 700 px of accordion at the bottom of the page — the FAQ earns its
           place in search, but it should not be the tallest thing here. */}
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-5 flex items-center justify-center gap-2 font-mono">
-          <HelpCircle className="h-5 w-5 text-[#FB651E]" />
-          <span className="text-muted-foreground">$</span>
-          <h2 className="text-xl font-bold">FAQ — the API &amp; the data</h2>
+      <div className="mx-auto max-w-5xl font-sans">
+        <div className="mb-6 flex items-center justify-center gap-2">
+          <HelpCircle className="h-5 w-5 text-[var(--w-accent-ink)]" />
+          <h2 className="text-xl font-semibold tracking-tight">FAQ — the API &amp; the data</h2>
         </div>
 
-        <div className="grid auto-rows-min items-start gap-2 lg:grid-cols-2">
+        <div className="grid auto-rows-min items-start gap-3 lg:grid-cols-2">
           {FAQS.map((f, i) => {
             const isOpen = open === i;
             const panelId = `${baseId}-faq-${i}`;
             return (
               <div
                 key={f.q}
-                className={`overflow-hidden rounded-sm border bg-card/40 transition-colors dark:bg-white/[0.02] ${
-                  isOpen ? 'border-[#FB651E]/40' : 'border-border/80 hover:border-[#FB651E]/25'
+                className={`overflow-hidden rounded-xl border bg-card transition-colors ${
+                  isOpen ? 'border-[#ff6600]/50' : 'border-border hover:border-foreground/30'
                 }`}
               >
                 <button
                   onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left font-mono text-sm font-semibold transition-colors hover:text-[#FB651E]"
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm font-semibold transition-colors hover:text-[var(--w-accent-ink)]"
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                 >
                   <span className="[text-wrap:pretty]">{f.q}</span>
                   <ChevronDown
                     className={`h-4 w-4 flex-shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
-                      isOpen ? 'rotate-180 text-[#FB651E]' : 'text-muted-foreground'
+                      isOpen ? 'rotate-180 text-[var(--w-accent-ink)]' : 'text-muted-foreground'
                     }`}
                   />
                 </button>
@@ -91,7 +90,7 @@ export function HomeFaq() {
                   className="overflow-hidden"
                   aria-hidden={!isOpen}
                 >
-                  <p className="px-4 pb-4 font-mono text-sm leading-relaxed text-muted-foreground">
+                  <p className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">
                     {f.a}
                   </p>
                 </motion.div>
@@ -100,9 +99,9 @@ export function HomeFaq() {
           })}
         </div>
 
-        <p className="mt-6 text-center font-mono text-sm text-muted-foreground">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           Still have a question?{' '}
-          <Link to="/api-docs" className="text-[#FB651E] hover:underline">
+          <Link to="/api-docs" className="font-medium text-[var(--w-accent-ink)] hover:underline">
             Read the API docs
           </Link>
         </p>

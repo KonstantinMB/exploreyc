@@ -40,7 +40,6 @@ export function BatchWrapped({ stats, onClose, onExportImage, onShareTwitter }: 
   const [currentSlide, setCurrentSlide] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Navigation handlers
   const goToNextSlide = useCallback(() => {
     setCurrentSlide((prev) => Math.min(prev + 1, TOTAL_SLIDES - 1));
   }, []);
@@ -80,7 +79,6 @@ export function BatchWrapped({ stats, onClose, onExportImage, onShareTwitter }: 
     const diff = touchStartX.current - touchEndX;
 
     if (Math.abs(diff) > 50) {
-      // Swipe threshold
       if (diff > 0) {
         goToNextSlide();
       } else {
@@ -89,7 +87,6 @@ export function BatchWrapped({ stats, onClose, onExportImage, onShareTwitter }: 
     }
   };
 
-  // Render current slide
   const renderSlide = () => {
     const slideProps = {
       key: currentSlide,
@@ -172,67 +169,65 @@ export function BatchWrapped({ stats, onClose, onExportImage, onShareTwitter }: 
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 bg-background"
+      className="fixed inset-0 z-50 bg-background font-sans flex flex-col"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
       {/* Close Button */}
       <button
         onClick={onClose}
-        className="absolute top-4 right-4 z-10 p-2 bg-muted/80 hover:bg-muted rounded-full transition-colors"
+        className="absolute top-4 right-4 z-10 p-2 rounded-md border border-border bg-card hover:bg-muted transition-colors"
         aria-label="Close wrapped"
       >
-        <X className="w-6 h-6" />
+        <X className="w-5 h-5" />
       </button>
 
-      {/* Slide Content - Add padding at bottom for controls */}
-      <div className="h-full w-full overflow-hidden pb-32">
+      {/* Slide Content */}
+      <div className="flex-1 w-full overflow-hidden">
         <AnimatePresence mode="wait">{renderSlide()}</AnimatePresence>
       </div>
 
-      {/* Navigation Controls */}
-      <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-8 px-4 bg-gradient-to-t from-background via-background to-transparent pt-8 pb-4">
-        {/* Previous Button */}
-        <button
-          onClick={goToPrevSlide}
-          disabled={currentSlide === 0}
-          className="p-3 bg-muted hover:bg-muted/80 rounded-full transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:scale-110"
-          aria-label="Previous slide"
-        >
-          <ChevronLeft className="w-6 h-6" />
-        </button>
-
-        {/* Slide Indicators */}
-        <div className="flex gap-2">
-          {Array.from({ length: TOTAL_SLIDES }).map((_, index) => (
-            <button
-              key={index}
-              onClick={() => goToSlide(index)}
-              className={`h-2 rounded-full transition-all ${
-                index === currentSlide
-                  ? 'w-8 bg-[#FB651E]'
-                  : 'w-2 bg-muted hover:bg-muted-foreground/50'
-              }`}
-              aria-label={`Go to slide ${index + 1}`}
-            />
-          ))}
-        </div>
-
-        {/* Next Button */}
-        <button
-          onClick={goToNextSlide}
-          disabled={currentSlide === TOTAL_SLIDES - 1}
-          className="p-3 bg-muted hover:bg-muted/80 rounded-full transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:scale-110"
-          aria-label="Next slide"
-        >
-          <ChevronRight className="w-6 h-6" />
-        </button>
-      </div>
-
-      {/* Keyboard hints - positioned above navigation */}
-      <div className="absolute bottom-20 left-0 right-0 flex justify-center pointer-events-none">
-        <div className="bg-muted/90 backdrop-blur-sm px-4 py-2 rounded-full text-xs text-muted-foreground font-mono shadow-lg">
+      {/* Keyboard hints & Navigation Controls */}
+      <div className="border-t border-border bg-background px-4 py-4">
+        <p className="text-center text-xs text-muted-foreground mb-3">
           Use ← → arrow keys or swipe to navigate
+        </p>
+        <div className="flex items-center justify-center gap-6">
+          {/* Previous Button */}
+          <button
+            onClick={goToPrevSlide}
+            disabled={currentSlide === 0}
+            className="p-2.5 rounded-md border border-border bg-card hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            aria-label="Previous slide"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+
+          {/* Slide Indicators */}
+          <div className="flex items-center gap-2">
+            {Array.from({ length: TOTAL_SLIDES }).map((_, index) => (
+              <button
+                key={index}
+                onClick={() => goToSlide(index)}
+                className={`h-2 rounded-full transition-all ${
+                  index === currentSlide
+                    ? 'w-8 bg-[#ff6600]'
+                    : 'w-2 bg-muted hover:bg-muted-foreground/50'
+                }`}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))}
+          </div>
+
+          {/* Next Button */}
+          <button
+            onClick={goToNextSlide}
+            disabled={currentSlide === TOTAL_SLIDES - 1}
+            className="p-2.5 rounded-md border border-border bg-card hover:bg-muted transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            aria-label="Next slide"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
       </div>
     </div>

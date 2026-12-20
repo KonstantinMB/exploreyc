@@ -27,7 +27,6 @@ import {
 } from 'lucide-react';
 import { apiClient, resolveMediaUrl } from '../lib/api';
 import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
 import { Avatar } from '../components/ui/Avatar';
 import { FounderRankCard } from '../components/share/FounderRankCard';
 import { SocialShareButtons } from '../components/share/SocialShareButtons';
@@ -122,10 +121,10 @@ export function FounderProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background font-sans flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-[#FB651E] mx-auto mb-4" />
-          <p className="text-muted-foreground font-mono text-sm">Loading founder…</p>
+          <Loader2 className="h-10 w-10 animate-spin text-[#FF6600] mx-auto mb-4" />
+          <p className="text-muted-foreground text-sm">Loading founder…</p>
         </div>
       </div>
     );
@@ -133,18 +132,18 @@ export function FounderProfilePage() {
 
   if (isError || !data) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-screen bg-background font-sans flex items-center justify-center p-4">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 mx-auto bg-[#FB651E]/10 rounded-2xl flex items-center justify-center mb-6">
-            <Trophy className="h-8 w-8 text-[#FB651E]" />
+          <div className="w-14 h-14 mx-auto bg-[#FF6600]/10 border border-[#FF6600]/25 rounded-xl flex items-center justify-center mb-6">
+            <Trophy className="h-7 w-7 text-[#FF6600]" />
           </div>
-          <h2 className="text-2xl font-bold mb-2">Founder not found</h2>
-          <p className="text-muted-foreground font-mono mb-6 text-sm">
+          <h2 className="text-2xl font-semibold mb-2">Founder not found</h2>
+          <p className="text-muted-foreground mb-6 text-sm">
             We couldn't find this founder. They may not be in our dataset yet.
           </p>
           <Link
             to="/founders/leaderboard"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FB651E] hover:bg-[#E65C00] text-white text-sm font-semibold rounded-sm transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#ff6600] hover:bg-[#ff8030] text-black text-sm font-semibold rounded-md transition-colors"
           >
             <Trophy className="h-4 w-4" />
             Browse leaderboards
@@ -161,42 +160,42 @@ export function FounderProfilePage() {
       label: 'Companies',
       value: formatCount(stats.companies_count),
       icon: Building2,
-      color: 'text-[#FB651E]',
-      glow: 'orange' as const,
+      iconColor: 'text-[#FF6600]',
+      valueColor: 'text-[var(--w-accent-ink)]',
     },
     {
-      label: 'Total Funding',
+      label: 'Total funding',
       value: formatFunding(stats.total_funding_usd),
       icon: DollarSign,
-      color: 'text-emerald-500',
-      glow: 'green' as const,
+      iconColor: 'text-emerald-500',
+      valueColor: 'text-emerald-600 dark:text-emerald-400',
     },
     {
-      label: 'Peak Valuation',
+      label: 'Peak valuation',
       value: formatFunding(stats.max_valuation_usd),
       icon: TrendingUp,
-      color: 'text-blue-500',
-      glow: 'blue' as const,
+      iconColor: 'text-[#FF6600]',
+      valueColor: 'text-foreground',
     },
     {
-      label: 'Total Employees',
+      label: 'Total employees',
       value: formatCount(stats.total_employee_count),
       icon: Users,
-      color: 'text-violet-500',
-      glow: 'purple' as const,
+      iconColor: 'text-[#FF6600]',
+      valueColor: 'text-foreground',
     },
   ];
 
   const shareData = {
     title: `${founder.full_name} — YC Founder`,
     text: featured
-      ? `${founder.full_name} is the #${featured.rank} ${METRIC_BADGE_LABELS[featured.metric]} 🏆\n\nSee the founder leaderboards:`
-      : `${founder.full_name} on ExploreYC founder leaderboards 🏆`,
+      ? `${founder.full_name} is the #${featured.rank} ${METRIC_BADGE_LABELS[featured.metric]}\n\nSee the founder leaderboards:`
+      : `${founder.full_name} on ExploreYC founder leaderboards`,
     url: profileUrl,
   };
 
   return (
-    <div className="relative min-h-screen bg-background overflow-x-hidden">
+    <div className="min-h-screen bg-background overflow-x-hidden font-sans">
       <Helmet>
         <title>{founder.full_name} — YC founder profile | ExploreYC</title>
         <meta
@@ -206,12 +205,10 @@ export function FounderProfilePage() {
         <link rel="canonical" href={`https://exploreyc.com/founder/${slug}`} />
       </Helmet>
 
-      <DotPattern color="hsl(var(--primary) / 0.12)" size={24} radius={0.5} />
-
-      <div className="container relative mx-auto px-4 py-8 max-w-[1000px]">
+      <div className="container mx-auto px-4 py-8 max-w-[1000px]">
         <Link
           to="/founders/leaderboard"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-[#FB651E] font-mono mb-6 transition-colors"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-[var(--w-accent-ink)] mb-6 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to leaderboards
@@ -223,7 +220,7 @@ export function FounderProfilePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-          <HackerCard className="p-5 sm:p-6 mb-4" glowColor="orange">
+          <HackerCard className="p-5 sm:p-6 mb-4">
             <div className="flex flex-col sm:flex-row sm:items-start gap-4">
               <Avatar
                 src={resolveMediaUrl(founder.avatar_url)}
@@ -232,11 +229,11 @@ export function FounderProfilePage() {
                 className="shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
                   {founder.full_name}
                 </h1>
                 {founder.title && (
-                  <p className="text-muted-foreground font-mono text-sm mt-1">{founder.title}</p>
+                  <p className="text-muted-foreground text-sm mt-1">{founder.title}</p>
                 )}
                 {founder.bio && (
                   <p className="text-sm text-muted-foreground mt-3 leading-relaxed line-clamp-4">
@@ -249,7 +246,7 @@ export function FounderProfilePage() {
                       href={founder.linkedin_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono border border-border rounded-sm text-muted-foreground hover:text-[#FB651E] hover:border-[#FB651E]/40 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-border rounded-md text-muted-foreground hover:text-[var(--w-accent-ink)] hover:border-[#FF6600]/40 transition-colors"
                     >
                       <Linkedin className="w-3.5 h-3.5" /> LinkedIn
                     </a>
@@ -259,7 +256,7 @@ export function FounderProfilePage() {
                       href={founder.twitter_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono border border-border rounded-sm text-muted-foreground hover:text-[#FB651E] hover:border-[#FB651E]/40 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-border rounded-md text-muted-foreground hover:text-[var(--w-accent-ink)] hover:border-[#FF6600]/40 transition-colors"
                     >
                       <Twitter className="w-3.5 h-3.5" /> X
                     </a>
@@ -269,7 +266,7 @@ export function FounderProfilePage() {
               {/* Share card CTA */}
               <button
                 onClick={() => setShareOpen((v) => !v)}
-                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#FB651E] hover:bg-[#E65C00] text-white text-sm font-semibold font-mono rounded-sm transition-colors shrink-0 self-start"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#ff6600] hover:bg-[#ff8030] text-black text-sm font-semibold rounded-md transition-colors shrink-0 self-start"
               >
                 <Share2 className="w-4 h-4" />
                 Share card
@@ -291,10 +288,11 @@ export function FounderProfilePage() {
               return (
                 <span
                   key={r.metric}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm border border-[#FB651E]/40 bg-[#FB651E]/10 text-[#FB651E] text-xs font-mono font-semibold"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-[#FF6600]/30 bg-[#FF6600]/10 text-[var(--w-accent-ink)] text-xs font-semibold"
                   title={`Ranked #${r.rank} on the ${METRIC_LABELS[r.metric]} leaderboard`}
                 >
-                  <Icon className="w-3.5 h-3.5" />#{r.rank} {METRIC_LABELS[r.metric]}
+                  <Icon className="w-3.5 h-3.5" />
+                  <span className="font-mono tabular-nums">#{r.rank}</span> {METRIC_LABELS[r.metric]}
                 </span>
               );
             })}
@@ -308,9 +306,9 @@ export function FounderProfilePage() {
             animate={{ opacity: 1, height: 'auto' }}
             className="mb-4"
           >
-            <HackerCard className="p-5 sm:p-6" glowColor="orange">
-              <h3 className="text-lg font-bold mb-4 font-mono">
-                <span className="text-[#FB651E]">$</span> Share rank card
+            <HackerCard className="p-5 sm:p-6">
+              <h3 className="text-lg font-semibold mb-4">
+                Share rank card
               </h3>
               {/* Preview (scaled down) */}
               <div
@@ -336,7 +334,7 @@ export function FounderProfilePage() {
                 <Button
                   onClick={handleExport}
                   disabled={exporting}
-                  className="bg-[#FB651E] hover:bg-[#E65C00]"
+                  className="rounded-md bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]"
                 >
                   {exporting ? (
                     <>
@@ -350,9 +348,9 @@ export function FounderProfilePage() {
                 </Button>
               </div>
               {exportError && (
-                <p className="text-red-500 text-sm mb-3 font-mono">{exportError}</p>
+                <p className="text-red-500 text-sm mb-3">{exportError}</p>
               )}
-              <p className="text-sm text-muted-foreground mb-3 font-mono">Share on social:</p>
+              <p className="text-sm text-muted-foreground mb-3">Share on social:</p>
               <SocialShareButtons
                 shareData={shareData}
                 hashtags={['YCombinator', 'Founders', 'Startups']}
@@ -369,12 +367,12 @@ export function FounderProfilePage() {
           className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"
         >
           {statCards.map((s) => (
-            <HackerCard key={s.label} className="p-3" glowColor={s.glow}>
+            <HackerCard key={s.label} className="p-3">
               <div className="flex items-center gap-2 mb-1">
-                <s.icon className={`w-3.5 h-3.5 ${s.color}`} />
-                <span className="text-xs text-muted-foreground font-mono">{s.label}</span>
+                <s.icon className={`w-3.5 h-3.5 ${s.iconColor}`} />
+                <span className="text-xs text-muted-foreground">{s.label}</span>
               </div>
-              <div className={`text-lg font-bold font-mono tabular-nums ${s.color}`}>
+              <div className={`text-lg font-bold font-mono tabular-nums ${s.valueColor}`}>
                 {s.value}
               </div>
             </HackerCard>
@@ -388,11 +386,11 @@ export function FounderProfilePage() {
           transition={{ delay: 0.2 }}
           className="mb-4"
         >
-          <HackerCard className="overflow-hidden" glowColor="orange">
+          <HackerCard className="overflow-hidden">
             <div className="px-4 py-3 border-b border-border bg-muted/20">
-              <h2 className="text-sm font-bold font-mono flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#FB651E]" />
-                Companies ({companies.length})
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#FF6600]" />
+                Companies (<span className="font-mono tabular-nums">{companies.length}</span>)
               </h2>
             </div>
             {companies.length === 0 ? (
@@ -408,19 +406,19 @@ export function FounderProfilePage() {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-semibold text-sm truncate group-hover:text-[#FB651E] transition-colors">
+                      <span className="font-semibold text-sm truncate group-hover:text-[var(--w-accent-ink)] transition-colors">
                         {c.name}
                       </span>
                       {c.batch && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-[#FB651E]/10 text-[#FB651E] whitespace-nowrap">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-[#FF6600]/10 text-[var(--w-accent-ink)] whitespace-nowrap">
                           {c.batch}
                         </span>
                       )}
                       {c.status && (
                         <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-sm whitespace-nowrap ${
+                          className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                             c.status === 'Active'
-                              ? 'bg-emerald-500/10 text-emerald-500'
+                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                               : 'bg-muted text-muted-foreground'
                           }`}
                         >
@@ -438,17 +436,17 @@ export function FounderProfilePage() {
                   </div>
                   <div className="text-right shrink-0 hidden sm:block">
                     {c.funding_total_usd ? (
-                      <div className="text-xs font-mono tabular-nums text-emerald-500">
+                      <div className="text-xs font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                         {formatFunding(c.funding_total_usd)}
                       </div>
                     ) : null}
                     {c.team_size ? (
-                      <div className="text-[10px] text-muted-foreground font-mono">
-                        {c.team_size} people
+                      <div className="text-[10px] text-muted-foreground">
+                        <span className="font-mono tabular-nums">{c.team_size}</span> people
                       </div>
                     ) : null}
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-[#FB651E] transition-colors shrink-0" />
+                  <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-[var(--w-accent-ink)] transition-colors shrink-0" />
                 </Link>
               ))
             )}
@@ -462,18 +460,18 @@ export function FounderProfilePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
           >
-            <HackerCard className="overflow-hidden" glowColor="purple">
+            <HackerCard className="overflow-hidden">
               <div className="px-4 py-3 border-b border-border bg-muted/20 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold font-mono flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-violet-500" />
+                <h2 className="text-sm font-semibold flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#FF6600]" />
                   Web-sourced signals
                 </h2>
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-1 rounded-sm bg-violet-500/10 text-violet-400 border border-violet-500/30"
+                  className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-md bg-muted text-muted-foreground border border-border"
                   title="These figures are estimated and gathered from public web sources, not YC's authoritative data. They never affect leaderboard rankings."
                 >
                   <Info className="w-3 h-3" />
-                  estimated · web-sourced
+                  Estimated · Web-sourced
                 </span>
               </div>
 
@@ -489,31 +487,31 @@ export function FounderProfilePage() {
                   enrichment.angel_investments_count != null) && (
                   <div className="grid grid-cols-3 gap-3">
                     {enrichment.twitter_followers != null && (
-                      <div className="rounded-md border border-border bg-muted/10 p-3">
+                      <div className="rounded-xl border border-border bg-muted/10 p-3">
                         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
                           <Twitter className="w-3 h-3" /> X followers
                         </div>
-                        <div className="text-lg font-black font-mono tabular-nums">
+                        <div className="text-lg font-bold font-mono tabular-nums">
                           {enrichment.twitter_followers.toLocaleString()}
                         </div>
                       </div>
                     )}
                     {enrichment.linkedin_followers != null && (
-                      <div className="rounded-md border border-border bg-muted/10 p-3">
+                      <div className="rounded-xl border border-border bg-muted/10 p-3">
                         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
                           <Linkedin className="w-3 h-3" /> LinkedIn
                         </div>
-                        <div className="text-lg font-black font-mono tabular-nums">
+                        <div className="text-lg font-bold font-mono tabular-nums">
                           {enrichment.linkedin_followers.toLocaleString()}
                         </div>
                       </div>
                     )}
                     {enrichment.angel_investments_count != null && (
-                      <div className="rounded-md border border-border bg-muted/10 p-3">
+                      <div className="rounded-xl border border-border bg-muted/10 p-3">
                         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
                           <Coins className="w-3 h-3" /> Angel deals
                         </div>
-                        <div className="text-lg font-black font-mono tabular-nums">
+                        <div className="text-lg font-bold font-mono tabular-nums">
                           {enrichment.angel_investments_count.toLocaleString()}
                         </div>
                       </div>
@@ -525,7 +523,7 @@ export function FounderProfilePage() {
                 {enrichment.education && enrichment.education.length > 0 && (
                   <div>
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                      <GraduationCap className="w-3.5 h-3.5 text-violet-400" /> Education
+                      <GraduationCap className="w-3.5 h-3.5 text-[#FF6600]" /> Education
                     </div>
                     <div className="space-y-1.5">
                       {enrichment.education.map((e, i) => {
@@ -537,7 +535,7 @@ export function FounderProfilePage() {
                             <span className="font-medium">{school}</span>
                             {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
                             {e.year && (
-                              <span className="ml-auto text-xs font-mono text-muted-foreground/60">{e.year}</span>
+                              <span className="ml-auto text-xs font-mono tabular-nums text-muted-foreground/60">{e.year}</span>
                             )}
                           </div>
                         );
@@ -550,7 +548,7 @@ export function FounderProfilePage() {
                 {enrichment.notable_exits && enrichment.notable_exits.length > 0 && (
                   <div>
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                      <Rocket className="w-3.5 h-3.5 text-emerald-400" /> Notable exits
+                      <Rocket className="w-3.5 h-3.5 text-emerald-500" /> Notable exits
                     </div>
                     <div className="space-y-1.5">
                       {enrichment.notable_exits.map((x, i) => {
@@ -559,9 +557,9 @@ export function FounderProfilePage() {
                         return (
                           <div key={i} className="flex items-baseline gap-2 text-sm">
                             <span className="font-medium">{x.company}</span>
-                            {outcome && <span className="text-xs text-emerald-500/90">{outcome}</span>}
+                            {outcome && <span className="text-xs text-emerald-600 dark:text-emerald-400">{outcome}</span>}
                             {x.year && (
-                              <span className="ml-auto text-xs font-mono text-muted-foreground/60">{x.year}</span>
+                              <span className="ml-auto text-xs font-mono tabular-nums text-muted-foreground/60">{x.year}</span>
                             )}
                           </div>
                         );
@@ -574,11 +572,11 @@ export function FounderProfilePage() {
                 {enrichment.awards && enrichment.awards.length > 0 && (
                   <div>
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                      <Award className="w-3.5 h-3.5 text-amber-400" /> Awards
+                      <Award className="w-3.5 h-3.5 text-[#FF6600]" /> Awards
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {enrichment.awards.map((a, i) => (
-                        <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-amber-400/10 text-amber-500 border border-amber-400/30">
+                        <span key={i} className="text-xs px-2.5 py-1 rounded-md bg-[#FF6600]/10 text-[var(--w-accent-ink)] border border-[#FF6600]/25">
                           {a}
                         </span>
                       ))}
@@ -590,11 +588,11 @@ export function FounderProfilePage() {
                 {enrichment.notable_prior_roles && enrichment.notable_prior_roles.length > 0 && (
                   <div>
                     <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                      <Briefcase className="w-3.5 h-3.5 text-blue-400" /> Before this
+                      <Briefcase className="w-3.5 h-3.5 text-[#FF6600]" /> Before this
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {enrichment.notable_prior_roles.map((r, i) => (
-                        <span key={i} className="text-xs px-2 py-1 rounded-sm bg-muted text-muted-foreground">
+                        <span key={i} className="text-xs px-2 py-1 rounded-md bg-muted text-muted-foreground">
                           {typeof r === 'string'
                             ? r
                             : `${r.role || ''}${r.role && r.organization ? ' @ ' : ''}${r.organization || ''}`}
@@ -608,7 +606,7 @@ export function FounderProfilePage() {
                 {enrichment.citations && enrichment.citations.length > 0 && (
                   <div className="pt-3 border-t border-border/50">
                     <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5">
-                      Sources ({enrichment.citations.length})
+                      Sources (<span className="font-mono tabular-nums">{enrichment.citations.length}</span>)
                     </div>
                     <div className="flex flex-col gap-1">
                       {enrichment.citations.slice(0, 6).map((url, i) => (
@@ -617,7 +615,7 @@ export function FounderProfilePage() {
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs text-blue-500 hover:text-blue-400 hover:underline truncate"
+                          className="inline-flex items-center gap-1.5 text-xs text-[var(--w-accent-ink)] hover:underline truncate"
                         >
                           <ExternalLink className="w-3 h-3 shrink-0" />
                           <span className="truncate">{url}</span>
@@ -625,7 +623,7 @@ export function FounderProfilePage() {
                       ))}
                       {enrichment.citations.length > 6 && (
                         <span className="text-[10px] text-muted-foreground/60">
-                          +{enrichment.citations.length - 6} more
+                          +<span className="font-mono tabular-nums">{enrichment.citations.length - 6}</span> more
                         </span>
                       )}
                     </div>
@@ -633,8 +631,8 @@ export function FounderProfilePage() {
                 )}
 
                 {enrichment.enriched_at && (
-                  <div className="pt-2 text-[10px] font-mono text-muted-foreground/70">
-                    updated {new Date(enrichment.enriched_at).toLocaleDateString()}
+                  <div className="pt-2 text-[10px] text-muted-foreground/70">
+                    Updated <span className="font-mono tabular-nums">{new Date(enrichment.enriched_at).toLocaleDateString()}</span>
                   </div>
                 )}
               </div>

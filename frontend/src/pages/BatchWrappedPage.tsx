@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
+import { Loader2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import axios from 'axios';
 import { BatchWrapped } from '../components/BatchWrapped';
-import { LoadingScreen } from '../components/LoadingScreen';
 import { api } from '../lib/api';
 
 interface BatchWrappedStats {
@@ -74,11 +74,10 @@ export function BatchWrappedPage() {
     try {
       const canvas = await html2canvas(wrappedRef.current, {
         backgroundColor: '#000000',
-        scale: 2, // Higher quality
+        scale: 2,
         logging: false,
       });
 
-      // Convert to blob and download
       canvas.toBlob((blob) => {
         if (!blob) return;
 
@@ -97,7 +96,7 @@ export function BatchWrappedPage() {
 
   // Share on Twitter
   const handleShareTwitter = () => {
-    const text = `Check out ${stats?.batch} Wrapped! ${stats?.total_companies} companies launched in this incredible batch. 🚀`;
+    const text = `Check out ${stats?.batch} Wrapped! ${stats?.total_companies} companies launched in this batch.`;
     const url = window.location.href;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
     window.open(twitterUrl, '_blank', 'width=550,height=420');
@@ -110,34 +109,40 @@ export function BatchWrappedPage() {
 
   // Loading state
   if (loading) {
-    return <LoadingScreen progress={50} total={100} />;
+    return (
+      <div className="min-h-[60vh] bg-background font-sans flex items-center justify-center p-4">
+        <div className="text-center">
+          <Loader2 className="h-10 w-10 animate-spin text-[var(--w-accent-ink)] mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">Loading batch wrapped…</p>
+        </div>
+      </div>
+    );
   }
 
   // Error state
   if (error || !stats) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-[60vh] bg-background font-sans flex items-center justify-center p-4">
         <motion.div
-          className="text-center max-w-md"
-          initial={{ opacity: 0, y: 20 }}
+          className="text-center max-w-md rounded-xl border border-border bg-card p-8"
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.3 }}
         >
-          <div className="mb-6">
-            <img src="/yc-logo.png" alt="YC" className="h-16 w-16 mx-auto opacity-80" />
+          <div className="mb-5">
+            <img src="/yc-logo.png" alt="YC" className="h-12 w-12 mx-auto opacity-80 rounded-md" />
           </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground mb-2">
             {error || 'Batch not found'}
           </h2>
           <p className="text-muted-foreground text-sm mb-6">
-            We couldn't find wrapped stats for batch "{batch}". Please check the batch name and try
-            again.
+            We couldn&apos;t find wrapped stats for batch &ldquo;{batch}&rdquo;. Please check the batch name and try again.
           </p>
           <button
             onClick={() => navigate('/')}
-            className="px-6 py-3 bg-[#FB651E] text-white rounded-lg hover:bg-[#E65C00] font-medium transition-colors"
+            className="px-5 py-2.5 rounded-md bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030] transition-colors text-sm"
           >
-            Go to Dashboard
+            Go to Explorer
           </button>
         </motion.div>
       </div>
@@ -146,7 +151,6 @@ export function BatchWrappedPage() {
 
   return (
     <>
-      {/* Dynamic meta tags for SEO and social sharing */}
       <Helmet>
         <title>{stats.batch} Wrapped - ExploreYC</title>
         <meta
@@ -154,7 +158,6 @@ export function BatchWrappedPage() {
           content={`Explore ${stats.batch} batch wrapped: ${stats.total_companies} companies, ${stats.hiring_percentage}% hiring, top industry ${stats.top_industries[0]?.name}`}
         />
 
-        {/* Open Graph tags */}
         <meta property="og:title" content={`${stats.batch} Wrapped - ExploreYC`} />
         <meta
           property="og:description"
@@ -168,7 +171,6 @@ export function BatchWrappedPage() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
 
-        {/* Twitter Card tags */}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={`${stats.batch} Wrapped`} />
         <meta
@@ -181,7 +183,6 @@ export function BatchWrappedPage() {
         />
       </Helmet>
 
-      {/* Wrapped Component */}
       <div ref={wrappedRef}>
         <BatchWrapped
           stats={stats}

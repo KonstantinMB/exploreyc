@@ -3,21 +3,71 @@ import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { track } from '@vercel/analytics'
+import {
+  ChatGptLogo,
+  ClaudeLogo,
+  CursorLogo,
+  McpLogo,
+  VsCodeLogo,
+} from '../components/ui/AiClientLogos'
 
 const server = 'https://api.exploreyc.com/mcp'
 
 const clients = {
   Claude: {
+    Icon: ClaudeLogo,
     instructions:
       'Open Settings → Connectors. Add a custom connector, name it ExploreYC and paste the server address. Connect, then enable it in your chat.',
+    snippet: server,
+    snippetLabel: 'Connector URL',
     docs: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
   },
   ChatGPT: {
+    Icon: ChatGptLogo,
     instructions:
       'On ChatGPT web, open Settings → Apps. In an eligible workspace, enable developer mode and create a custom app. Enter the server address, choose no authentication and review the tools. Your admin may need to enable access.',
+    snippet: server,
+    snippetLabel: 'MCP server URL',
     docs: 'https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt',
   },
-}
+  Cursor: {
+    Icon: CursorLogo,
+    instructions:
+      'Add ExploreYC to ~/.cursor/mcp.json (or project .cursor/mcp.json) so Cursor Agent can search startups, compare teams, and map competitors while you code.',
+    snippet: JSON.stringify(
+      {
+        mcpServers: {
+          exploreyc: {
+            url: server,
+          },
+        },
+      },
+      null,
+      2
+    ),
+    snippetLabel: '~/.cursor/mcp.json',
+    docs: 'https://docs.cursor.com/context/model-context-protocol',
+  },
+  'VS Code': {
+    Icon: VsCodeLogo,
+    instructions:
+      'Add ExploreYC to .vscode/mcp.json (or User MCP settings) in VS Code to enable all 11 startup intelligence tools inside Copilot Chat.',
+    snippet: JSON.stringify(
+      {
+        servers: {
+          exploreyc: {
+            type: 'http',
+            url: server,
+          },
+        },
+      },
+      null,
+      2
+    ),
+    snippetLabel: '.vscode/mcp.json',
+    docs: 'https://code.visualstudio.com/docs/copilot/chat/mcp-servers',
+  },
+} as const
 
 const tools: [string, string][] = [
   ['search', 'Look up public company records by keyword.'],
@@ -58,15 +108,34 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 
 export default function McpPage() {
   const [client, setClient] = useState<keyof typeof clients>('Claude')
+  const active = clients[client]
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 font-sans sm:py-16">
       <Helmet>
-        <title>ExploreYC MCP for Claude and ChatGPT</title>
+        <title>ExploreYC MCP for Claude, ChatGPT and Cursor</title>
         <link rel="canonical" href="https://exploreyc.com/mcp" />
       </Helmet>
 
-      <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1">
+          <ClaudeLogo size={15} /> Claude
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1">
+          <ChatGptLogo size={15} /> ChatGPT
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1">
+          <CursorLogo size={15} /> Cursor
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1">
+          <VsCodeLogo size={15} /> VS Code
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 font-mono text-xs">
+          <McpLogo size={14} /> MCP
+        </span>
+      </div>
+
+      <h1 className="mt-5 max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
         Research startups in
         <br />
         Claude and ChatGPT.
@@ -92,22 +161,39 @@ export default function McpPage() {
             </p>
           </div>
 
-          <div className="mt-7 flex gap-2">
-            {(Object.keys(clients) as (keyof typeof clients)[]).map((name) => (
-              <button
-                key={name}
-                onClick={() => setClient(name)}
-                aria-pressed={name === client}
-                className="rounded-md border border-border px-4 py-2 text-sm font-medium aria-pressed:border-orange-500 aria-pressed:bg-orange-500/10"
-              >
-                {name}
-              </button>
-            ))}
+          <div className="mt-7 flex flex-wrap gap-2">
+            {(Object.keys(clients) as (keyof typeof clients)[]).map((name) => {
+              const Icon = clients[name].Icon
+              return (
+                <button
+                  key={name}
+                  onClick={() => setClient(name)}
+                  aria-pressed={name === client}
+                  className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted/40 aria-pressed:border-orange-500 aria-pressed:bg-orange-500/10"
+                >
+                  <Icon size={16} />
+                  {name}
+                </button>
+              )
+            })}
           </div>
-          <p className="my-4 leading-relaxed">{clients[client].instructions}</p>
+          <p className="my-4 leading-relaxed">{active.instructions}</p>
+
+          {active.snippet !== server && (
+            <div className="my-4 overflow-hidden rounded-lg border border-border bg-[#141619] text-zinc-100">
+              <div className="flex items-center justify-between border-b border-zinc-800 px-3.5 py-2 font-mono text-xs text-zinc-400">
+                <span>{active.snippetLabel}</span>
+                <CopyButton value={active.snippet} label="Copy config" />
+              </div>
+              <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-emerald-300">
+                <code>{active.snippet}</code>
+              </pre>
+            </div>
+          )}
+
           <a
             className="inline-flex items-center gap-1 text-sm underline underline-offset-4"
-            href={clients[client].docs}
+            href={active.docs}
             target="_blank"
             rel="noopener noreferrer"
           >

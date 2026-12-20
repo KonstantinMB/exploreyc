@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Download, Search, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Search, Loader2, Lightbulb } from 'lucide-react';
 import axios from 'axios';
 import { TradingCard } from '../components/share/TradingCard';
 import { SocialShareButtons } from '../components/share/SocialShareButtons';
@@ -116,23 +116,23 @@ export function CompanyCardPage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background font-sans">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={() => navigate('/share')}
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-[#FB651E] font-mono mb-4 transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-[var(--w-accent-ink)] mb-4 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Share Center
           </button>
 
-          <h1 className="text-3xl font-bold mb-2">
-            <span className="text-[#FB651E]">&gt;</span> Company Trading Cards
+          <h1 className="text-3xl font-semibold tracking-tight mb-2">
+            Company Trading Cards
           </h1>
-          <p className="text-muted-foreground font-mono">
-            Create beautiful shareable cards for any YC company
+          <p className="text-muted-foreground">
+            Create shareable cards for any YC company
           </p>
         </div>
 
@@ -150,10 +150,13 @@ export function CompanyCardPage() {
                   placeholder="Search by company name or slug (e.g., 'airbnb' or 'Airbnb')"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="font-mono"
                 />
               </div>
-              <Button type="submit" disabled={loading} className="bg-[#FB651E] hover:bg-[#E65C00]">
+              <Button
+                type="submit"
+                disabled={loading}
+                className="bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]"
+              >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -165,8 +168,8 @@ export function CompanyCardPage() {
               </Button>
             </form>
             {error && (
-              <p className="text-red-500 text-sm mt-2 font-mono">
-                {error}. Try searching for the company slug (e.g., 'airbnb', 'stripe').
+              <p role="alert" className="text-destructive text-sm mt-2">
+                {error}. Try searching for the company slug (e.g., <code className="font-mono text-xs">airbnb</code>, <code className="font-mono text-xs">stripe</code>).
               </p>
             )}
           </motion.div>
@@ -176,8 +179,8 @@ export function CompanyCardPage() {
         {loading && (
           <div className="flex items-center justify-center py-20">
             <div className="text-center">
-              <Loader2 className="h-12 w-12 animate-spin text-[#FB651E] mx-auto mb-4" />
-              <p className="text-muted-foreground font-mono">Loading company...</p>
+              <Loader2 className="h-10 w-10 animate-spin text-[var(--w-accent-ink)] mx-auto mb-4" />
+              <p className="text-sm text-muted-foreground">Loading company…</p>
             </div>
           </div>
         )}
@@ -191,8 +194,8 @@ export function CompanyCardPage() {
           >
             {/* Preview - card fits viewport on mobile, no horizontal scroll */}
             <div className="bg-card border border-border rounded-xl p-4 sm:p-8 overflow-hidden">
-              <h2 className="text-xl font-bold mb-6 font-mono">
-                <span className="text-[#FB651E]">$</span> Card Preview
+              <h2 className="text-xl font-semibold tracking-tight mb-6">
+                Card Preview
               </h2>
               <div
                 className="mx-auto overflow-hidden flex justify-center w-full max-w-[540px]"
@@ -223,20 +226,20 @@ export function CompanyCardPage() {
 
             {/* Actions */}
             <div className="bg-card border border-border rounded-xl p-6">
-              <h3 className="text-lg font-bold mb-4 font-mono">
-                <span className="text-[#FB651E]">$</span> Export & Share
+              <h3 className="text-lg font-semibold tracking-tight mb-4">
+                Export &amp; Share
               </h3>
 
               <div className="flex flex-wrap gap-4 mb-6">
                 <Button
                   onClick={handleExport}
                   disabled={exporting}
-                  className="bg-[#FB651E] hover:bg-[#E65C00]"
+                  className="bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]"
                 >
                   {exporting ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Exporting...
+                      Exporting…
                     </>
                   ) : (
                     <>
@@ -248,12 +251,12 @@ export function CompanyCardPage() {
               </div>
 
               {exportError && (
-                <p className="text-red-500 text-sm mb-4 font-mono">{exportError}</p>
+                <p role="alert" className="text-destructive text-sm mb-4">{exportError}</p>
               )}
 
               {shareData && (
                 <div>
-                  <p className="text-sm text-muted-foreground mb-3 font-mono">
+                  <p className="text-sm text-muted-foreground mb-3">
                     Share on social media:
                   </p>
                   <SocialShareButtons
@@ -269,9 +272,12 @@ export function CompanyCardPage() {
             </div>
 
             {/* Tips */}
-            <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-6">
-              <h3 className="font-bold mb-3 text-blue-400 font-mono">💡 Tips for sharing</h3>
-              <ul className="space-y-2 text-sm text-blue-300">
+            <div className="bg-muted/20 border border-border rounded-xl p-6">
+              <h3 className="font-semibold tracking-tight mb-3 flex items-center gap-2 text-foreground">
+                <Lightbulb className="h-4 w-4 text-[var(--w-accent-ink)]" />
+                Tips for sharing
+              </h3>
+              <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex gap-2">
                   <span>•</span>
                   <span>Download the PNG and share on Twitter, LinkedIn, or Instagram</span>
@@ -296,11 +302,11 @@ export function CompanyCardPage() {
         {/* Empty State */}
         {!company && !loading && !slug && (
           <div className="text-center py-20">
-            <div className="w-20 h-20 mx-auto bg-[#FB651E]/10 rounded-2xl flex items-center justify-center mb-6">
-              <Search className="h-10 w-10 text-[#FB651E]" />
+            <div className="w-16 h-16 mx-auto bg-[#ff6600]/10 rounded-xl flex items-center justify-center mb-6">
+              <Search className="h-8 w-8 text-[var(--w-accent-ink)]" />
             </div>
-            <h2 className="text-2xl font-bold mb-2">Search for a company</h2>
-            <p className="text-muted-foreground font-mono">
+            <h2 className="text-2xl font-semibold tracking-tight mb-2">Search for a company</h2>
+            <p className="text-muted-foreground">
               Enter a company name or slug to generate a trading card
             </p>
           </div>

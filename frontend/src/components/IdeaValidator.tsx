@@ -85,11 +85,11 @@ export function IdeaValidator() {
     <Card className="w-full">
       <CardHeader>
         <div className="flex items-center gap-3">
-          <Lightbulb className="h-6 w-6 text-[#FB651E]" />
+          <Lightbulb className="h-6 w-6 text-[var(--w-accent-ink)]" />
           <div>
-            <CardTitle>Validate Your Startup Idea</CardTitle>
-            <CardDescription className="font-mono">
-              Check if similar companies exist in 5,773 YC startups
+            <CardTitle className="font-semibold tracking-tight">Validate Your Startup Idea</CardTitle>
+            <CardDescription>
+              Check if similar companies exist across the YC portfolio
             </CardDescription>
           </div>
         </div>
@@ -102,7 +102,7 @@ export function IdeaValidator() {
           </label>
           <textarea
             id="idea-input"
-            className="w-full min-h-[120px] p-3 border rounded-md resize-y focus:outline-none focus:ring-2 focus:ring-[#FB651E] focus:border-transparent font-mono text-sm"
+            className="w-full min-h-[120px] p-3 border border-border bg-background rounded-md resize-y focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm"
             placeholder="E.g., AI-powered code review tool that helps developers write better code by analyzing pull requests and suggesting improvements..."
             value={idea}
             onChange={(e) => setIdea(e.target.value)}
@@ -110,22 +110,22 @@ export function IdeaValidator() {
             disabled={loading}
           />
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className={charCount < minChars ? 'text-red-500' : 'text-green-600'}>
+            <span className={`font-mono tabular-nums ${charCount < minChars ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
               {charCount} / {minChars} characters (minimum)
             </span>
-            <span className="font-mono">
-              {isValidLength ? '✓ Ready to validate' : '✗ Too short'}
+            <span>
+              {isValidLength ? 'Ready to validate' : 'Too short'}
             </span>
           </div>
         </div>
 
         {/* Example Ideas */}
-        <div className="text-xs text-muted-foreground bg-muted/30 p-3 rounded-md space-y-1">
-          <p className="font-semibold">Example ideas to try:</p>
-          <ul className="list-disc list-inside space-y-1 font-mono">
-            <li>"AI chatbot for customer support"</li>
-            <li>"No-code tool for building internal apps"</li>
-            <li>"Platform for freelance developers to find remote work"</li>
+        <div className="text-xs text-muted-foreground bg-muted/30 border border-border p-3 rounded-lg space-y-1">
+          <p className="font-semibold text-foreground">Example ideas to try:</p>
+          <ul className="list-disc list-inside space-y-1">
+            <li>&quot;AI chatbot for customer support&quot;</li>
+            <li>&quot;No-code tool for building internal apps&quot;</li>
+            <li>&quot;Platform for freelance developers to find remote work&quot;</li>
           </ul>
         </div>
 
@@ -133,12 +133,12 @@ export function IdeaValidator() {
         <Button
           onClick={handleValidate}
           disabled={loading || !isValidLength}
-          className="w-full bg-[#FB651E] hover:bg-[#E65C00] text-white font-semibold py-6"
+          className="w-full bg-[#ff6600] hover:bg-[#ff8030] text-black font-semibold py-6"
           size="lg"
         >
           {loading ? (
             <>
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-black mr-2" />
               Analyzing idea...
             </>
           ) : (
@@ -199,8 +199,8 @@ export function IdeaValidator() {
                 <CardContent className="pt-6">
                   <div className="text-center space-y-3">
                     <Lightbulb className="h-12 w-12 text-green-600 mx-auto" />
-                    <h3 className="text-lg font-semibold text-green-900 dark:text-green-400">
-                      Congratulations! 🎉
+                    <h3 className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+                      Unique space
                     </h3>
                     <p className="text-sm text-green-800 dark:text-green-300">
                       No similar companies found in the YC portfolio. You might have first-mover advantage!
@@ -250,7 +250,7 @@ export function IdeaValidator() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">Similar Companies</h3>
-                  <span className="text-sm text-muted-foreground font-mono">
+                  <span className="text-sm text-muted-foreground">
                     Sorted by similarity
                   </span>
                 </div>

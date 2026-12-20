@@ -3,6 +3,7 @@ import { useApp } from '../contexts/AppContext';
 import { PaulGrahamEssays } from '../components/PaulGrahamEssays';
 import { EmailSubscription } from '../components/EmailSubscription';
 import { DataInsightsSVG } from '../components/illustrations/CustomSVGs';
+import { PageHeader, SectionHeader } from '../components/ui/PageHeader';
 import { TrendingUp, ArrowRight, Wrench, Map } from 'lucide-react';
 
 export function FoundersPage() {
@@ -12,68 +13,64 @@ export function FoundersPage() {
   const totalCountries = stats?.by_country ? Object.keys(stats.by_country).length : 0;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background font-sans">
       <div className="container mx-auto px-4 py-12">
         {/* Header */}
-        <div className="max-w-6xl mx-auto mb-12">
-          <div className="flex items-center gap-3 mb-6">
-            <DataInsightsSVG className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0" />
-            <div>
-              <div className="flex items-center gap-2 mb-1 font-mono text-sm text-muted-foreground">
-                <span>$ exploreyc --founders</span>
-              </div>
-              <h1 className="text-3xl font-bold font-mono">
-                <span className="text-[#FB651E]">&gt;</span> For Founders
-              </h1>
-              <p className="text-sm text-muted-foreground font-mono mt-1">
-                Paul Graham essays and daily YC updates
-              </p>
+        <div className="max-w-6xl mx-auto mb-10">
+          <div className="flex items-start gap-4">
+            <DataInsightsSVG className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 mt-1" />
+            <div className="flex-1 min-w-0">
+              <PageHeader
+                className="mb-0"
+                title="For Founders"
+                subtitle="Paul Graham essays and daily YC updates"
+              />
             </div>
           </div>
         </div>
 
         {/* Founder Tools - Quick Links */}
         <div className="max-w-6xl mx-auto mb-8">
-          <h3 className="font-bold mb-4 text-[#FB651E] font-mono">Founder Tools</h3>
+          <SectionHeader title="Founder Tools" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Link
               to="/funding"
-              className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all group"
+              className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:border-[#FF6600]/40 transition-colors group"
             >
-              <div className="w-10 h-10 bg-emerald-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 bg-[#FF6600] rounded-lg flex items-center justify-center flex-shrink-0">
+                <TrendingUp className="w-5 h-5 text-black" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold">Fundraising Tracker</div>
                 <div className="text-xs text-muted-foreground">Funding network by sector</div>
               </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-emerald-500 group-hover:translate-x-1 transition-all flex-shrink-0" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-[var(--w-accent-ink)] group-hover:translate-x-1 transition-all flex-shrink-0" />
             </Link>
             <Link
               to="/tools"
-              className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:border-[#FB651E]/50 hover:bg-[#FB651E]/5 transition-all group"
+              className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:border-[#FF6600]/40 transition-colors group"
             >
-              <div className="w-10 h-10 bg-[#FB651E] rounded-lg flex items-center justify-center flex-shrink-0">
-                <Wrench className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 bg-[#FF6600] rounded-lg flex items-center justify-center flex-shrink-0">
+                <Wrench className="w-5 h-5 text-black" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold">All Founder Tools</div>
                 <div className="text-xs text-muted-foreground">Idea validator, batch wrapped, fundraising</div>
               </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-[#FB651E] group-hover:translate-x-1 transition-all flex-shrink-0" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-[var(--w-accent-ink)] group-hover:translate-x-1 transition-all flex-shrink-0" />
             </Link>
             <Link
               to="/roadmap"
-              className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:border-blue-500/50 hover:bg-blue-500/5 transition-all group"
+              className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:border-[#FF6600]/40 transition-colors group"
             >
-              <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Map className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 bg-[#FF6600] rounded-lg flex items-center justify-center flex-shrink-0">
+                <Map className="w-5 h-5 text-black" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold">Product Roadmap</div>
                 <div className="text-xs text-muted-foreground">Vote on features</div>
               </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-blue-500 group-hover:translate-x-1 transition-all flex-shrink-0" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-[var(--w-accent-ink)] group-hover:translate-x-1 transition-all flex-shrink-0" />
             </Link>
           </div>
         </div>
@@ -87,32 +84,33 @@ export function FoundersPage() {
         {/* YC Database Insights */}
         {stats && (
           <div className="max-w-6xl mx-auto">
-            <div className="bg-muted/30 border border-border rounded-xl p-6">
-              <h3 className="font-bold mb-4 text-[#FB651E] font-mono">YC Database Insights</h3>
-              <p className="text-muted-foreground mb-4 font-mono text-sm">
-                Comprehensive data on {totalCompanies.toLocaleString()} Y Combinator companies across{' '}
-                {Object.keys(stats.by_batch || {}).length} batches
+            <div className="bg-card border border-border rounded-xl p-6">
+              <h2 className="text-xl font-semibold tracking-tight mb-2 text-foreground">YC Database Insights</h2>
+              <p className="text-muted-foreground mb-5 text-sm">
+                Comprehensive data on{' '}
+                <span className="font-mono tabular-nums">{totalCompanies.toLocaleString()}</span> Y Combinator companies across{' '}
+                <span className="font-mono tabular-nums">{Object.keys(stats.by_batch || {}).length}</span> batches
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
-                  <div className="text-muted-foreground text-sm">Total Companies</div>
-                  <div className="text-2xl font-bold">{totalCompanies.toLocaleString()}</div>
+                  <div className="text-muted-foreground text-xs mb-1">Total companies</div>
+                  <div className="text-2xl font-bold font-mono tabular-nums">{totalCompanies.toLocaleString()}</div>
                 </div>
                 <div>
-                  <div className="text-muted-foreground text-sm">Currently Hiring</div>
-                  <div className="text-2xl font-bold text-green-600">
+                  <div className="text-muted-foreground text-xs mb-1">Currently hiring</div>
+                  <div className="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                     {(stats.hiring ?? 0).toLocaleString()}
                   </div>
                 </div>
                 <div>
-                  <div className="text-muted-foreground text-sm">Total Batches</div>
-                  <div className="text-2xl font-bold">
+                  <div className="text-muted-foreground text-xs mb-1">Total batches</div>
+                  <div className="text-2xl font-bold font-mono tabular-nums">
                     {Object.keys(stats.by_batch || {}).length}
                   </div>
                 </div>
                 <div>
-                  <div className="text-muted-foreground text-sm">Countries</div>
-                  <div className="text-2xl font-bold">{totalCountries}</div>
+                  <div className="text-muted-foreground text-xs mb-1">Countries</div>
+                  <div className="text-2xl font-bold font-mono tabular-nums">{totalCountries}</div>
                 </div>
               </div>
             </div>
