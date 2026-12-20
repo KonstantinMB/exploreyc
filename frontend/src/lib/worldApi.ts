@@ -658,6 +658,19 @@ export const worldApi = {
     }),
 
   getMine: () => worldDevApi.get<MineResponse>('/api/world/mine'),
+
+  getPlotAnalytics: (plotId: string | number, days: 7 | 30 = 7) =>
+    worldDevApi.get<{
+      plot_id: number
+      days: number
+      views_period: number
+      clicks_period: number
+      impressions_period: number
+      ctr_period: number
+      daily: Array<{ day: string; views: number; clicks: number; impressions: number }>
+    }>(`/api/world/plots/${encodeURIComponent(String(plotId))}/analytics`, {
+      params: { days },
+    }),
 }
 
 export default worldApi

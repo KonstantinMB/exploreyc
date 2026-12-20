@@ -53,6 +53,13 @@ jobs:
             -H "Content-Type: application/json" \
             -v
         timeout-minutes: 5
+      - name: Dispatch Terminal Watchlist Alerts
+        run: |
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/send-terminal-alerts" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            -v
+        timeout-minutes: 5
 
   source-founders:
     runs-on: ubuntu-latest

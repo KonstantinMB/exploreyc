@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Wrench, BookOpen, Map as MapIcon, DollarSign, Share2, Megaphone, Plug,
+  Wrench, BookOpen, Map as MapIcon, DollarSign, Share2, Megaphone, Plug, GitCompareArrows,
   Moon, Sun, Search, Briefcase, Mail, Terminal, ChevronDown, Code2,
   LayoutDashboard, LogOut, Trophy, PanelTop, CreditCard,
 } from 'lucide-react';
@@ -19,6 +19,7 @@ const primary = [
 ];
 
 const more = [
+  { label: 'Compare', icon: GitCompareArrows, path: '/compare' },
   { label: 'Hiring', icon: Briefcase, path: '/hiring' },
   { label: 'Funding', icon: DollarSign, path: '/funding' },
   { label: 'Founders', icon: BookOpen, path: '/founders' },

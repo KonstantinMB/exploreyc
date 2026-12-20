@@ -31,6 +31,7 @@ import CountUp from '../../components/world/boards/CountUp'
 import { isoFlag, shortDate } from '../../components/world/boards/format'
 import { formatDollars, PROMOTION_TIERS } from '../../components/world/constants'
 import TopUpModal from '../../components/world/stake/TopUpModal'
+import { PlotAnalyticsCard } from '../../components/world/PlotAnalyticsCard'
 
 /**
  * Text input styled from the World tokens. There is no world.css input class to
@@ -650,38 +651,19 @@ export default function WorldPlotPage() {
         {isMine && (() => {
           const views = plot.views_count ?? 0
           const clicks = plot.outbound_clicks ?? 0
-          const ctr = views > 0 ? `${((clicks / views) * 100).toFixed(1)}%` : '—'
           return (
             <div className="flex flex-col gap-4">
               <WorldHeading level={2} className="mt-2">
                 Manage your listing
               </WorldHeading>
 
-              <OwnerSection
-                title="Placement performance"
-                description="Metrics count visits to this listing page and clicks on your outbound website link."
-              >
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-sm border border-border bg-background/60 p-3">
-                    <p className="text-xs text-muted-foreground">Profile views</p>
-                    <p className="world-num mt-1 font-mono text-xl font-bold text-foreground">
-                      {views.toLocaleString('en-US')}
-                    </p>
-                  </div>
-                  <div className="rounded-sm border border-border bg-background/60 p-3">
-                    <p className="text-xs text-muted-foreground">Outbound clicks</p>
-                    <p className="world-num mt-1 font-mono text-xl font-bold text-foreground">
-                      {clicks.toLocaleString('en-US')}
-                    </p>
-                  </div>
-                  <div className="rounded-sm border border-border bg-background/60 p-3">
-                    <p className="text-xs text-muted-foreground">CTR</p>
-                    <p className="world-num mt-1 font-mono text-xl font-bold text-[#FB651E]">
-                      {ctr}
-                    </p>
-                  </div>
-                </div>
-              </OwnerSection>
+              <PlotAnalyticsCard
+                plotId={plot.id}
+                viewsTotal={views}
+                clicksTotal={clicks}
+                isPromoted={Boolean(plot.promoted)}
+                onUpgradeClick={() => setTopUpOpen(true)}
+              />
 
               <OwnerSection
                 title="Boost placement"

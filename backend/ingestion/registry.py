@@ -1,8 +1,10 @@
 """Registry of source adapters. Add a source = add one import + entry here."""
 
 from ingestion.a16z import A16zAdapter
+from ingestion.antler import AntlerAdapter
 from ingestion.hackernews import HackerNewsAdapter
 from ingestion.producthunt import ProductHuntAdapter
+from ingestion.speedrun import SpeedrunAdapter
 from ingestion.techstars import TechstarsAdapter
 
 ADAPTERS = {
@@ -11,6 +13,8 @@ ADAPTERS = {
         HackerNewsAdapter(),
         ProductHuntAdapter(),
         TechstarsAdapter(),
+        SpeedrunAdapter(),
+        AntlerAdapter(),
     )
 }
 

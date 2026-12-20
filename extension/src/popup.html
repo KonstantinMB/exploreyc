@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ExploreYC</title>
+  <style>
+    :root {
+      --bg: #0c0e12;
+      --surface: #111317;
+      --surface-2: #181b21;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f4f4f5;
+      --muted: #9ca3af;
+      --dim: #6b7280;
+      --accent: #ff6600;
+      --accent-hover: #e65c00;
+      --accent-soft: rgba(255, 102, 0, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 420px;
+      min-height: 520px;
+      max-height: 600px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      line-height: 1.4;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand img {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 102, 0, 0.3);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: var(--mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 120ms ease, color 120ms ease;
+    }
+
+    .icon-btn:hover,
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Settings Drawer */
+    .settings-drawer {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .settings-drawer.open {
+      display: flex;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .preset-link {
+      appearance: none;
+      border: none;
+      background: none;
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .preset-link:hover {
+      text-decoration: underline;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 120ms ease;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .settings-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-note {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 4px 10px 0;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Panels */
+    .panel {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: #1f232b;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    /* Search box */
+    .search-wrap {
+      position: relative;
+      display: flex;
+      gap: 6px;
+    }
+
+    .search-wrap input {
+      padding-left: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    /* Company cards */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .company-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      transition: border-color 120ms ease;
+    }
+
+    .company-row:hover {
+      border-color: var(--border-strong);
+    }
+
+    .company-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .company-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      object-fit: cover;
+      background: var(--surface-2);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .company-logo-fallback {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .company-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .company-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .company-link {
+      color: var(--text);
+      font-weight: 600;
+      font-size: 12.5px;
+      text-decoration: none;
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .company-link:hover {
+      color: var(--accent);
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .badge-source {
+      background: rgba(255, 255, 255, 0.07);
+      color: #d4d4d8;
+    }
+
+    .badge-batch {
+      background: var(--accent-soft);
+      color: #ff8533;
+      border: 1px solid rgba(255, 102, 0, 0.25);
+    }
+
+    .badge-hiring {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .company-desc {
+      margin: 3px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .watch-toggle {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .watch-toggle:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .watch-toggle.watched {
+      border-color: rgba(255, 102, 0, 0.45);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .watchlist-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .empty-state {
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 14px 12px;
+      text-align: center;
+      color: var(--dim);
+      font-size: 11.5px;
+    }
+
+    /* Capture Portfolio Tab */
+    .capture-controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .capture-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 225px;
+    }
+
+    .capture-table-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .capture-table-scroll {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .capture-row {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 7px;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      align-items: start;
+    }
+
+    .capture-row:last-child {
+      border-bottom: none;
+    }
+
+    .capture-row input[type="checkbox"] {
+      margin-top: 4px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .capture-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .capture-top-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    .capture-fields input[type="text"] {
+      padding: 3px 6px;
+      font-size: 11px;
+      border-radius: 5px;
+    }
+
+    .capture-fields .capture-desc {
+      color: var(--muted);
+    }
+
+    .banner {
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-family: var(--mono);
+      display: none;
+      word-break: break-word;
+    }
+
+    .banner.show {
+      display: block;
+    }
+
+    .banner.ok {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .banner.err {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icons/icon48.png" alt="ExploreYC" />
+      <span class="brand-title">ExploreYC</span>
+      <span class="brand-tag">EXT</span>
+    </div>
+    <button id="settings-toggle" class="icon-btn" type="button" title="Configure API & Secret">
+      <span>⚙</span>
+      <span id="api-env-label">prod</span>
+    </button>
+  </header>
+
+  <section id="settings-drawer" class="settings-drawer" aria-label="Extension settings">
+    <div class="field-row">
+      <div class="field-label-row">
+        <label for="api-base-input">API Base URL</label>
+        <div>
+          <button type="button" class="preset-link" data-preset="https://api.exploreyc.com">prod</button>
+          <span class="status-note">·</span>
+          <button type="button" class="preset-link" data-preset="http://localhost:8000">localhost:8000</button>
+        </div>
+      </div>
+      <input id="api-base-input" type="url" placeholder="https://api.exploreyc.com" />
+    </div>
+    <div class="field-row">
+      <label for="settings-secret-input">Admin / Cron Secret</label>
+      <input id="settings-secret-input" type="password" placeholder="Optional X-Admin-Secret" />
+    </div>
+    <div class="settings-actions">
+      <span id="settings-status" class="status-note"></span>
+      <button id="save-settings-btn" type="button" class="btn btn-primary btn-sm">Save Settings</button>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="search">
+      Search &amp; Watchlist
+    </button>
+    <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="capture">
+      Capture Portfolio
+    </button>
+  </nav>
+
+  <!-- Tab 1: Search & Watchlist -->
+  <section id="panel-search" class="panel active" role="tabpanel">
+    <div class="search-wrap">
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Search startups (name, domain, keyword)..."
+        autocomplete="off"
+      />
+      <button id="search-btn" type="button" class="btn btn-primary btn-sm">Search</button>
+    </div>
+
+    <div id="search-section" class="hidden">
+      <div class="section-header" style="margin-bottom: 6px;">
+        <span id="search-count-label" class="section-title">Results</span>
+        <button id="clear-search-btn" type="button" class="preset-link">Clear</button>
+      </div>
+      <div id="search-results" class="list"></div>
+    </div>
+
+    <div>
+      <div class="section-header" style="margin-bottom: 6px;">
+        <span id="watchlist-count-label" class="section-title">Watchlist (0)</span>
+      </div>
+      <div id="watchlist-list" class="list"></div>
+      <div id="watchlist-actions" class="watchlist-actions hidden">
+        <a id="open-terminal-link" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">
+          Terminal
+        </a>
+        <a id="open-compare-link" class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+          Open all in Compare
+        </a>
+        <a id="open-world-link" class="btn btn-sm" target="_blank" rel="noopener noreferrer">
+          Open in World
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Capture Portfolio -->
+  <section id="panel-capture" class="panel" role="tabpanel">
+    <div class="capture-controls">
+      <div class="field-row">
+        <label for="capture-source">Portfolio Source</label>
+        <select id="capture-source">
+          <option value="20vc">20VC (20vc)</option>
+          <option value="techstars">Techstars (techstars)</option>
+          <option value="antler">Antler (antler)</option>
+          <option value="speedrun">a16z Speedrun (speedrun)</option>
+          <option value="a16z">a16z (a16z)</option>
+          <option value="project_europe">Project Europe (project_europe)</option>
+          <option value="sequoia">Sequoia (sequoia)</option>
+          <option value="custom">Custom source...</option>
+        </select>
+      </div>
+      <button id="scan-tab-btn" type="button" class="btn btn-primary">
+        Scan Current Tab
+      </button>
+    </div>
+
+    <div id="custom-source-row" class="field-row hidden">
+      <label for="custom-source-input">Custom Source Key</label>
+      <input id="custom-source-input" type="text" placeholder="e.g. benchmark, index_ventures" />
+    </div>
+
+    <div id="capture-table-wrap" class="capture-table-wrap hidden">
+      <div class="capture-table-head">
+        <label style="display:flex;align-items:center;gap:6px;text-transform:none;cursor:pointer;">
+          <input id="select-all-capture" type="checkbox" checked />
+          <span id="capture-selected-label">0 selected</span>
+        </label>
+        <span id="capture-page-host"></span>
+      </div>
+      <div id="capture-rows" class="capture-table-scroll"></div>
+    </div>
+
+    <div id="capture-empty" class="empty-state">
+      Open a VC portfolio page (20VC, Project Europe, Techstars, etc.) and click <strong>Scan Current Tab</strong> to extract startups.
+    </div>
+
+    <div class="field-row">
+      <label for="capture-secret-input">Admin / Cron Secret</label>
+      <input id="capture-secret-input" type="password" placeholder="X-Admin-Secret (saved locally)" />
+    </div>
+
+    <button id="push-capture-btn" type="button" class="btn btn-primary" disabled>
+      Push to ExploreYC
+    </button>
+
+    <div id="capture-banner" class="banner" role="status"></div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

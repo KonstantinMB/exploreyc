@@ -639,6 +639,88 @@ async def get_terminal_changes(limit: int = 30):
     return {"changes": enriched}
 
 
+class TerminalAlertSubscribeRequest(BaseModel):
+    email: Optional[str] = None
+    webhook_url: Optional[str] = None
+    company_ids: List[int] = []
+
+
+@app.post("/api/terminal/alerts")
+async def subscribe_terminal_alerts(req: TerminalAlertSubscribeRequest):
+    """Subscribe an email and/or HTTPS webhook URL to watchlist company change alerts."""
+    from terminal_alerts import subscribe_terminal_alert
+    try:
+        sub = subscribe_terminal_alert(
+            db,
+            email=req.email,
+            webhook_url=req.webhook_url,
+            company_ids=req.company_ids,
+        )
+        return {"success": True, "subscription": sub}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.api_route("/api/terminal/alerts/unsubscribe/{token}", methods=["GET", "POST"])
+async def unsubscribe_terminal_alerts(token: str):
+    """Deactivate a Terminal watchlist alert subscription by token."""
+    from terminal_alerts import unsubscribe_terminal_alert
+    removed = unsubscribe_terminal_alert(db, token)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Subscription not found or already inactive")
+    return {"success": True, "unsubscribed": True}
+
+
+class CaptureCompanyItem(BaseModel):
+    name: str
+    website: Optional[str] = None
+    one_liner: Optional[str] = None
+    location: Optional[str] = None
+    logo_url: Optional[str] = None
+    batch: Optional[str] = None
+    industry: Optional[str] = None
+    source_url: Optional[str] = None
+    source: Optional[str] = None
+
+
+class CaptureIngestRequest(BaseModel):
+    source: str = "20vc"
+    companies: List[CaptureCompanyItem]
+
+
+@app.post("/api/admin/ingest-capture")
+async def ingest_browser_capture(req: CaptureIngestRequest, request: Request):
+    """Ingest structured VC/accelerator companies captured via the Chrome extension.
+
+    Accepts either an active admin Bearer session or an `X-Admin-Secret` header
+    matching `CRON_SECRET` / `ADMIN_PASSWORD`.
+    """
+    import secrets as _secrets
+    from capture_service import ingest_captured_companies
+
+    secret_hdr = (request.headers.get("X-Admin-Secret") or "").strip()
+    cron_secret = (os.environ.get("CRON_SECRET") or "").strip()
+    admin_pw = (os.environ.get("ADMIN_PASSWORD") or "").strip()
+    authed_by_secret = bool(
+        secret_hdr and (
+            (cron_secret and _secrets.compare_digest(secret_hdr, cron_secret))
+            or (admin_pw and _secrets.compare_digest(secret_hdr, admin_pw))
+        )
+    )
+    if not authed_by_secret:
+        verify_admin_session(request.headers.get("Authorization"))
+
+    if not req.companies:
+        raise HTTPException(status_code=400, detail="companies list cannot be empty")
+    result = ingest_captured_companies(
+        db,
+        [c.model_dump() for c in req.companies[:500]],
+        default_source=req.source,
+    )
+    company_cache.refresh(db)
+    return {"success": True, **result}
+
+
 @app.get("/api/companies/{company_id}")
 async def get_company(company_id: int):
     """Get a single company by ID"""
@@ -3763,6 +3845,15 @@ async def cron_cleanup_api(request: Request):
     usage_deleted = db.cleanup_api_usage(datetime.now(timezone.utc) - timedelta(days=30))
     sessions_deleted = db.delete_expired_api_sessions()
     return {"usage_deleted": usage_deleted, "sessions_deleted": sessions_deleted}
+
+
+@app.post("/api/cron/send-terminal-alerts")
+async def cron_send_terminal_alerts(request: Request):
+    """Dispatch Email & Slack/HTTP webhook alerts for Terminal watchlist subscriptions."""
+    _verify_cron_secret(request)
+    from terminal_alerts import dispatch_terminal_alerts
+    result = dispatch_terminal_alerts(db)
+    return {"success": True, **result}
 
 
 # ---- Cron: refresh the cached Vercel Web Analytics read ----

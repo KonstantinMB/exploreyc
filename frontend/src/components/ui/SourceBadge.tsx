@@ -26,6 +26,18 @@ const BRAND: Record<string, Brand> = {
     bg: 'bg-[#12B886]', fg: 'text-white', text: 'T',
     label: 'Techstars', title: 'Techstars',
   },
+  speedrun: {
+    bg: 'bg-zinc-900 dark:bg-zinc-100', fg: 'text-white dark:text-zinc-900', text: 'SR',
+    label: 'a16z Speedrun', title: 'a16z Speedrun',
+  },
+  antler: {
+    bg: 'bg-[#E11D48]', fg: 'text-white', text: 'A',
+    label: 'Antler', title: 'Antler',
+  },
+  '20vc': {
+    bg: 'bg-zinc-900 dark:bg-zinc-100', fg: 'text-white dark:text-zinc-900', text: '20VC',
+    label: '20VC', title: '20VC',
+  },
 };
 
 function brandFor(source?: string): Brand {

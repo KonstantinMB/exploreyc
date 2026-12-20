@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useQuery } from '@tanstack/react-query'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Earth, RefreshCw, Search, Star, Terminal, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Earth, GitCompareArrows, RefreshCw, Search, Star, Terminal, X } from 'lucide-react'
 import { CompanyLogo } from '../components/ui/CompanyLogo'
+import { WatchlistAlertsPanel } from '../components/terminal/WatchlistAlertsPanel'
 import { sourceLabel } from '../components/ui/SourceBadge'
 import { apiClient, type Company } from '../lib/api'
 import {
@@ -19,7 +20,7 @@ import './terminal.css'
 
 const PAGE = 30
 const polling = { refetchInterval: 300_000, staleTime: 0, refetchOnWindowFocus: true } as const
-const sourceNames: Record<string, string> = { yc: 'YC', producthunt: 'PH', hackernews: 'HN', a16z: 'a16z' }
+const sourceNames: Record<string, string> = { yc: 'YC', producthunt: 'PH', hackernews: 'HN', a16z: 'a16z', speedrun: 'Speedrun', antler: 'Antler', '20vc': '20VC', techstars: 'Techstars' }
 const number = (n: number) => n.toLocaleString('en-US')
 const time = (n: number) => n ? new Date(n).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'
 const date = (d: string) => d && Number.isFinite(Date.parse(d)) ? new Date(d).toLocaleDateString() : '—'
@@ -358,6 +359,15 @@ export default function TerminalPage() {
             {m}{m === 'Watchlist' && ` (${watch.items.length})`}
           </button>)}
           {!!rows.length && <Link to={`/world?ids=${mapIds}`} title="Map this page where coordinates are available" aria-label="Map this page where coordinates are available"><Earth size={15}/><span>Map page</span></Link>}
+          {watch.items.length >= 2 && (
+            <Link
+              to={`/compare?ids=${watch.items.slice(0, 6).map(c => c.id).join(',')}`}
+              title="Compare starred startups side by side"
+            >
+              <GitCompareArrows size={15} />
+              <span>Compare ({Math.min(watch.items.length, 6)})</span>
+            </Link>
+          )}
         </div>
         {!!industry && <button className="tm-filter" onClick={() => setIndustry('')}>{industry} <X size={14} /></button>}
         <div className="tm-cols tm-head"><span/><span>Company</span><span>Source</span><span className="tm-sector">Industry</span><span className="tm-team">Team</span><span className="tm-funding">Funding</span><span>Hiring</span></div>
@@ -453,6 +463,12 @@ export default function TerminalPage() {
             {!watch.items.length ? 'Star companies to monitor hiring, team size, funding and status in this browser.' :
               !watch.signals.length && (checking ? 'Checking watchlist…' : failed.length ? 'Some records could not be checked.' : 'No changes since your last visit or first save.')}
             {watch.full && <p>Remove a company to track another.</p>}
+          </div>
+          <div className="mt-3">
+            <WatchlistAlertsPanel
+              watchedIds={watch.items.map(c => c.id)}
+              watchedNames={watch.items.map(c => c.name)}
+            />
           </div>
         </section>
 

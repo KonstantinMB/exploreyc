@@ -48,6 +48,7 @@ const DevLoginPage = React.lazy(() => import('./pages/DevLoginPage').then(m => (
 const DeveloperDashboard = React.lazy(() => import('./pages/DeveloperDashboard').then(m => ({ default: m.DeveloperDashboard })));
 const ApiDocsPage = React.lazy(() => import('./pages/ApiDocsPage').then(m => ({ default: m.ApiDocsPage })));
 const TerminalPage = React.lazy(() => import('./pages/TerminalPage'));
+const ComparePage = React.lazy(() => import('./pages/ComparePage'));
 const McpPage = React.lazy(() => import('./pages/McpPage'));
 const PlansPage = React.lazy(() => import('./pages/PlansPage'));
 const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
@@ -425,6 +426,7 @@ function AnimatedRoutes() {
         <Route path="batch/:batch/wrapped" element={<BatchWrappedPage />} />
         <Route path="company/:slug" element={<CompanyPage />} />
         <Route path="terminal" element={<TerminalPage />} />
+        <Route path="compare" element={<ComparePage />} />
         <Route path="mcp" element={<McpPage />} />
         <Route path="pricing" element={<PlansPage />} />
         <Route path="advertise" element={<PlansPage advertise />} />

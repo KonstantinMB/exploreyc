@@ -54,6 +54,7 @@ from world_constants import (
     PROMOTION_TIERS,
 )
 from world_geo import get_world_geo
+from world_analytics import get_plot_analytics_summary, record_daily_plot_metric
 
 logger = logging.getLogger(__name__)
 
@@ -1346,7 +1347,22 @@ def create_world_router(db, verify_dev_session, verify_admin_session=None) -> AP
             )
         if not db.increment_world_plot_metric(plot_id, payload.event):
             raise HTTPException(status_code=404, detail="Plot not found")
+        try:
+            record_daily_plot_metric(db, plot_id, payload.event)
+        except Exception as exc:
+            logger.warning("Daily plot metric write skipped for plot %s: %s", plot_id, exc)
         return {"ok": True}
+
+    @router.get("/api/world/plots/{plot_id}/analytics")
+    def world_plot_analytics(plot_id: int, days: int = 7, authorization: Optional[str] = Header(None)):
+        plot = db.get_world_plot(plot_id)
+        if not plot:
+            raise HTTPException(status_code=404, detail="Plot not found")
+        viewer = _optional_user_id(authorization) if authorization else None
+        if viewer is None or viewer != plot.get("user_id"):
+            raise HTTPException(status_code=403, detail="Only the plot owner can view placement analytics")
+        capped_days = 30 if days >= 15 else 7
+        return get_plot_analytics_summary(db, plot_id, days=capped_days)
 
     @router.get("/api/world/claimed")
     def world_claimed(session_id: str = ""):
