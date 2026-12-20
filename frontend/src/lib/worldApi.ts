@@ -284,6 +284,8 @@ export interface WorldPlot {
   /** Richest-board ranks; present on GET /api/world/plots/{id} only (null while pending). */
   rank_world?: number | null
   rank_country?: number | null
+  views_count?: number
+  outbound_clicks?: number
   /**
    * The linked company; present on GET /api/world/plots/{id} only.
    * null when company_id is null, or the company row no longer exists.
@@ -368,6 +370,7 @@ export interface PulseResponse {
 }
 
 export interface FeaturedPromotion {
+  id?: number
   plot_id: string
   name: string
   logo_url: string | null
@@ -375,6 +378,7 @@ export interface FeaturedPromotion {
 }
 
 export interface SponsorSlot {
+  id?: number
   label: string
   url: string
   logo_url: string | null
@@ -570,6 +574,42 @@ export const worldApi = {
 
   getPromotions: (scope: string = 'world') =>
     api.get<PromotionsResponse>('/api/world/promotions', { params: { scope } }),
+
+  getActivePromotions: async (): Promise<PromotionsResponse> => {
+    const res = await api.get<PromotionsResponse>('/api/world/promotions', { params: { scope: 'world' } })
+    const now = Date.now()
+    return {
+      ...res.data,
+      sponsors: res.data.sponsors.filter((s) => {
+        if (!/^https:\/\//i.test(s.url) || !s.label.trim()) return false
+        if (s.ends_at) {
+          const ends = Date.parse(s.ends_at)
+          if (Number.isFinite(ends) && ends <= now) return false
+        }
+        return true
+      }),
+    }
+  },
+
+  trackPromotion: (promoId: number, event: 'view' | 'click', placement?: string) => {
+    const base = (api.defaults.baseURL || '').replace(/\/$/, '')
+    return fetch(`${base}/api/world/promotions/${encodeURIComponent(String(promoId))}/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(placement ? { event, placement } : { event }),
+      keepalive: true,
+    }).catch(() => undefined)
+  },
+
+  trackPlot: (plotId: number, event: 'view' | 'click') => {
+    const base = (api.defaults.baseURL || '').replace(/\/$/, '')
+    return fetch(`${base}/api/world/plots/${encodeURIComponent(String(plotId))}/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event }),
+      keepalive: true,
+    }).catch(() => undefined)
+  },
 
   /** Post-checkout landing poll — no auth, keyed by the Stripe session id. */
   getClaimed: (sessionId: string) =>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import axios from 'axios';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -16,14 +18,34 @@ import {
   UserCheck,
   Loader2,
   Share2,
-  ArrowRight
+  ArrowRight,
+  Star,
+  SquareTerminal,
 } from 'lucide-react';
 import { apiClient, type Company } from '../lib/api';
+import { useWatchlist } from '../lib/terminalWatchlist';
 import { Button } from '../components/ui/button';
 import { AnnouncementBanner } from '../components/AnnouncementBanner';
 import { CompanyResearch } from '../components/CompanyResearch';
 import { SourceBadge, MergedSourceBadges, sourceLabel } from '../components/ui/SourceBadge';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
+import SponsorSlot from '../components/SponsorSlot';
+
+interface CompanyJob {
+  job_url: string;
+  pretty_job_title?: string;
+  title?: string;
+  pretty_job_type?: string;
+  pretty_location_or_remote?: string;
+  pretty_experience_level?: string;
+  salary_min?: number | null;
+  salary_max?: number | null;
+}
+
+interface CompanyJobsResponse {
+  jobs: CompanyJob[];
+  total?: number;
+}
 
 function formatLocations(allLocations: string, maxShow = 2): string {
   if (!allLocations?.trim()) return '';
@@ -59,6 +81,7 @@ export function CompanyPage() {
   const [company, setCompany] = useState<Company | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { has, toggle, full } = useWatchlist();
 
   useEffect(() => {
     if (!slug) {
@@ -73,9 +96,12 @@ export function CompanyPage() {
         setError(null);
         const response = await apiClient.getCompanyBySlug(slug);
         setCompany(response.data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching company:', err);
-        setError(err.response?.data?.detail || 'Failed to load company');
+        const detail = axios.isAxiosError<{ detail?: string }>(err)
+          ? err.response?.data?.detail
+          : undefined;
+        setError(detail || 'Failed to load company');
       } finally {
         setLoading(false);
       }
@@ -85,13 +111,13 @@ export function CompanyPage() {
   }, [slug]);
 
   // Fetch hiring jobs for this company
-  const { data: jobsData } = useQuery({
+  const { data: jobsData } = useQuery<CompanyJobsResponse>({
     queryKey: ['company-jobs', company?.id],
     queryFn: async () => {
       if (!company?.id) return { jobs: [] };
       const response = await fetch(`/api/hiring/jobs/paginated?company_id=${company.id}&per_page=100`);
       if (!response.ok) throw new Error('Failed to fetch jobs');
-      return response.json();
+      return response.json() as Promise<CompanyJobsResponse>;
     },
     enabled: !!company?.id,
     staleTime: 1000 * 60 * 60, // 1 hour
@@ -133,9 +159,15 @@ export function CompanyPage() {
 
   const tags = company.tags ? JSON.parse(company.tags) : [];
   const industries = company.industries ? JSON.parse(company.industries) : [];
+  const watched = has(company.id);
+  const watchBlocked = full && !watched;
 
   return (
     <>
+      <Helmet>
+        <title>{company.name} — ExploreYC</title>
+        {company.one_liner && <meta name="description" content={company.one_liner} />}
+      </Helmet>
       <AnnouncementBanner />
       <div className="min-h-screen bg-background pt-12 md:pt-0">
         <div className="container mx-auto px-4 py-8 max-w-4xl">
@@ -213,9 +245,37 @@ export function CompanyPage() {
                   </span>
                 )}
               </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant={watched ? 'default' : 'outline'}
+                  size="sm"
+                  disabled={watchBlocked}
+                  aria-pressed={watched}
+                  onClick={() => toggle(company)}
+                  className={
+                    watched
+                      ? 'bg-[#FB651E] hover:bg-[#E65C00] text-white'
+                      : 'border-[#FB651E]/40 hover:border-[#FB651E]'
+                  }
+                >
+                  <Star className="mr-1.5 h-4 w-4" fill={watched ? 'currentColor' : 'none'} />
+                  {watched ? 'Watching' : watchBlocked ? 'Watchlist full' : 'Watch in Terminal'}
+                </Button>
+                <Link
+                  to="/terminal"
+                  className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  <SquareTerminal className="h-3.5 w-3.5" />
+                  Open Terminal
+                </Link>
+              </div>
             </div>
           </div>
         </motion.div>
+
+        <SponsorSlot placement="company" />
 
         {/* Main Content */}
         <motion.div
@@ -421,10 +481,10 @@ export function CompanyPage() {
             >
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Briefcase className="h-5 w-5 text-[#FB651E]" />
-                Open Positions ({jobsData.total})
+                Open Positions ({jobsData.total ?? jobsData.jobs.length})
               </h2>
               <div className="space-y-3 max-h-96 overflow-y-auto">
-                {jobsData.jobs.slice(0, 10).map((job: any, index: number) => (
+                {jobsData.jobs.slice(0, 10).map((job, index) => (
                   <a
                     key={index}
                     href={job.job_url}
@@ -468,7 +528,7 @@ export function CompanyPage() {
                   </a>
                 ))}
               </div>
-              {jobsData.total > 10 && (
+              {(jobsData.total ?? 0) > 10 && (
                 <p className="text-xs text-muted-foreground font-mono text-center mt-3 pt-3 border-t border-border">
                   Showing 10 of {jobsData.total} open positions
                 </p>

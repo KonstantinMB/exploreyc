@@ -6,7 +6,16 @@ const DEFAULT_TITLE = `${BRAND} — startup data from YC, a16z & more`;
 
 const EXACT: Record<string, string> = {
   '/': DEFAULT_TITLE,
-  '/analytics': 'Analytics',
+  '/analytics': 'Insights',
+  '/database': 'Startup Database',
+  '/world': 'World',
+  '/map': 'World',
+  '/terminal': 'Startup Terminal',
+  '/mcp': 'MCP Setup',
+  '/pricing': 'Pricing',
+  '/advertise': 'Advertise',
+  '/founders/leaderboard': 'Founder Leaderboard',
+  '/idea': 'Idea Breakdown',
   '/analytics/batches': 'Batch Analytics',
   '/funding': 'Funding',
   '/tools': 'Tools',
@@ -33,6 +42,8 @@ function titleForPath(pathname: string): string {
   if (exact) return exact === DEFAULT_TITLE ? exact : `${exact} — ${BRAND}`;
 
   // Dynamic routes — match by prefix / pattern.
+  if (pathname.startsWith('/world/')) return `World — ${BRAND}`;
+  if (pathname.startsWith('/founder/')) return `Founder — ${BRAND}`;
   if (pathname.startsWith('/company/')) return `Company — ${BRAND}`;
   if (pathname.startsWith('/share/company')) return `Share company — ${BRAND}`;
   if (pathname.match(/^\/batch\/.+\/wrapped$/)) return `Batch Wrapped — ${BRAND}`;
@@ -44,8 +55,18 @@ function titleForPath(pathname: string): string {
 
 export function PageTitleManager() {
   const location = useLocation();
-  React.useEffect(() => {
-    document.title = titleForPath(location.pathname);
+  React.useLayoutEffect(() => {
+    const path = location.pathname.replace(/\/+$/, '') || '/';
+    const isDynamic =
+      path.startsWith('/world/') ||
+      path.startsWith('/founder/') ||
+      path.startsWith('/company/') ||
+      path.startsWith('/share/company') ||
+      /^\/batch\/.+\/wrapped$/.test(path);
+    if (isDynamic && document.querySelector('title[data-rh="true"]')) {
+      return;
+    }
+    document.title = titleForPath(path);
   }, [location.pathname]);
   return null;
 }

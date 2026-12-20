@@ -1,674 +1,261 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  createColumnHelper,
-  flexRender,
-  type SortingState,
-  type ColumnDef,
-} from '@tanstack/react-table';
-import {
-  Database,
-  Download,
-  ExternalLink,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  ChevronLeft,
-  ChevronRight,
-  Star,
-  Search,
-  X,
-  Building2,
-  TrendingUp,
-  Layers,
-  CheckCircle2,
-  Filter,
-  SlidersHorizontal,
-  Loader2,
-  Send,
-  Mail,
+  ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight,
+  Download, Earth, ExternalLink, Loader2, Search, SlidersHorizontal, SquareTerminal, Star, X,
 } from 'lucide-react';
 import { apiClient, type Company, type CompanyFilter } from '../lib/api';
+import worldApi from '../lib/worldApi';
+import { useWatchlist } from '../lib/terminalWatchlist';
+import { useApp } from '../contexts/AppContext';
 import { SourceBadge, sourceLabel } from '../components/ui/SourceBadge';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
-import { PageHeader } from '../components/ui/PageHeader';
-import { useApp } from '../contexts/AppContext';
-import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
+import { batchSortKey } from '../components/world/globe/batchOrder';
+import SponsorSlot from '../components/SponsorSlot';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '../components/ui/dialog';
-import { Input } from '../components/ui/input';
 
 const PAGE_SIZE = 50;
+const button = 'inline-flex items-center justify-center gap-2 min-h-10 rounded-md border border-border px-3 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed';
+const control = 'h-10 min-w-0 w-full rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-orange-500';
+const highlight = 'text-orange-800 dark:text-orange-400';
 
-const mobileHiddenColumns = new Set([
-  'subindustry', 'all_locations', 'team_size', 'stage',
-  'nonprofit', 'funding_last_round_name', 'employee_count',
-  'employee_growth_6m', 'website', 'founders', 'exit', 'year_founded',
-]);
+const labels = {
+  name: 'Company', source: 'Source', industry: 'Industry', country: 'Country', batch: 'YC batch',
+  status: 'Status', team_size: 'Team', is_hiring: 'Hiring', stage: 'Stage',
+  funding_total_usd: 'Total raised', funding_last_round_name: 'Last round',
+  employee_count: 'Employees', employee_growth_6m: '6m growth',
+  top_company: 'YC top', nonprofit: 'Nonprofit', founders: 'Founders', year_founded: 'Founded',
+  exit_type: 'Exit', subindustry: 'Subindustry', all_locations: 'Location', website: 'Website',
+} satisfies Partial<Record<keyof Company, string>>;
+type Field = keyof typeof labels;
+type Sort = { key: Field; desc: boolean };
+const views = {
+  Overview: ['name', 'source', 'industry', 'country', 'batch', 'team_size', 'is_hiring', 'status', 'website'],
+  Funding: ['name', 'funding_total_usd', 'funding_last_round_name', 'stage', 'employee_count', 'employee_growth_6m', 'exit_type'],
+  Profile: ['name', 'founders', 'year_founded', 'subindustry', 'all_locations', 'top_company', 'nonprofit', 'website'],
+  'All fields': Object.keys(labels) as Field[],
+} satisfies Record<string, Field[]>;
+type View = keyof typeof views;
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
-function formatFunding(v?: number | null): string {
-  if (!v) return '—';
-  if (v >= 1_000_000_000) return `$${(v / 1_000_000_000).toFixed(1)}B`;
-  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 1_000) return `$${(v / 1_000).toFixed(0)}K`;
-  return `$${v}`;
+function sortPage(rows: Company[], sort?: Sort) {
+  if (!sort) return rows;
+  const { key, desc } = sort;
+  // The backend paginates before returning rows. Never imply a global sort.
+  return [...rows].sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (x == null || x === '') return y == null || y === '' ? 0 : 1;
+    if (y == null || y === '') return -1;
+    const order = key === 'batch' ? batchSortKey(a.batch) - batchSortKey(b.batch)
+      : typeof x === 'number' && typeof y === 'number' ? x - y
+      : collator.compare(String(x), String(y));
+    return desc ? -order : order;
+  });
 }
 
-function formatEmployeeGrowth(v?: number | null): string {
-  if (v == null) return '—';
-  const sign = v >= 0 ? '+' : '';
-  return `${sign}${(v * 100).toFixed(0)}%`;
-}
-
-function BoolCell({ value }: { value: boolean }) {
-  return value ? (
-    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mx-auto" />
-  ) : (
-    <span className="text-muted-foreground/40 text-xs mx-auto block text-center">—</span>
+function Detail({ row, field }: { row: Company; field: Field }) {
+  const value = row[field];
+  if (value == null || value === '') return <span className="text-muted-foreground">—</span>;
+  if (field === 'website') {
+    const url = row.website.trim();
+    return (
+      <a href={/^https?:\/\//i.test(url) ? url : 'https://' + url} target="_blank" rel="noopener noreferrer"
+        aria-label={'Visit ' + row.name} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+        Visit <ExternalLink size={13} />
+      </a>
+    );
+  }
+  if (field === 'source') return (
+    <span className="inline-flex items-center gap-2">
+      <SourceBadge source={row.source} />{sourceLabel(row.source)}
+    </span>
   );
-}
-
-function SortIcon({ sorted }: { sorted: false | 'asc' | 'desc' }) {
-  if (!sorted) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-40 inline-block" />;
-  if (sorted === 'asc') return <ArrowUp className="w-3 h-3 ml-1 text-[#FB651E] inline-block" />;
-  return <ArrowDown className="w-3 h-3 ml-1 text-[#FB651E] inline-block" />;
-}
-
-const columnHelper = createColumnHelper<Company>();
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const columns: ColumnDef<Company, any>[] = [
-  columnHelper.display({
-    id: 'index',
-    header: '#',
-    cell: (info) => (
-      <span className="text-muted-foreground/50 text-xs tabular-nums">
-        {info.row.index + 1}
-      </span>
-    ),
-    enableSorting: false,
-    size: 44,
-  }),
-  columnHelper.accessor('name', {
-    header: 'Company',
-    cell: (info) => {
-      const company = info.row.original;
-      return (
-        <Link
-          to={`/company/${company.slug}`}
-          className="flex items-center gap-2 min-w-0 group"
-        >
-          <CompanyLogo
-            src={company.small_logo_thumb_url}
-            name={company.name}
-            className="w-5 h-5"
-            rounded="rounded-sm"
-            letterClass="text-[8px]"
-          />
-          <span className="font-medium text-xs truncate group-hover:text-[#FB651E] transition-colors max-w-[160px]">
-            {info.getValue() as string}
-          </span>
-        </Link>
-      );
-    },
-    size: 220,
-  }),
-  columnHelper.accessor('batch', {
-    header: 'Batch',
-    cell: (info) => (
-      <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-        {(info.getValue() as string) || '—'}
-      </span>
-    ),
-    size: 96,
-  }),
-  columnHelper.accessor('status', {
-    header: 'Status',
-    cell: (info) => {
-      const status = info.getValue() as string;
-      if (!status) return <span className="text-muted-foreground/40 text-xs">—</span>;
-      const isActive = status === 'Active';
-      return (
-        <span
-          className={`text-[10px] font-mono px-1.5 py-0.5 rounded-sm whitespace-nowrap ${
-            isActive
-              ? 'bg-emerald-500/10 text-emerald-500'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
-          {status}
-        </span>
-      );
-    },
-    size: 88,
-  }),
-  columnHelper.accessor('industry', {
-    header: 'Industry',
-    cell: (info) => (
-      <span className="text-xs text-muted-foreground truncate block max-w-[130px]">
-        {(info.getValue() as string) || '—'}
-      </span>
-    ),
-    size: 150,
-  }),
-  columnHelper.accessor('subindustry', {
-    header: 'Subindustry',
-    cell: (info) => (
-      <span className="text-xs text-muted-foreground truncate block max-w-[130px]">
-        {(info.getValue() as string) || '—'}
-      </span>
-    ),
-    size: 150,
-  }),
-  columnHelper.accessor('country', {
-    header: 'Country',
-    cell: (info) => (
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
-        {(info.getValue() as string) || '—'}
-      </span>
-    ),
-    size: 100,
-  }),
-  columnHelper.accessor('all_locations', {
-    header: 'Location',
-    cell: (info) => {
-      const loc = info.getValue() as string;
-      if (!loc) return <span className="text-muted-foreground/40 text-xs">—</span>;
-      const first = loc.split(';')[0].trim();
-      return (
-        <span className="text-xs text-muted-foreground truncate block max-w-[120px]" title={loc}>
-          {first}
-        </span>
-      );
-    },
-    enableSorting: false,
-    size: 140,
-  }),
-  columnHelper.accessor('team_size', {
-    header: 'Team',
-    cell: (info) => {
-      const v = info.getValue() as number;
-      return (
-        <span className="text-xs font-mono tabular-nums text-right block">
-          {v ? v.toLocaleString() : '—'}
-        </span>
-      );
-    },
-    size: 72,
-  }),
-  columnHelper.accessor('stage', {
-    header: 'Stage',
-    cell: (info) => (
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
-        {(info.getValue() as string) || '—'}
-      </span>
-    ),
-    size: 80,
-  }),
-  columnHelper.accessor('is_hiring', {
-    header: 'Hiring',
-    cell: (info) => <BoolCell value={info.getValue() as boolean} />,
-    size: 64,
-  }),
-  columnHelper.accessor('top_company', {
-    header: 'Top Co.',
-    cell: (info) => <BoolCell value={info.getValue() as boolean} />,
-    size: 68,
-  }),
-  columnHelper.accessor('nonprofit', {
-    header: 'Nonprofit',
-    cell: (info) => <BoolCell value={info.getValue() as boolean} />,
-    size: 76,
-  }),
-  columnHelper.accessor('funding_total_usd', {
-    header: 'Total Funding',
-    cell: (info) => (
-      <span className="text-xs font-mono tabular-nums text-right block text-emerald-600 dark:text-emerald-400">
-        {formatFunding(info.getValue() as number)}
-      </span>
-    ),
-    size: 112,
-  }),
-  columnHelper.accessor('funding_last_round_name', {
-    header: 'Last Round',
-    cell: (info) => (
-      <span className="text-xs text-muted-foreground whitespace-nowrap">
-        {(info.getValue() as string) || '—'}
-      </span>
-    ),
-    size: 100,
-  }),
-  columnHelper.accessor('employee_count', {
-    header: 'Employees',
-    cell: (info) => {
-      const v = info.getValue() as number;
-      return (
-        <span className="text-xs font-mono tabular-nums text-right block">
-          {v ? v.toLocaleString() : '—'}
-        </span>
-      );
-    },
-    size: 88,
-  }),
-  columnHelper.accessor('employee_growth_6m', {
-    header: '6m Growth',
-    cell: (info) => {
-      const v = info.getValue() as number | null;
-      if (v == null) return <span className="text-muted-foreground/40 text-xs text-right block">—</span>;
-      const isPositive = v >= 0;
-      return (
-        <span
-          className={`text-xs font-mono tabular-nums text-right block ${
-            isPositive ? 'text-emerald-500' : 'text-red-500'
-          }`}
-        >
-          {formatEmployeeGrowth(v)}
-        </span>
-      );
-    },
-    size: 88,
-  }),
-  columnHelper.accessor('website', {
-    header: 'Website',
-    cell: (info) => {
-      const url = info.getValue() as string;
-      if (!url) return <span className="text-muted-foreground/40 text-xs text-center block">—</span>;
-      return (
-        <a
-          href={url.startsWith('http') ? url : `https://${url}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center text-muted-foreground hover:text-[#FB651E] transition-colors"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
-      );
-    },
-    enableSorting: false,
-    size: 68,
-  }),
-];
-
-// ---- Source-agnostic columns (a16z and future VC/incubator sources) ----------
-const sourceBadgeColumn = columnHelper.accessor('source', {
-  header: 'Source',
-  cell: (info) => (
-    <span title={sourceLabel(info.getValue() as string)}>
-      <SourceBadge source={info.getValue() as string} />
+  if (field === 'status' && value === 'Active') return (
+    <span className="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-400">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Active
     </span>
-  ),
-  size: 72,
-});
-
-const foundersColumn = columnHelper.accessor('founders', {
-  header: 'Founders',
-  cell: (info) => {
-    const v = info.getValue() as string;
-    if (!v) return <span className="text-muted-foreground/40 text-xs">—</span>;
-    return (
-      <span className="text-xs text-muted-foreground truncate block max-w-[170px]" title={v}>
-        {v}
-      </span>
-    );
-  },
-  enableSorting: false,
-  size: 180,
-});
-
-const exitColumn = columnHelper.display({
-  id: 'exit',
-  header: 'Exit',
-  cell: (info) => {
-    const c = info.row.original;
-    if (!c.exit_type) return <span className="text-muted-foreground/40 text-xs">—</span>;
-    const detail = c.ticker_symbol ? `: ${c.ticker_symbol}` : c.acquirer ? ` → ${c.acquirer}` : '';
-    return (
-      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-blue-500/10 text-blue-400 whitespace-nowrap">
-        {c.exit_type}{detail}
-      </span>
-    );
-  },
-  size: 150,
-});
-
-const yearFoundedColumn = columnHelper.accessor('year_founded', {
-  header: 'Founded',
-  cell: (info) => (
-    <span className="text-xs font-mono tabular-nums">
-      {(info.getValue() as number) || '—'}
-    </span>
-  ),
-  size: 80,
-});
-
-// Resolve a column's key whether it's an accessor ('batch') or display ('exit') column
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const colKey = (c: ColumnDef<Company, any>): string => (c as any).id ?? (c as any).accessorKey ?? '';
-
-// YC-only columns that are always empty for a16z — dropped in the focused a16z view
-const A16Z_HIDDEN_COLUMNS = new Set([
-  'batch', 'subindustry', 'country', 'all_locations', 'team_size', 'top_company',
-  'nonprofit', 'funding_total_usd', 'funding_last_round_name', 'employee_count', 'employee_growth_6m',
-]);
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function getColumns(source: string): ColumnDef<Company, any>[] {
-  // Focused a16z view: drop empty YC columns, surface founders / exit / founded
-  if (source === 'a16z') {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const out: ColumnDef<Company, any>[] = [];
-    for (const c of columns.filter((col) => !A16Z_HIDDEN_COLUMNS.has(colKey(col)))) {
-      out.push(c);
-      if (colKey(c) === 'name') out.push(foundersColumn);
-      if (colKey(c) === 'stage') { out.push(exitColumn); out.push(yearFoundedColumn); }
-    }
-    return out;
+  );
+  if (field === 'funding_total_usd') return <span className="font-mono">{money.format(Number(value))}</span>;
+  if (field === 'employee_growth_6m') return <span className="font-mono">{(Number(value) * 100).toFixed(1)}%</span>;
+  if (field === 'exit_type') return <>{[value, row.ticker_symbol || row.acquirer].filter(Boolean).join(' · ')}</>;
+  if (field === 'is_hiring' || field === 'top_company' || field === 'nonprofit') {
+    return value ? <span className="text-emerald-800 dark:text-emerald-400">Yes</span> : <span className="text-muted-foreground">No</span>;
   }
-  // Mixed view: full YC columns + Source badge + a16z fields
-  if (source === 'all') {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const out: ColumnDef<Company, any>[] = [];
-    for (const c of columns) {
-      out.push(c);
-      if (colKey(c) === 'name') out.push(sourceBadgeColumn);
-      if (colKey(c) === 'stage') { out.push(foundersColumn); out.push(exitColumn); }
-    }
-    return out;
-  }
-  // Default: Y Combinator — unchanged
-  return columns;
+  if (typeof value === 'number') return <span className="font-mono">{value.toLocaleString()}</span>;
+  return <span className="block max-w-[190px] truncate" title={String(value)}>{String(value)}</span>;
 }
 
-const FEATURE_KEY = 'db-export';
-const FEATURE_INTEREST_LS_KEY = 'yc_feature_interest_db-export';
-
-// Stable per-browser id so one browser's interest counts once (shared with roadmap votes).
-function getClientId(): string {
-  let id = localStorage.getItem('roadmap-user-id');
-  if (!id) {
-    id = `user-${Math.random().toString(36).slice(2, 11)}`;
-    localStorage.setItem('roadmap-user-id', id);
-  }
-  return id;
+function CompanyName({ row }: { row: Company }) {
+  const { setSelectedCompany } = useApp();
+  const content = (
+    <>
+      <CompanyLogo name={row.name} src={row.small_logo_thumb_url} className="h-8 w-8" />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold">{row.name}</span>
+        {row.one_liner && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{row.one_liner}</span>}
+      </span>
+    </>
+  );
+  const style = 'flex min-w-0 flex-1 items-center gap-3 text-left hover:underline';
+  return row.slug
+    ? <Link className={style} title={row.one_liner} to={'/company/' + encodeURIComponent(row.slug)}>{content}</Link>
+    : <button className={style} onClick={() => setSelectedCompany(row)}>{content}</button>;
 }
 
-// Data export is currently paused. Instead of downloading, users register interest
-// ("I want this feature") which is persisted server-side so we can measure demand.
-function FeatureInterestModal({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
-  const [count, setCount] = useState<number | null>(null);
+const interestKey = 'yc_feature_interest_db-export';
 
-  // If this browser already registered interest, show the thank-you state on open.
-  useEffect(() => {
-    if (!open) return;
-    if (localStorage.getItem(FEATURE_INTEREST_LS_KEY) === 'true') {
-      setStatus('done');
-    }
-  }, [open]);
-
-  const handleSubmit = async () => {
-    setStatus('submitting');
+function ExportRequest({ onClose }: { onClose: () => void }) {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>(() => {
+    try { return localStorage.getItem(interestKey) === 'true' ? 'done' : 'idle'; }
+    catch { return 'idle'; }
+  });
+  async function submit(email: string) {
+    setStatus('sending');
     try {
-      const { data } = await apiClient.submitFeatureInterest({
-        feature: FEATURE_KEY,
-        email: email.trim() || undefined,
-        user_identifier: getClientId(),
-      });
-      setCount(data.count ?? null);
-      localStorage.setItem(FEATURE_INTEREST_LS_KEY, 'true');
+      let id = localStorage.getItem('roadmap-user-id');
+      if (!id) {
+        id = 'user-' + Math.random().toString(36).slice(2, 11);
+        localStorage.setItem('roadmap-user-id', id);
+      }
+      await apiClient.submitFeatureInterest({ feature: 'db-export', email: email.trim() || undefined, user_identifier: id });
       setStatus('done');
-    } catch {
-      setStatus('error');
-    }
-  };
-
-  const done = status === 'done';
-
+      localStorage.setItem(interestKey, 'true');
+    } catch { setStatus('error'); }
+  }
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md font-mono">
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Download className="w-4 h-4 text-[#FB651E]" />
-            Data export
-          </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground mt-1">
-            Export is paused while we rebuild it. Want it back? Let us know and we'll
-            prioritise it.
-          </DialogDescription>
+          <DialogTitle>Request data export</DialogTitle>
+          <DialogDescription>CSV and JSON downloads are paused. You can still access data through the <Link className="underline" to="/api-docs">REST API</Link>.</DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4 pt-2">
-          {done ? (
-            <HackerCard glowColor="green" className="p-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                <span className="text-sm text-emerald-500 font-semibold">
-                  Thanks — we've noted your interest!
-                </span>
-              </div>
-              {count !== null && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  You're one of{' '}
-                  <span className="text-foreground font-semibold tabular-nums">
-                    {count.toLocaleString()}
-                  </span>{' '}
-                  {count === 1 ? 'person' : 'people'} who want this feature back.
-                </p>
-              )}
-            </HackerCard>
-          ) : (
-            <HackerCard glowColor="orange" className="p-4">
-              <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-                Click below to tell us you want CSV / JSON export. Leave an email if you'd
-                like us to notify you when it's back — totally optional.
-              </p>
-
-              <div className="flex items-center gap-2 mb-3 px-3 py-2 border border-border rounded-sm bg-background/50 focus-within:border-[#FB651E]/50 transition-colors">
-                <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com (optional)"
-                  className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
-                />
-              </div>
-
-              <button
-                onClick={handleSubmit}
-                disabled={status === 'submitting'}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#FB651E] hover:bg-[#E65C00] disabled:opacity-70 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors rounded-sm"
-              >
-                {status === 'submitting' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Sending…
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    I want this feature
-                  </>
-                )}
-              </button>
-
-              {status === 'error' && (
-                <p className="text-xs text-red-500 mt-2">
-                  Something went wrong — please try again.
-                </p>
-              )}
-            </HackerCard>
-          )}
-        </div>
+        {status === 'done' ? <p role="status">Thanks, we recorded your request.</p> : (
+          <form className="grid gap-3" onSubmit={event => {
+            event.preventDefault();
+            void submit(String(new FormData(event.currentTarget).get('email') || ''));
+          }}>
+            <label className="text-sm">Email for availability updates (optional)
+              <input type="email" name="email" className={control + ' mt-2'} autoComplete="email" />
+            </label>
+            <button disabled={status === 'sending'} className={button}>{status === 'sending' ? 'Sending…' : 'Request export'}</button>
+            {status === 'error' && <p role="alert">Couldn’t save your request. Please try again.</p>}
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-const container = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.04, delayChildren: 0.1 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0 },
-};
-
 export function DatabasePage() {
   const { stats } = useApp();
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-
-  // Seed from ?search= so the WebSite SearchAction (and shared links) actually search.
-  const initialSearch = searchParams.get('search') ?? '';
-  const [search, setSearch] = useState(initialSearch);
-  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
-  const [batch, setBatch] = useState('');
-  const [industry, setIndustry] = useState('');
-  const [country, setCountry] = useState('');
-  const [isHiring, setIsHiring] = useState(false);
-  const [topOnly, setTopOnly] = useState(false);
-  const [source, setSource] = useState('yc'); // 'yc' (default) | 'all' | 'a16z' | 'hackernews' | ...
-  const [logoOnly, setLogoOnly] = useState(true); // showcase only companies with a real logo
-  const [currentPage, setCurrentPage] = useState(1);
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [exportOpen, setExportOpen] = useState(false);
-
-  // Auto-open export modal when navigated here with ?export=open (e.g. from command palette)
-  useEffect(() => {
-    if (searchParams.get('export') === 'open') {
-      setExportOpen(true);
-      navigate('/database', { replace: true });
-    }
-  }, [searchParams, navigate]);
-
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-      setCurrentPage(1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  // Reset page on filter change
-  const resetPage = useCallback(() => setCurrentPage(1), []);
-
-  // Build filter object
-  const activeFilters: CompanyFilter = useMemo(
-    () => ({
-      limit: PAGE_SIZE,
-      offset: (currentPage - 1) * PAGE_SIZE,
-      ...(debouncedSearch && { search: debouncedSearch }),
-      ...(batch && { batch }),
-      ...(industry && { industry }),
-      ...(country && { country }),
-      ...(isHiring && { is_hiring: true }),
-      ...(topOnly && { top_company: true }),
-      ...(source !== 'yc' && { source }),
-      ...(logoOnly && { has_logo: true }),
-    }),
-    [currentPage, debouncedSearch, batch, industry, country, isHiring, topOnly, source, logoOnly],
-  );
-
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['companies-table', activeFilters],
-    queryFn: () => apiClient.getCompanies(activeFilters).then((r) => r.data),
-    staleTime: 1000 * 60 * 5,
-    placeholderData: (prev) => prev,
+  const { has, toggle, full, saved } = useWatchlist();
+  const { data: promoData } = useQuery({
+    queryKey: ['world', 'promotions', 'world'],
+    queryFn: () => worldApi.getActivePromotions(),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
+  const hasSponsor = Boolean(promoData?.sponsors[0]);
+  const [params, setParams] = useSearchParams();
+  const [view, setView] = useState<View>('Overview');
+  const [sort, setSort] = useState<Sort>();
+  const [mobileFilters, setMobileFilters] = useState(false);
+  const results = useRef<HTMLDivElement>(null);
+  const query = params.get('search') || '';
+  const [search, setSearch] = useState(query);
+  useEffect(() => {
+    if (query === search) return;
+    const timer = window.setTimeout(() => setSearch(query), 250);
+    return () => window.clearTimeout(timer);
+  }, [query, search]);
 
-  // Available sources (incubators/VCs) for the Source filter
+  function update(changes: Record<string, string>, replace = false) {
+    const next = new URLSearchParams(params);
+    if (!('page' in changes) && !('export' in changes)) next.delete('page');
+    for (const [key, val] of Object.entries(changes)) {
+      if (val) next.set(key, val);
+      else next.delete(key);
+    }
+    setParams(next, { replace });
+  }
+  const source = params.get('source') || 'all';
+  const pageNumber = Number(params.get('page'));
+  const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 && pageNumber <= 1_000_000 ? pageNumber : 1;
+  const batch = params.get('batch') || '';
+  const industry = params.get('industry') || '';
+  const country = params.get('country') || '';
+  const toggles = { is_hiring: 'Hiring', top_company: 'YC top companies', has_logo: 'With logo' };
+  const enabled = (key: string) => ['true', '1'].includes(params.get(key) || '');
+  const active = [source !== 'all', batch, industry, country, ...Object.keys(toggles).map(enabled)].filter(Boolean).length;
+  const filters: CompanyFilter = {
+    source, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE,
+    ...(search.trim() && { search: search.trim() }),
+    ...(batch && { batch }), ...(industry && { industry }), ...(country && { country }),
+    ...(enabled('is_hiring') && { is_hiring: true }),
+    ...(enabled('top_company') && { top_company: true }),
+    has_logo: enabled('has_logo'),
+  };
+  const { data, isFetching, isError, refetch } = useQuery({
+    queryKey: ['companies-table', filters],
+    queryFn: () => apiClient.getCompanies(filters).then(r => r.data),
+    enabled: query === search,
+    staleTime: 300_000,
+  });
   const { data: sources } = useQuery({
     queryKey: ['sources'],
-    queryFn: () => apiClient.getSources().then((r) => r.data.sources),
-    staleTime: 1000 * 60 * 30,
+    queryFn: () => apiClient.getSources().then(r => r.data.sources),
+    staleTime: 1_800_000,
   });
-  const hasMultipleSources = (sources?.length ?? 0) > 1;
-
-  // Filter select options from stats
-  const batches = useMemo(
-    () => Object.keys(stats?.by_batch || {}).sort((a, b) => b.localeCompare(a)),
-    [stats],
-  );
-  const industries = useMemo(
-    () => Object.keys(stats?.by_industry || {}).sort(),
-    [stats],
-  );
-  const countries = useMemo(
-    () => Object.keys(stats?.by_country || {}).sort(),
-    [stats],
-  );
-
-  const companies = data?.companies ?? [];
+  // Bootstrap stats are only the top ten values. Keep them as a fallback.
+  const { data: countries } = useQuery({
+    queryKey: ['database', 'countries'],
+    queryFn: () => apiClient.getCountries().then(r => r.data.countries),
+    staleTime: 1_800_000,
+  });
+  const { data: industries } = useQuery({
+    queryKey: ['database', 'industries'],
+    queryFn: () => apiClient.getIndustries().then(r => r.data.industries),
+    staleTime: 1_800_000,
+  });
+  const loading = query !== search || (!data && isFetching);
   const total = data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  // Columns adapt to the selected source (a16z surfaces founders/exit/founded)
-  const tableColumns = useMemo(() => getColumns(source), [source]);
-
-  const table = useReactTable({
-    data: companies,
-    columns: tableColumns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    manualPagination: true,
-  });
-
-  const hasFilters = !!(debouncedSearch || batch || industry || country || isHiring || topOnly || source !== 'yc');
-
-  const clearFilters = () => {
-    setSearch('');
-    setDebouncedSearch('');
-    setBatch('');
-    setIndustry('');
-    setCountry('');
-    setIsHiring(false);
-    setTopOnly(false);
-    setSource('yc');
-    setCurrentPage(1);
-  };
-
-  const totalBatches = stats?.by_batch ? Object.keys(stats.by_batch).length : 0;
-
-  const sourceHeading =
-    source === 'a16z' ? 'a16z Portfolio Database'
-    : source === 'all' ? 'Companies Database'
-    : 'YC Companies Database';
-  const sourceSubtitle =
-    source === 'a16z' ? 'Andreessen Horowitz portfolio companies, searchable and exportable'
-    : source === 'all' ? 'Every company across all tracked incubators & VCs, searchable and exportable'
-    : 'Every Y Combinator company, searchable and exportable';
-
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const rows = sortPage(data?.companies || [], sort);
+  const mapped = rows.filter(r => r.latitude != null && r.longitude != null);
+  const columns = view === 'Overview' && source === 'a16z'
+    ? (['name', 'industry', 'founders', 'stage', 'year_founded', 'exit_type', 'website'] satisfies Field[])
+    : views[view];
+  const options = [
+    { key: 'industry', label: 'Industry', value: industry, list: industries ?? Object.keys(stats?.by_industry || {}).sort() },
+    { key: 'country', label: 'Country', value: country, list: countries ?? Object.keys(stats?.by_country || {}).sort() },
+    { key: 'batch', label: 'YC batch', value: batch, list: Object.keys(stats?.by_batch || {}).sort((a,b) => batchSortKey(b) - batchSortKey(a)) },
+  ];
+  function goToPage(next: number) {
+    update({ page: next === 1 ? '' : String(next) });
+    results.current?.scrollIntoView({ block: 'start' });
+  }
+  function watch(row: Company) {
+    const watched = has(row.id);
+    const blocked = full && !watched;
+    const label = blocked ? 'Watchlist full. Remove a company in Terminal.' : watched ? 'Remove ' + row.name + ' from watchlist' : 'Watch ' + row.name;
+    return (
+      <button aria-pressed={watched} aria-label={label} title={label} disabled={blocked}
+        onClick={() => toggle(row)}
+        className={'grid h-10 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-40 ' + (watched ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground')}>
+        <Star size={16} fill={watched ? 'currentColor' : 'none'} />
+      </button>
+    );
+  }
   return (
-    <div className="relative min-h-screen bg-background overflow-x-hidden">
+    <div className="mx-auto max-w-[1480px] px-4 pb-24 pt-6 sm:px-7 lg:pt-10">
       <Helmet>
         <title>Startup database — Y Combinator, a16z &amp; Product Hunt companies | ExploreYC</title>
-        <meta name="description" content="Searchable database of 8,600+ startups from Y Combinator, a16z, Product Hunt & Hacker News — filter by batch, industry, country, funding & hiring. Free API available." />
+        <meta name="description" content="Searchable database of startups from Y Combinator, a16z, Product Hunt & Hacker News — filter by batch, industry, country, funding & hiring. Free API available." />
         <link rel="canonical" href="https://exploreyc.com/database" />
         <script type="application/ld+json">
           {JSON.stringify({
@@ -676,7 +263,7 @@ export function DatabasePage() {
             '@type': 'Dataset',
             name: 'ExploreYC startup company database',
             description:
-              'A database of 8,600+ startups from Y Combinator, a16z (Andreessen Horowitz), Product Hunt and Hacker News, with company name, batch, industry, country, team size, hiring status, founders and funding. Available via a free, open-source REST API.',
+              'A database of startups from Y Combinator, a16z (Andreessen Horowitz), Product Hunt and Hacker News, with company name, batch, industry, country, team size, hiring status, founders and funding. Available via a free, open-source REST API.',
             url: 'https://exploreyc.com/database',
             keywords: ['Y Combinator', 'a16z', 'Product Hunt', 'Hacker News', 'startups', 'venture capital', 'company data', 'API'],
             creator: { '@type': 'Organization', name: 'ExploreYC', url: 'https://exploreyc.com/' },
@@ -690,371 +277,198 @@ export function DatabasePage() {
         </script>
       </Helmet>
 
-      <DotPattern color="hsl(var(--primary) / 0.12)" size={24} radius={0.5} />
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Startup database</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {stats?.total_all_companies ? stats.total_all_companies.toLocaleString() + ' listings. ' : ''}
+            Star companies to monitor them in Terminal.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button className={button} onClick={() => update({ export: 'open' }, true)}>
+            <Download size={15} />Request export
+          </button>
+          <Link className="inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-3 text-xs font-semibold text-background hover:opacity-85" to="/terminal">
+            <SquareTerminal size={16} />Terminal
+          </Link>
+        </div>
+      </header>
+      {(full || !saved) && <p role="status" className={'mb-3 text-sm ' + highlight}>
+        {full && 'Watchlist full. Remove a star to add another company. '}
+        {!saved && 'Watchlist changes are only available for this session.'}
+      </p>}
 
-      <div className="container relative mx-auto px-4 py-8 max-w-[1600px]">
-        {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <PageHeader
-            command="$ db --companies --export"
-            title={sourceHeading}
-            subtitle={sourceSubtitle}
-            actions={
-              <button
-                onClick={() => setExportOpen(true)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-[#FB651E] hover:bg-[#E65C00] text-white text-sm font-semibold font-mono transition-colors rounded-sm flex-shrink-0"
-              >
-                <Download className="w-4 h-4" />
-                I want export
-              </button>
-            }
-          />
-        </motion.div>
+      <section aria-label="Company filters" className="mb-4 space-y-3">
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search size={18} className="absolute left-3 top-3 text-muted-foreground" />
+            <input aria-label="Search company names and descriptions" value={query} onChange={event => update({ search: event.target.value }, true)}
+              className={control + ' pl-10 pr-10 max-sm:text-base'} placeholder="Search companies and descriptions" />
+            {query && <button aria-label="Clear search" onClick={() => update({ search: '' }, true)} className="absolute right-0 top-0 grid h-10 w-10 place-items-center">
+              <X size={15} />
+            </button>}
+          </div>
+          <button className={button + ' md:hidden'} aria-expanded={mobileFilters} aria-controls="db-filters" onClick={() => setMobileFilters(!mobileFilters)}>
+            <SlidersHorizontal size={15} />Filters{active > 0 && ' (' + active + ')'}
+          </button>
+        </div>
+        <div id="db-filters" className={mobileFilters ? 'block' : 'hidden md:block'}>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <select className={control} aria-label="Source" value={source} onChange={event => {
+              const next = event.target.value;
+              update({ source: next, ...(!['yc', 'all'].includes(next) && { batch: '', top_company: '' }) });
+            }}>
+              <option value="all">All sources</option>
+              {source !== 'all' && !sources?.some(s => s.key === source) && <option value={source}>{sourceLabel(source)}</option>}
+              {sources?.map(s => <option key={s.key} value={s.key}>{s.display_name} ({s.count.toLocaleString()})</option>)}
+            </select>
+            {options.map(({ key, label, value, list }) => (
+              <select key={key} className={control} aria-label={label} value={value}
+                onChange={event => update({ [key]: event.target.value, ...(key === 'batch' && event.target.value && { source: 'yc' }) })}>
+                <option value="">{label}</option>
+                {value && !list.includes(value) && <option value={value}>{value}</option>}
+                {list.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+            {Object.entries(toggles).map(([key, label]) => (
+              <label key={key} className="flex min-h-9 cursor-pointer items-center gap-2 text-xs">
+                <input type="checkbox" className="h-4 w-4 accent-orange-600" checked={enabled(key)}
+                  onChange={event => update({ [key]: event.target.checked ? 'true' : '', ...(key === 'top_company' && event.target.checked && { source: 'yc' }) })} />
+                {label}
+              </label>
+            ))}
+            {(active > 0 || query) && <button className={'flex min-h-9 items-center gap-1 text-xs hover:underline ' + highlight} onClick={() => setParams({})}>
+              <X size={13} />Reset all
+            </button>}
+          </div>
+        </div>
+      </section>
 
-        {/* Stats row */}
-        <motion.div
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6"
-        >
-          {[
-            {
-              label: 'Total Companies',
-              value: (stats?.total_all_companies ?? stats?.total_companies)?.toLocaleString() ?? '—',
-              icon: Building2,
-              color: 'text-[#FB651E]',
-            },
-            {
-              label: 'Currently Hiring',
-              value: stats?.hiring?.toLocaleString() ?? '—',
-              icon: TrendingUp,
-              color: 'text-emerald-500',
-            },
-            {
-              label: 'YC Batches',
-              value: totalBatches || '—',
-              icon: Layers,
-              color: 'text-blue-500',
-            },
-            {
-              label: 'Filtered Results',
-              value: isLoading ? '…' : total.toLocaleString(),
-              icon: Database,
-              color: 'text-violet-500',
-            },
-          ].map((stat) => (
-            <motion.div key={stat.label} variants={item}>
-              <HackerCard className="p-3" glowColor={
-                stat.color.includes('orange') ? 'orange' :
-                stat.color.includes('emerald') ? 'green' :
-                stat.color.includes('blue') ? 'blue' : 'purple'
-              }>
-                <div className="flex items-center gap-2 mb-1">
-                  <stat.icon className={`w-3.5 h-3.5 ${stat.color}`} />
-                  <span className="text-xs text-muted-foreground font-mono">{stat.label}</span>
-                </div>
-                <div className={`text-xl font-bold font-mono tabular-nums ${stat.color}`}>
-                  {stat.value}
-                </div>
-              </HackerCard>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Filters */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mb-4"
-        >
-          <HackerCard className="p-3" glowColor="orange">
-            <div className="flex flex-wrap gap-2 items-center">
-              {/* Search group: full-width on mobile, constrained on sm+ */}
-              <div className="flex items-center gap-2 w-full sm:w-auto sm:flex-1 sm:max-w-xs min-w-0">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                <div className="relative flex-1 min-w-0">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search companies..."
-                    className="pl-8 h-8 text-xs font-mono bg-background/50 w-full"
-                  />
-                  {search && (
-                    <button
-                      onClick={() => setSearch('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
+      <section aria-label="Database results" ref={results} className="scroll-mt-24 rounded-lg border border-border">
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border p-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-semibold tabular-nums" role="status">
+              {loading ? 'Searching…' : isError && !data ? 'Unavailable' : total.toLocaleString() + (total === 1 ? ' result' : ' results')}
+            </span>
+            {!loading && rows.length > 0 && (mapped.length ? (
+              <Link to={'/world?ids=' + mapped.map(r => r.id).join(',')} className={'inline-flex items-center gap-1.5 text-xs font-medium hover:underline ' + highlight}
+                title="Companies on this page with coordinates">
+                <Earth size={15} />Map {mapped.length} of {rows.length} on this page
+              </Link>
+            ) : <span className="text-xs text-muted-foreground">No coordinates on this page · <Link to="/world" className="underline">Explore World</Link></span>)}
+          </div>
+          <div className="hidden items-center gap-3 md:flex">
+            {sort && <button className="flex items-center gap-1 text-xs hover:underline" onClick={() => setSort(undefined)}>
+              Sorted on this page <X size={13} />
+            </button>}
+            <select className="rounded border border-border bg-background px-2 py-1.5 text-xs" aria-label="Column selection" value={view}
+              onChange={event => { setView(event.target.value as View); setSort(undefined); }}>
+              {Object.keys(views).map(value => <option key={value}>{value}</option>)}
+            </select>
+          </div>
+        </div>
+        {isError && data && <p role="alert" className="p-3 text-sm">Refresh failed. Showing previously loaded results.</p>}
+        {loading ? (
+          <div className="grid min-h-60 place-items-center"><Loader2 className="motion-safe:animate-spin" aria-hidden /></div>
+        ) : isError && !data ? (
+          <div role="alert" className="py-16 text-center">
+            <p className="mb-3">We couldn’t load companies.</p>
+            <button className={button} onClick={() => void refetch()}>Try again</button>
+          </div>
+        ) : !rows.length ? (
+          <div className="py-16 text-center">
+            <p className="mb-3">{page > 1 ? 'No entries on this page.' : 'No companies match your filters.'}</p>
+            <button className={button} onClick={() => page > 1 ? goToPage(1) : setParams({})}>{page > 1 ? 'First page' : 'Clear filters'}</button>
+          </div>
+        ) : (
+          <>
+            <ul className="divide-y divide-border md:hidden">
+              {rows.map((row, idx) => (
+                <Fragment key={row.id}>
+                  <li className="p-3">
+                    <div className="flex items-center gap-2">
+                      <CompanyName row={row} />{watch(row)}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-11 text-xs text-muted-foreground">
+                      <span>{sourceLabel(row.source)}</span>
+                      {row.industry && <span>{row.industry}</span>}
+                      {row.country && <span>{row.country}</span>}
+                      {!!row.is_hiring && <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-400"><Check size={12} />Hiring</span>}
+                    </div>
+                  </li>
+                  {hasSponsor && idx === Math.min(10, rows.length) - 1 && (
+                    <li className="bg-muted/20 px-3 py-1.5">
+                      <SponsorSlot placement="database" className="my-0" />
+                    </li>
                   )}
-                </div>
-              </div>{/* end search group */}
-
-              {/* Source (incubator / VC) */}
-              {hasMultipleSources && (
-                <select
-                  value={source}
-                  onChange={(e) => { setSource(e.target.value); resetPage(); }}
-                  className="h-8 px-2 text-xs font-mono bg-background/50 border border-border rounded-sm text-foreground focus:outline-none focus:border-[#FB651E]/50 min-w-[140px]"
-                  title="Source (incubator / VC)"
-                >
-                  {sources!.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.display_name}{s.count ? ` (${s.count.toLocaleString()})` : ''}
-                    </option>
-                  ))}
-                  <option value="all">All sources</option>
-                </select>
-              )}
-
-              {/* Batch */}
-              <select
-                value={batch}
-                onChange={(e) => { setBatch(e.target.value); resetPage(); }}
-                className="h-8 px-2 text-xs font-mono bg-background/50 border border-border rounded-sm text-foreground focus:outline-none focus:border-[#FB651E]/50 min-w-[120px] disabled:opacity-40"
-                disabled={source === 'a16z'}
-                title={source === 'a16z' ? 'Batches are a Y Combinator concept' : undefined}
-              >
-                <option value="">All Batches</option>
-                {batches.map((b) => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-
-              {/* Industry */}
-              <select
-                value={industry}
-                onChange={(e) => { setIndustry(e.target.value); resetPage(); }}
-                className="h-8 px-2 text-xs font-mono bg-background/50 border border-border rounded-sm text-foreground focus:outline-none focus:border-[#FB651E]/50 min-w-[130px]"
-              >
-                <option value="">All Industries</option>
-                {industries.map((i) => (
-                  <option key={i} value={i}>{i}</option>
-                ))}
-              </select>
-
-              {/* Country */}
-              <select
-                value={country}
-                onChange={(e) => { setCountry(e.target.value); resetPage(); }}
-                className="h-8 px-2 text-xs font-mono bg-background/50 border border-border rounded-sm text-foreground focus:outline-none focus:border-[#FB651E]/50 min-w-[120px]"
-              >
-                <option value="">All Countries</option>
-                {countries.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-
-              {/* Toggle: Hiring */}
-              <button
-                onClick={() => { setIsHiring(!isHiring); resetPage(); }}
-                className={`h-8 px-3 text-xs font-mono border rounded-sm transition-colors whitespace-nowrap ${
-                  isHiring
-                    ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-500'
-                    : 'border-border text-muted-foreground hover:text-foreground hover:border-border/80'
-                }`}
-              >
-                Hiring
-              </button>
-
-              {/* Toggle: Top Company */}
-              <button
-                onClick={() => { setTopOnly(!topOnly); resetPage(); }}
-                className={`h-8 px-3 text-xs font-mono border rounded-sm transition-colors whitespace-nowrap ${
-                  topOnly
-                    ? 'bg-[#FB651E]/10 border-[#FB651E]/50 text-[#FB651E]'
-                    : 'border-border text-muted-foreground hover:text-foreground hover:border-border/80'
-                }`}
-              >
-                <Star className="w-3 h-3 inline-block mr-1 mb-0.5" />
-                Top Co.
-              </button>
-
-              {/* Toggle: only companies with a real logo */}
-              <button
-                onClick={() => { setLogoOnly(!logoOnly); resetPage(); }}
-                title="Only show companies that have a real logo"
-                className={`h-8 px-3 text-xs font-mono border rounded-sm transition-colors whitespace-nowrap ${
-                  logoOnly
-                    ? 'bg-[#FB651E]/10 border-[#FB651E]/50 text-[#FB651E]'
-                    : 'border-border text-muted-foreground hover:text-foreground hover:border-border/80'
-                }`}
-              >
-                With logo
-              </button>
-
-              {/* Clear filters */}
-              {hasFilters && (
-                <button
-                  onClick={clearFilters}
-                  className="h-8 px-2 text-xs font-mono text-muted-foreground hover:text-red-500 border border-border hover:border-red-500/30 rounded-sm transition-colors flex items-center gap-1"
-                >
-                  <X className="w-3 h-3" />
-                  Clear
-                </button>
-              )}
-
-              {/* Filter indicator */}
-              {hasFilters && (
-                <span className="text-xs text-muted-foreground font-mono ml-auto">
-                  <Filter className="w-3 h-3 inline-block mr-1" />
-                  {total.toLocaleString()} results
-                </span>
-              )}
-            </div>
-          </HackerCard>
-        </motion.div>
-
-        {/* Table */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.25 }}
-        >
-          <HackerCard className="overflow-hidden" glowColor="orange">
-            <div
-              className="overflow-x-auto"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              <table className="w-full text-xs font-mono border-collapse" style={{ minWidth: 'max-content' }}>
+                </Fragment>
+              ))}
+            </ul>
+            <div key={page + view} className="hidden max-h-[68vh] overflow-auto md:block" tabIndex={0} role="region" aria-label="Scrollable company table">
+              <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-left text-xs tabular-nums">
+                <caption className="sr-only">Company listings. Column headers sort the current page.</caption>
                 <thead>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <tr key={headerGroup.id} className="border-b border-border bg-muted/30">
-                      {headerGroup.headers.map((header, i) => {
-                        const canSort = header.column.getCanSort();
-                        const sorted = header.column.getIsSorted();
-                        return (
-                          <th
-                            key={header.id}
-                            className={`px-3 py-2.5 text-left text-[10px] font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap select-none ${
-                              canSort ? 'cursor-pointer hover:text-foreground transition-colors' : ''
-                            } ${i === 0 ? 'sticky left-0 z-10 bg-background border-r border-border/40' : ''} ${mobileHiddenColumns.has(header.id) ? 'hidden md:table-cell' : ''}`}
-                            style={{ width: header.getSize(), minWidth: header.getSize() }}
-                            onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-                          >
-                            {flexRender(header.column.columnDef.header, header.getContext())}
-                            {canSort && <SortIcon sorted={sorted} />}
-                          </th>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                  <tr>
+                    {columns.map(field => {
+                      const selected = sort?.key === field;
+                      const Icon = selected ? sort.desc ? ArrowDown : ArrowUp : ArrowUpDown;
+                      return (
+                        <th key={field} scope="col" aria-sort={selected ? sort.desc ? 'descending' : 'ascending' : 'none'}
+                          className={'sticky top-0 border-b border-border bg-muted px-3 ' + (field === 'name' ? 'left-0 z-20 border-r' : 'z-10')}>
+                          <button className={'flex min-h-10 items-center gap-1 font-medium hover:underline ' + (selected ? highlight : '')}
+                            title="Sort this page" onClick={() => setSort(selected && sort.desc ? undefined : { key: field, desc: selected })}>
+                            {labels[field]}<Icon size={12} aria-hidden />
+                          </button>
+                        </th>
+                      );
+                    })}
+                  </tr>
                 </thead>
                 <tbody>
-                  {isLoading && companies.length === 0 ? (
-                    <tr>
-                      <td colSpan={tableColumns.length} className="px-4 py-16 text-center text-muted-foreground">
-                        <div className="flex flex-col items-center gap-3">
-                          <div className="w-6 h-6 border-2 border-[#FB651E] border-t-transparent rounded-full animate-spin" />
-                          <span className="text-xs">Loading companies…</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : companies.length === 0 ? (
-                    <tr>
-                      <td colSpan={tableColumns.length} className="px-4 py-16 text-center text-muted-foreground">
-                        <Database className="w-8 h-8 mx-auto mb-3 opacity-30" />
-                        <p className="text-sm">No companies match your filters</p>
-                        <button
-                          onClick={clearFilters}
-                          className="mt-3 text-xs text-[#FB651E] hover:underline"
-                        >
-                          Clear filters
-                        </button>
-                      </td>
-                    </tr>
-                  ) : (
-                    table.getRowModel().rows.map((row, rowIdx) => (
-                      <tr
-                        key={row.id}
-                        className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${
-                          isFetching ? 'opacity-70' : ''
-                        } ${rowIdx % 2 === 0 ? '' : 'bg-muted/5'}`}
-                      >
-                        {row.getVisibleCells().map((cell, cellIdx) => (
-                          <td
-                            key={cell.id}
-                            className={`px-3 py-2 ${
-                              mobileHiddenColumns.has(cell.column.id) ? 'hidden md:table-cell' : ''
-                            } ${cellIdx === 0 ? 'sticky left-0 z-10 bg-background border-r border-border/40' : ''}`}
-                            style={{ width: cell.column.getSize(), minWidth: cell.column.getSize() }}
-                          >
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  {rows.map((row, idx) => (
+                    <Fragment key={row.id}>
+                      <tr className="group">
+                        {columns.map(field => field === 'name' ? (
+                          <th key={field} scope="row" className="sticky left-0 z-[1] border-b border-r border-border bg-background py-2 pl-1 pr-3 font-normal group-hover:bg-muted">
+                            <div className="flex w-[265px] items-center gap-1 xl:w-[320px]">
+                              {watch(row)}<CompanyName row={row} />
+                            </div>
+                          </th>
+                        ) : (
+                          <td key={field} className="border-b border-border px-3 py-2 group-hover:bg-muted">
+                            <Detail row={row} field={field} />
                           </td>
                         ))}
                       </tr>
-                    ))
-                  )}
+                      {hasSponsor && idx === Math.min(10, rows.length) - 1 && (
+                        <tr className="bg-muted/20">
+                          <td colSpan={columns.length} className="border-b border-border px-3 py-1.5">
+                            <SponsorSlot placement="database" className="my-0" />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>
-
-            {/* Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 border-t border-border bg-muted/10">
-              <div className="hidden sm:block text-xs text-muted-foreground font-mono">
-                {total > 0 && (
-                  <>
-                    Showing{' '}
-                    <span className="text-foreground">
-                      {((currentPage - 1) * PAGE_SIZE + 1).toLocaleString()}–
-                      {Math.min(currentPage * PAGE_SIZE, total).toLocaleString()}
-                    </span>{' '}
-                    of{' '}
-                    <span className="text-foreground">{total.toLocaleString()}</span>
-                  </>
-                )}
+            <nav aria-label="Results pages" className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
+              <p className="hidden text-xs tabular-nums text-muted-foreground sm:block">
+                {((page - 1) * PAGE_SIZE + 1).toLocaleString()}–{Math.min(page * PAGE_SIZE, total).toLocaleString()} of {total.toLocaleString()}
+              </p>
+              <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+                <button className={button} disabled={page === 1} onClick={() => goToPage(page - 1)}><ChevronLeft size={14} />Prev</button>
+                <span className="font-mono text-xs">{page} / {pages}</span>
+                <button className={button} disabled={page >= pages} onClick={() => goToPage(page + 1)}>Next<ChevronRight size={14} /></button>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs border border-border rounded-sm disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#FB651E]/40 hover:text-[#FB651E] transition-colors font-mono"
-                >
-                  <ChevronLeft className="w-3 h-3" />
-                  Prev
-                </button>
-                <span className="text-xs font-mono text-muted-foreground px-1">
-                  {currentPage} / {totalPages}
-                </span>
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs border border-border rounded-sm disabled:opacity-40 disabled:cursor-not-allowed hover:border-[#FB651E]/40 hover:text-[#FB651E] transition-colors font-mono"
-                >
-                  Next
-                  <ChevronRight className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          </HackerCard>
-        </motion.div>
-
-        {/* Export CTA footer */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-          className="mt-6 text-center"
-        >
-          <p className="text-xs text-muted-foreground font-mono">
-            Data export (CSV / JSON) is paused while we rebuild it.{' '}
-            <button
-              onClick={() => setExportOpen(true)}
-              className="text-[#FB651E] hover:underline"
-            >
-              I want this feature
-            </button>
-          </p>
-        </motion.div>
-      </div>
-
-      <FeatureInterestModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-      />
+            </nav>
+          </>
+        )}
+      </section>
+      {params.get('export') === 'open' && <ExportRequest onClose={() => update({ export: '' }, true)} />}
     </div>
   );
 }

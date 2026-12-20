@@ -5,7 +5,11 @@
   },
   {
     "q": "Does ExploreYC include a16z and Product Hunt data too?",
-    "a": "Yes. Alongside Y Combinator, ExploreYC aggregates Andreessen Horowitz (a16z) portfolio companies, Product Hunt launches and Hacker News startups — 27,000+ companies in total. You can search across every source at once or filter to a single one with source=yc, source=a16z, and so on."
+    "a": "Yes. Alongside Y Combinator, ExploreYC aggregates Andreessen Horowitz (a16z) portfolio companies, Product Hunt launches and Hacker News startups — 29,000+ companies in total. You can search across every source at once or filter to a single one with source=yc, source=a16z, and so on."
+  },
+  {
+    "q": "Can I connect ExploreYC to Claude or ChatGPT?",
+    "a": "Yes. ExploreYC hosts a public, read-only MCP server at https://api.exploreyc.com/mcp with tools for company search, competitor discovery, batch insights, market landscapes, and map views. Setup instructions are at exploreyc.com/mcp."
   },
   {
     "q": "Is the ExploreYC API free?",

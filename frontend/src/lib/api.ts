@@ -4,6 +4,7 @@ import type {
   FounderLeaderboardResponse,
   FounderProfileResponse,
 } from '../types/founders'
+import type { HiringBoardData, HiringStats } from '../types/hiring'
 
 const rawUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 // Ensure full URL with protocol (Vercel env may omit https://)
@@ -93,6 +94,21 @@ export interface Company {
   employee_count?: number
   employee_growth_6m?: number
   coresignal_last_updated?: string
+}
+
+export interface TerminalChange {
+  id: number
+  company_id: number
+  company_name?: string
+  company_slug?: string | null
+  source?: string
+  field?: string
+  change_type?: string
+  old_value?: string | null
+  new_value?: string | null
+  summary?: string
+  detected_at: string
+  small_logo_thumb_url?: string | null
 }
 
 export interface ScrapeRequest {
@@ -239,6 +255,10 @@ export const apiClient = {
     api.post<{ companies: Company[]; total: number; has_more: boolean }>('/api/companies', filters),
   getCompany: (id: number) => api.get<Company>(`/api/companies/${id}`),
   getCompanyBySlug: (slug: string) => api.get<Company>(`/api/company/slug/${slug}`),
+  getCompaniesBatch: (ids: number[]) =>
+    api.post<{ companies: Company[] }>('/api/companies/batch', { ids }),
+  getTerminalChanges: (limit = 30) =>
+    api.get<{ changes: TerminalChange[] }>('/api/terminal/changes', { params: { limit } }),
   // All-source semantic search (vector search across YC + Hacker News + a16z + ...)
   getSimilarCompanies: (query: string, limit = 12) =>
     api.post<{ companies: Company[]; total: number }>('/api/companies/similar', { query, limit }),
@@ -308,8 +328,8 @@ export const apiClient = {
   enrichCompanyFunding: (companyId: number) => api.post(`/api/admin/enrich-funding/${companyId}`),
 
   // Hiring Board Data
-  getHiringBoard: () => api.get<any>('/api/hiring/board'),
-  getHiringStats: () => api.get<any>('/api/hiring/stats'),
+  getHiringBoard: () => api.get<HiringBoardData>('/api/hiring/board'),
+  getHiringStats: () => api.get<Partial<HiringStats>>('/api/hiring/stats'),
 
   // Founder Leaderboards
   getFounderLeaderboard: (
@@ -442,8 +462,16 @@ export interface HeroAnswer {
   market_indicator?: 'green' | 'yellow' | 'crowded'
 }
 
+export interface ScrapeWebSocketMessage {
+  job_id: number
+  status: 'running' | 'completed' | 'failed'
+  total_scraped: number
+  current_page: number
+  error?: string
+}
+
 // WebSocket connection for live scrape updates
-export const createWebSocket = (onMessage: (data: any) => void) => {
+export const createWebSocket = (onMessage: (data: ScrapeWebSocketMessage) => void) => {
   const wsUrl = API_BASE_URL.replace(/^http/, 'ws')
   const ws = new WebSocket(`${wsUrl}/ws/scrape`)
 

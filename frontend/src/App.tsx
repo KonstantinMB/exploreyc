@@ -12,38 +12,49 @@ import { ContactFormModal } from './components/ContactFormModal';
 import { Footer } from './components/Footer';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
-import { HomePage } from './pages/HomePage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { ToolsPage } from './pages/ToolsPage';
-import { RoadmapPage } from './pages/RoadmapPage';
-import { FoundersPage } from './pages/FoundersPage';
-import { VerifyEmail } from './pages/VerifyEmail';
-import { ValidatorPage } from './pages/ValidatorPage';
-import { IdeaBreakdownPage } from './pages/IdeaBreakdownPage';
-import { SuccessPredictorPage } from './pages/SuccessPredictorPage';
-import { CompanyIntelligencePage } from './pages/CompanyIntelligencePage';
-import { ResearchHubPage } from './pages/ResearchHubPage';
-import { BatchWrappedPage } from './pages/BatchWrappedPage';
-import { AllBatchesPage } from './pages/AllBatchesPage';
-import { FundingPage } from './pages/FundingPage';
-import { AdminPage } from './pages/AdminPage';
-import { CompanyPage } from './pages/CompanyPage';
-import { ShareHub } from './pages/ShareHub';
-import { CompanyCardPage } from './pages/CompanyCardPage';
-import { HiringBoardPagePaginated } from './pages/HiringBoardPagePaginated';
-import { HiringAnalyticsPage } from './pages/HiringAnalyticsPage';
-import { DatabasePage } from './pages/DatabasePage';
-import { FounderLeaderboardPage } from './pages/FounderLeaderboardPage';
-import { FounderProfilePage } from './pages/FounderProfilePage';
+const HomePage = React.lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })));
+
 import { PageTitleManager } from './components/PageTitleManager';
 import { DevAuthProvider } from './contexts/DevAuthContext';
-import { SignupPage } from './pages/SignupPage';
-import { DevLoginPage } from './pages/DevLoginPage';
-import { DeveloperDashboard } from './pages/DeveloperDashboard';
-import { ApiDocsPage } from './pages/ApiDocsPage';
+
 import { CompanyDetailModal } from './components/CompanyDetailModal';
 import { useSitePresence } from './hooks/useSitePresence';
 import './index.css';
+
+const AnalyticsPage = React.lazy(() => import('./pages/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
+const ToolsPage = React.lazy(() => import('./pages/ToolsPage').then(m => ({ default: m.ToolsPage })));
+const RoadmapPage = React.lazy(() => import('./pages/RoadmapPage').then(m => ({ default: m.RoadmapPage })));
+const FoundersPage = React.lazy(() => import('./pages/FoundersPage').then(m => ({ default: m.FoundersPage })));
+const VerifyEmail = React.lazy(() => import('./pages/VerifyEmail').then(m => ({ default: m.VerifyEmail })));
+const ValidatorPage = React.lazy(() => import('./pages/ValidatorPage').then(m => ({ default: m.ValidatorPage })));
+const IdeaBreakdownPage = React.lazy(() => import('./pages/IdeaBreakdownPage').then(m => ({ default: m.IdeaBreakdownPage })));
+const SuccessPredictorPage = React.lazy(() => import('./pages/SuccessPredictorPage').then(m => ({ default: m.SuccessPredictorPage })));
+const CompanyIntelligencePage = React.lazy(() => import('./pages/CompanyIntelligencePage').then(m => ({ default: m.CompanyIntelligencePage })));
+const ResearchHubPage = React.lazy(() => import('./pages/ResearchHubPage').then(m => ({ default: m.ResearchHubPage })));
+const BatchWrappedPage = React.lazy(() => import('./pages/BatchWrappedPage').then(m => ({ default: m.BatchWrappedPage })));
+const AllBatchesPage = React.lazy(() => import('./pages/AllBatchesPage').then(m => ({ default: m.AllBatchesPage })));
+const FundingPage = React.lazy(() => import('./pages/FundingPage').then(m => ({ default: m.FundingPage })));
+const AdminPage = React.lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
+const CompanyPage = React.lazy(() => import('./pages/CompanyPage').then(m => ({ default: m.CompanyPage })));
+const ShareHub = React.lazy(() => import('./pages/ShareHub').then(m => ({ default: m.ShareHub })));
+const CompanyCardPage = React.lazy(() => import('./pages/CompanyCardPage').then(m => ({ default: m.CompanyCardPage })));
+const HiringBoardPagePaginated = React.lazy(() => import('./pages/HiringBoardPagePaginated').then(m => ({ default: m.HiringBoardPagePaginated })));
+const HiringAnalyticsPage = React.lazy(() => import('./pages/HiringAnalyticsPage').then(m => ({ default: m.HiringAnalyticsPage })));
+const DatabasePage = React.lazy(() => import('./pages/DatabasePage').then(m => ({ default: m.DatabasePage })));
+const FounderLeaderboardPage = React.lazy(() => import('./pages/FounderLeaderboardPage').then(m => ({ default: m.FounderLeaderboardPage })));
+const FounderProfilePage = React.lazy(() => import('./pages/FounderProfilePage').then(m => ({ default: m.FounderProfilePage })));
+const SignupPage = React.lazy(() => import('./pages/SignupPage').then(m => ({ default: m.SignupPage })));
+const DevLoginPage = React.lazy(() => import('./pages/DevLoginPage').then(m => ({ default: m.DevLoginPage })));
+const DeveloperDashboard = React.lazy(() => import('./pages/DeveloperDashboard').then(m => ({ default: m.DeveloperDashboard })));
+const ApiDocsPage = React.lazy(() => import('./pages/ApiDocsPage').then(m => ({ default: m.ApiDocsPage })));
+const TerminalPage = React.lazy(() => import('./pages/TerminalPage'));
+const McpPage = React.lazy(() => import('./pages/McpPage'));
+const PlansPage = React.lazy(() => import('./pages/PlansPage'));
+const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+
+function PageLoader() {
+  return <div role="status" className="p-12 text-center text-sm text-muted-foreground">Loading workspace…</div>;
+}
 
 // ExploreYC World — the one globe. Lazy-loaded so the three.js bundle never
 // taxes the rest of the app, but rendered INSIDE <Layout>: the platform navbar
@@ -239,7 +250,7 @@ function LayoutContent() {
   // /api/world/globe payload, and before the merge it lived outside <Layout>
   // entirely — making the globe wait on 8,600 unrelated company rows would be
   // a straight regression paid for by every visitor arriving from a plot link.
-  const chromeOnly = ['/api-docs', '/dashboard', '/signup', '/login', '/world'].some((p) => location.pathname.startsWith(p));
+  const chromeOnly = location.pathname === '/' || ['/database', '/mcp', '/pricing', '/advertise', '/terminal', '/api-docs', '/dashboard', '/signup', '/login', '/world'].some((p) => location.pathname.startsWith(p));
 
   const fullBleed = WORLD_STAGE_ROUTES.has(location.pathname);
   const stageRef = React.useRef<HTMLDivElement>(null);
@@ -334,7 +345,7 @@ function LayoutContent() {
             <Outlet />
           </div>
         ) : (
-          <AnimatedOutlet />
+          <React.Suspense fallback={<PageLoader />}><AnimatedOutlet /></React.Suspense>
         )}
       </main>
       {/* A footer under a viewport-filling globe is a scrollbar and nothing
@@ -392,6 +403,10 @@ function AnimatedRoutes() {
       <Route path="/explore" element={<Navigate to="/" replace />} />
       <Route path="/" element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="terminal" element={<TerminalPage />} />
+        <Route path="mcp" element={<McpPage />} />
+        <Route path="pricing" element={<PlansPage />} />
+        <Route path="advertise" element={<PlansPage advertise />} />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="analytics/batches" element={<AllBatchesPage />} />
         <Route path="funding" element={<FundingPage />} />
@@ -437,6 +452,7 @@ function AnimatedRoutes() {
         <Route path="login" element={<DevLoginPage />} />
         <Route path="dashboard" element={<DeveloperDashboard />} />
       </Route>
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
@@ -450,7 +466,7 @@ function App() {
           <PageTitleManager />
           <DevAuthProvider>
             <AppProvider>
-              <AnimatedRoutes />
+              <React.Suspense fallback={<PageLoader />}><AnimatedRoutes /></React.Suspense>
             </AppProvider>
           </DevAuthProvider>
         </BrowserRouter>

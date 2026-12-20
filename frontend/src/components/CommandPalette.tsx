@@ -1,20 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
+import * as Dialog from '@radix-ui/react-dialog';
 import {
-  Search,
-  BarChart3,
-  Earth,
-  ExternalLink,
-  Lightbulb,
-  Sparkles,
-  Home,
-  Wrench,
-  BookOpen,
-  Briefcase,
-  Database,
+  Search, BarChart3, Earth, Building2, Lightbulb, Sparkles, Home, Wrench, Code2,
+  BookOpen, Briefcase, Database, Terminal, Plug, Megaphone, CreditCard, Download,
+  Trophy, HandCoins, X, type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { apiClient } from '../lib/api';
 import { getSecondMostRecentBatch, batchToShortFormat } from '../lib/batchUtils';
 
 interface CommandPaletteProps {
@@ -22,257 +16,126 @@ interface CommandPaletteProps {
   onClose: () => void;
 }
 
-interface CommandItem {
-  id: string;
-  type: 'action' | 'company';
-  label: string;
-  subtitle?: string;
-  icon?: React.ReactNode;
-  action: () => void;
-}
+type Shortcut = [string, string, string, LucideIcon];
+
+const shortcuts: Shortcut[] = [
+  ['/database', 'Database', 'Search startup profiles', Database],
+  ['/terminal', 'Terminal', 'Watchlist and company changes', Terminal],
+  ['/world', 'World', 'Explore the startup map or add a plot', Earth],
+  ['/mcp', 'MCP setup', 'Connect Claude or ChatGPT', Plug],
+  ['/api-docs', 'API reference', 'Developer documentation', Code2],
+  ['/analytics', 'Insights', 'Analytics, charts and metrics', BarChart3],
+  ['/pricing', 'Pricing', 'Compare plans', CreditCard],
+  ['/advertise', 'Advertise', 'Sponsor ExploreYC', Megaphone],
+  ['/database?export=open', 'Database export', 'Download CSV or JSON', Download],
+  ['/hiring', 'Hiring board', 'Browse open jobs', Briefcase],
+  ['/funding', 'Funding', 'Explore investment rounds', HandCoins],
+  ['/analytics/batches', 'All batches', 'Compare batch trends', Sparkles],
+  ['/founders/leaderboard', 'Founder leaderboard', 'Explore rankings', Trophy],
+  ['/founders', 'Founders', 'Paul Graham essays and YC updates', BookOpen],
+  ['/tools', 'Tools', 'Founder tools and utilities', Wrench],
+  ['/validator', 'Validate startup idea', 'Check for similar startups', Lightbulb],
+  ['/', 'Home', 'Back to ExploreYC', Home],
+];
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
-  const { companies, setSelectedCompany, stats } = useApp();
+  return (
+    <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[1100] bg-black/50 backdrop-blur-sm" />
+        <Dialog.Content className="fixed inset-x-3 top-[8dvh] z-[1101] mx-auto max-w-xl overflow-hidden rounded-xl border bg-background font-sans shadow-2xl sm:top-[15dvh]" aria-describedby={undefined}>
+          <Dialog.Title className="sr-only">Search companies and commands</Dialog.Title>
+          <SearchPanel onClose={onClose} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function SearchPanel({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
+  const { setSelectedCompany, stats } = useApp();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [debounced, setDebounced] = useState('');
+  const [index, setIndex] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
+  const term = query.trim().toLowerCase();
+  const search = term.length >= 2;
 
-  const handleNavigation = useCallback((path: string) => {
-    navigate(path);
-    onClose();
-  }, [navigate, onClose]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(term), 220);
+    return () => window.clearTimeout(timer);
+  }, [term]);
 
-  const actions: CommandItem[] = [
-    {
-      id: 'home',
-      type: 'action',
-      label: 'Go to Home',
-      subtitle: 'Back to homepage',
-      icon: <Home className="h-4 w-4" />,
-      action: () => handleNavigation('/'),
-    },
-    {
-      // Was "Go to Map", and it went nowhere: it navigated home and scrolled to
-      // an element with id="map" that stopped existing when the map moved onto
-      // its own page. That page has since merged into the globe, so this now
-      // points at the one place a map actually lives.
-      id: 'world',
-      type: 'action',
-      label: 'Go to World',
-      subtitle: 'The 3D globe of startups',
-      icon: <Earth className="h-4 w-4" />,
-      action: () => handleNavigation('/world'),
-    },
-    {
-      id: 'analytics',
-      type: 'action',
-      label: 'Go to Analytics',
-      subtitle: 'View charts and metrics',
-      icon: <BarChart3 className="h-4 w-4" />,
-      action: () => handleNavigation('/analytics'),
-    },
-    {
-      id: 'all-batches',
-      type: 'action',
-      label: 'All Batches Analytics',
-      subtitle: 'Comprehensive trends across all batches',
-      icon: <Sparkles className="h-4 w-4" />,
-      action: () => handleNavigation('/analytics/batches'),
-    },
-    {
-      id: 'hiring',
-      type: 'action',
-      label: 'Go to Hiring Board',
-      subtitle: 'Browse 1,425+ YC job openings',
-      icon: <Briefcase className="h-4 w-4" />,
-      action: () => handleNavigation('/hiring'),
-    },
-    {
-      id: 'tools',
-      type: 'action',
-      label: 'Go to Tools',
-      subtitle: 'Founder tools and utilities',
-      icon: <Wrench className="h-4 w-4" />,
-      action: () => handleNavigation('/tools'),
-    },
-    {
-      id: 'founders',
-      type: 'action',
-      label: 'Go to Founders',
-      subtitle: 'Paul Graham essays and YC updates',
-      icon: <BookOpen className="h-4 w-4" />,
-      action: () => handleNavigation('/founders'),
-    },
-    {
-      id: 'validator',
-      type: 'action',
-      label: 'Validate Startup Idea',
-      subtitle: 'Check if idea exists in YC portfolio',
-      icon: <Lightbulb className="h-4 w-4" />,
-      action: () => handleNavigation('/validator'),
-    },
-    {
-      id: 'batch-wrapped',
-      type: 'action',
-      label: 'Batch Wrapped',
-      subtitle: 'Spotify-style batch stats',
-      icon: <Sparkles className="h-4 w-4" />,
-      action: () => {
-        const wrappedBatch = getSecondMostRecentBatch(stats?.by_batch);
-        if (wrappedBatch) {
-          handleNavigation(`/batch/${batchToShortFormat(wrappedBatch.name)}/wrapped`);
-        } else {
-          onClose();
-        }
-      },
-    },
-    {
-      id: 'database-export',
-      type: 'action',
-      label: 'Database & Export',
-      subtitle: 'Browse all companies and export CSV / JSON',
-      icon: <Database className="h-4 w-4" />,
-      action: () => handleNavigation('/database?export=open'),
-    },
+  // World and developer routes skip the bootstrap dataset. Search the full
+  // directory instead of limiting results to the cached geographic subset.
+  const result = useQuery({
+    queryKey: ['palette', debounced],
+    queryFn: () => apiClient.getCompanies({ search: debounced, source: 'all', merged: true, limit: 8 })
+      .then(response => response.data.companies),
+    enabled: search && debounced === term,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const ready = search && debounced === term;
+  const loading = search && (!ready || result.isLoading);
+  const wrapped = getSecondMostRecentBatch(stats?.by_batch);
+  const actions = [...shortcuts];
+  if (wrapped) actions.push([`/batch/${batchToShortFormat(wrapped.name)}/wrapped`, 'Batch wrapped', wrapped.name, Sparkles]);
+  const items = [
+    ...actions.filter(([, label, detail]) => (label + ' ' + detail).toLowerCase().includes(term))
+      .map(([path, label, detail, Icon]) => ({
+        id: path, label, detail, Icon, run: () => { onClose(); navigate(path); },
+      })),
+    ...(ready ? result.data ?? [] : []).map(company => ({
+      id: String(company.id), label: company.name, detail: company.one_liner, Icon: Building2,
+      run: () => { onClose(); setSelectedCompany(company); },
+    })),
   ];
 
-  const companyResults = query.length >= 2
-    ? companies
-        .filter(
-          (c) =>
-            c.name.toLowerCase().includes(query.toLowerCase()) ||
-            c.one_liner?.toLowerCase().includes(query.toLowerCase())
-        )
-        .slice(0, 8)
-        .map((c) => ({
-          id: `company-${c.id}`,
-          type: 'company' as const,
-          label: c.name,
-          subtitle: c.one_liner,
-          icon: <ExternalLink className="h-4 w-4" />,
-          action: () => {
-            setSelectedCompany(c);
-            onClose();
-          },
-        }))
-    : [];
-
-  const filteredActions = query.length >= 2
-    ? actions.filter(
-        (a) =>
-          a.label.toLowerCase().includes(query.toLowerCase()) ||
-          a.subtitle?.toLowerCase().includes(query.toLowerCase())
-      )
-    : actions;
-
-  const displayItems = companyResults.length > 0 ? companyResults : filteredActions;
-
   useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!open) return;
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex((i) => Math.min(i + 1, displayItems.length - 1));
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex((i) => Math.max(i - 1, 0));
-      }
-      if (e.key === 'Enter' && displayItems[selectedIndex]) {
-        e.preventDefault();
-        displayItems[selectedIndex].action();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose, displayItems, selectedIndex]);
-
-  if (!open) return null;
+    list.current?.children[index]?.scrollIntoView({ block: 'nearest' });
+  }, [index, term, items.length]);
 
   return (
-    <AnimatePresence>
-      <motion.div
-        className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh] sm:pt-[15vh] px-4"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-      >
-        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-        <motion.div
-          className="relative w-full max-w-xl max-h-[80vh] overflow-hidden rounded-xl border bg-background shadow-2xl"
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          transition={{ type: 'spring', damping: 25 }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Search input with terminal style */}
-          <div className="flex items-center gap-3 border-b px-4 py-3">
-            <span className="font-mono text-[#FB651E]">&gt;</span>
-            <Search className="h-5 w-5 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search companies or run command..."
-              className="flex-1 bg-transparent font-mono text-base outline-none placeholder:text-muted-foreground"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              autoFocus
-            />
-            <kbd className="rounded border px-2 py-1 font-mono text-xs text-muted-foreground">ESC</kbd>
-          </div>
-
-          {/* Results */}
-          <div className="max-h-[50vh] sm:max-h-[320px] overflow-y-auto py-2">
-            {displayItems.length === 0 ? (
-              <div className="px-4 py-8 text-center font-mono text-sm text-muted-foreground">
-                No results found
-              </div>
-            ) : (
-              displayItems.map((item, i) => (
-                <button
-                  key={item.id}
-                  className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${
-                    i === selectedIndex ? 'bg-[#FB651E]/10' : 'hover:bg-muted/50'
-                  }`}
-                  onClick={() => item.action()}
-                  onMouseEnter={() => setSelectedIndex(i)}
-                >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FB651E]/10 text-[#FB651E]">
-                    {item.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium truncate">{item.label}</div>
-                    {item.subtitle && (
-                      <div className="truncate text-xs text-muted-foreground">{item.subtitle}</div>
-                    )}
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-
-          <div className="flex items-center gap-4 border-t px-4 py-2 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border px-1.5 py-0.5">↑↓</kbd>
-              Navigate
+    <>
+      <div className="flex items-center gap-3 border-b px-4 py-2">
+        <Search className="size-5 shrink-0 text-muted-foreground" />
+        <input
+          role="combobox" aria-expanded="true" aria-controls="command-results" aria-autocomplete="list"
+          aria-activedescendant={items[index] ? `command-${index}` : undefined}
+          aria-label="Search companies and commands" placeholder="Search companies or commands"
+          className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+          value={query} onChange={event => { setQuery(event.target.value); setIndex(0); }}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing || !items.length) return;
+            if (event.key === 'Enter') { event.preventDefault(); items[index]?.run(); }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              setIndex((index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
+            }
+          }}
+        />
+        <Dialog.Close aria-label="Close search" className="flex size-9 items-center justify-center rounded-md hover:bg-muted"><X className="size-4" /></Dialog.Close>
+      </div>
+      <div role="listbox" aria-label="Results" id="command-results" ref={list} className="max-h-[min(48dvh,400px)] overflow-y-auto p-1.5">
+        {items.map(({ id, Icon, label, detail, run }, i) => (
+          <button key={id} role="option" aria-selected={index === i} id={`command-${i}`} tabIndex={-1}
+            onClick={run} onPointerMove={() => setIndex(i)}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left aria-selected:bg-muted">
+            <Icon className="size-4 shrink-0 text-[var(--w-accent-ink)]" />
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{label}</span>
+              <span className="block truncate text-xs text-muted-foreground">{detail}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border px-1.5 py-0.5">↵</kbd>
-              Select
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border px-1.5 py-0.5">⌘K</kbd>
-              Open
-            </span>
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+          </button>
+        ))}
+      </div>
+      <div role="status" className="border-t px-4 py-2.5 text-xs text-muted-foreground">
+        {loading ? 'Searching companies…' : ready && result.isError ? 'Company search unavailable. Try again.'
+          : !items.length ? search ? 'No matches found.' : 'Enter two or more letters to search companies.'
+          : '↑ ↓ Navigate · Enter to open · Esc to close'}
+      </div>
+    </>
   );
 }

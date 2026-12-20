@@ -1,0 +1,35 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "ExploreYC",
+    "identifier": "https://exploreyc.com"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:exploreyc.com:mcp:exploreyc",
+      "displayName": "ExploreYC",
+      "type": "application/mcp-server-card+json",
+      "description": "Search 29,000+ startups across Y Combinator, a16z, Product Hunt and Hacker News. Find competitors, compare companies, analyze batches and hiring, and open filtered results on the ExploreYC World 3D globe.",
+      "representativeQueries": [
+        "Find YC fintech startups hiring in Europe",
+        "Find competitors to a dental AI software startup",
+        "Which YC industries have grown fastest in recent batches",
+        "Compare two startups by team size, funding and location"
+      ],
+      "data": {
+        "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+        "name": "com.exploreyc/exploreyc",
+        "title": "ExploreYC",
+        "version": "1.0.0",
+        "description": "Public, read-only startup intelligence MCP server over 29,000+ startups.",
+        "websiteUrl": "https://exploreyc.com/mcp",
+        "remotes": [
+          {
+            "type": "streamable-http",
+            "url": "https://api.exploreyc.com/mcp"
+          }
+        ]
+      }
+    }
+  ]
+}

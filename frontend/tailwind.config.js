@@ -66,8 +66,8 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["'IBM Plex Mono'", "'JetBrains Mono'", "ui-monospace", "monospace"],
-        mono: ["'IBM Plex Mono'", "'JetBrains Mono'", "monospace"],
+        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["'JetBrains Mono'", "'IBM Plex Mono'", "ui-monospace", "monospace"],
       },
       boxShadow: {
         'glow-orange': '0 0 20px rgba(251, 101, 30, 0.25)',
