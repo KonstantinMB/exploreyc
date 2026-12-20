@@ -2,14 +2,13 @@ import { useState, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { TrendingUp, DollarSign, Building2, Users, Database, Share2, Twitter } from 'lucide-react';
+import { TrendingUp, DollarSign, Building2, Users, Database, Share2, Twitter, Loader2 } from 'lucide-react';
 import { apiClient } from '../lib/api';
 import { TopInvestorsView } from '../components/funding/TopInvestorsView';
 import { TopFundedCompaniesView } from '../components/funding/TopFundedCompaniesView';
 import { FundingTimelineChart } from '../components/funding/FundingTimelineChart';
 import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
-import { GridPattern } from '../components/ui/grid-pattern';
+import { PageHeader } from '../components/ui/PageHeader';
 import { CompanyDetailModal } from '../components/CompanyDetailModal';
 import { Button } from '../components/ui/button';
 
@@ -229,7 +228,7 @@ export function FundingPage() {
           property="og:title"
           content={
             filteredNetwork?.companies.length
-              ? `Top ${filteredNetwork.companies.length} YC Companies by Funding 💰`
+              ? `Top ${filteredNetwork.companies.length} YC Companies by Funding`
               : 'YC Startup Funding Leaderboard - Y Combinator Rankings'
           }
         />
@@ -250,7 +249,7 @@ export function FundingPage() {
           name="twitter:title"
           content={
             filteredNetwork?.companies.length
-              ? `Top ${filteredNetwork.companies.length} YC Companies by Funding 💰`
+              ? `Top ${filteredNetwork.companies.length} YC Companies by Funding`
               : 'YC Startup Funding Leaderboard'
           }
         />
@@ -277,71 +276,62 @@ export function FundingPage() {
         )}
       </Helmet>
 
-      <div className="relative min-h-screen bg-background pb-24">
-        {/* Background patterns */}
-        <DotPattern color="hsl(var(--primary) / 0.15)" size={24} radius={0.5} />
-        <GridPattern size={32} className="opacity-50" />
-
-        {/* Content */}
-        <div className="relative z-10 container mx-auto px-4 py-8">
-          {/* Terminal Header */}
+      <div className="min-h-screen bg-background font-sans pb-24">
+        <div className="container mx-auto px-4 py-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-8"
           >
-            <div className="flex items-center gap-2 mb-4 font-mono text-sm text-muted-foreground">
-              <TrendingUp className="h-4 w-4 text-emerald-500" />
-              <span>$ analyze --funding --network --interactive</span>
-            </div>
-            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold mb-2 font-mono">
-                  <span className="text-[#FB651E]">&gt;</span> YC Funding Leaderboard
-                </h1>
-                <p className="text-muted-foreground font-mono text-sm">
-                  {filteredNetwork?.companies.length
-                    ? `${filteredNetwork.companies.length} Y Combinator startups ranked by total funding`
-                    : 'Interactive visualization of YC portfolio funding and investor connections'
-                  }
-                </p>
-              </div>
-
-              {/* Social Share Buttons */}
-              {stats && (
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={shareToTwitter}
-                    className="gap-2 font-mono"
-                  >
-                    <Twitter className="h-4 w-4" />
-                    Share
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={copyLink}
-                    className="gap-2 font-mono"
-                  >
-                    <Share2 className="h-4 w-4" />
-                    Copy Link
-                  </Button>
-                </div>
-              )}
-            </div>
+            <PageHeader
+              className="mb-4"
+              title="YC Funding Leaderboard"
+              subtitle={
+                filteredNetwork?.companies.length
+                  ? `${filteredNetwork.companies.length} Y Combinator startups ranked by total funding`
+                  : 'Interactive visualization of YC portfolio funding and investor connections'
+              }
+              actions={
+                stats ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={shareToTwitter}
+                      className="gap-2 rounded-md"
+                    >
+                      <Twitter className="h-4 w-4" />
+                      Share
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={copyLink}
+                      className="gap-2 rounded-md"
+                    >
+                      <Share2 className="h-4 w-4" />
+                      Copy Link
+                    </Button>
+                  </>
+                ) : undefined
+              }
+            />
 
             {/* Freshness Indicator */}
-            {filteredNetwork?.companies.length && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded text-xs font-mono text-emerald-500">
+            {filteredNetwork?.companies.length ? (
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/25 rounded-md text-xs text-emerald-700 dark:text-emerald-400">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                Updated {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                <span>
+                  Updated{' '}
+                  <span className="font-mono tabular-nums">
+                    {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
+                </span>
               </div>
-            )}
+            ) : null}
           </motion.div>
 
           {/* Setup Required Message */}
@@ -351,19 +341,21 @@ export function FundingPage() {
               animate={{ opacity: 1, y: 0 }}
               className="mb-8"
             >
-              <HackerCard glowColor="orange" className="p-8">
+              <HackerCard className="p-8">
                 <div className="text-center max-w-2xl mx-auto">
-                  <div className="text-6xl mb-6">🚀</div>
-                  <h2 className="text-2xl font-bold font-mono mb-4 text-[#FB651E]">
+                  <div className="w-14 h-14 mx-auto mb-5 rounded-xl bg-[#FF6600]/10 border border-[#FF6600]/25 flex items-center justify-center">
+                    <Database className="h-7 w-7 text-[#FF6600]" />
+                  </div>
+                  <h2 className="text-2xl font-semibold tracking-tight mb-3 text-foreground">
                     Setup Required
                   </h2>
-                  <p className="text-muted-foreground font-mono mb-6">
+                  <p className="text-muted-foreground text-sm mb-6">
                     The funding feature requires database migrations to be run.
                   </p>
-                  <div className="bg-card/50 border border-border rounded-lg p-6 text-left">
-                    <div className="font-mono text-sm space-y-3">
+                  <div className="bg-muted/30 border border-border rounded-xl p-6 text-left">
+                    <div className="text-sm space-y-3">
                       <div className="flex items-start gap-3">
-                        <span className="text-emerald-500">1.</span>
+                        <span className="font-mono tabular-nums text-[var(--w-accent-ink)] font-semibold">1.</span>
                         <div>
                           <strong className="text-foreground">Run Migration</strong>
                           <div className="text-muted-foreground mt-1">
@@ -372,7 +364,7 @@ export function FundingPage() {
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <span className="text-emerald-500">2.</span>
+                        <span className="font-mono tabular-nums text-[var(--w-accent-ink)] font-semibold">2.</span>
                         <div>
                           <strong className="text-foreground">Add Mock Data (Optional)</strong>
                           <div className="text-muted-foreground mt-1">
@@ -381,7 +373,7 @@ export function FundingPage() {
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <span className="text-emerald-500">3.</span>
+                        <span className="font-mono tabular-nums text-[var(--w-accent-ink)] font-semibold">3.</span>
                         <div>
                           <strong className="text-foreground">Connect Coresignal (Later)</strong>
                           <div className="text-muted-foreground mt-1">
@@ -391,9 +383,9 @@ export function FundingPage() {
                       </div>
                     </div>
                     <div className="mt-6 pt-6 border-t border-border">
-                      <div className="text-xs text-muted-foreground font-mono">
-                        📄 See{' '}
-                        <code className="bg-muted px-2 py-1 rounded text-emerald-500">
+                      <div className="text-xs text-muted-foreground">
+                        See{' '}
+                        <code className="bg-muted px-2 py-1 rounded-md font-mono text-[var(--w-accent-ink)]">
                           SETUP_FUNDING.md
                         </code>{' '}
                         in the repository for detailed instructions
@@ -414,16 +406,16 @@ export function FundingPage() {
               className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
             >
               <motion.div variants={itemVariants}>
-                <HackerCard glowColor="green" className="p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="p-2 bg-emerald-500/10 rounded">
+                <HackerCard className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-emerald-500/10 rounded-lg">
                       <DollarSign className="h-5 w-5 text-emerald-500" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        TOTAL_RAISED:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Total raised
                       </div>
-                      <div className="text-2xl font-bold font-mono text-emerald-500 tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {formatCurrency(stats.total_funding_usd)}
                       </div>
                     </div>
@@ -432,16 +424,16 @@ export function FundingPage() {
               </motion.div>
 
               <motion.div variants={itemVariants}>
-                <HackerCard glowColor="orange" className="p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="p-2 bg-[#FB651E]/10 rounded">
-                      <Building2 className="h-5 w-5 text-[#FB651E]" />
+                <HackerCard className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#FF6600]/10 rounded-lg">
+                      <Building2 className="h-5 w-5 text-[#FF6600]" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        FUNDED_COMPANIES:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Funded companies
                       </div>
-                      <div className="text-2xl font-bold font-mono text-[#FB651E] tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-[var(--w-accent-ink)] tabular-nums">
                         {stats.total_funded_companies.toLocaleString()}
                       </div>
                     </div>
@@ -450,16 +442,16 @@ export function FundingPage() {
               </motion.div>
 
               <motion.div variants={itemVariants}>
-                <HackerCard glowColor="blue" className="p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="p-2 bg-blue-500/10 rounded">
-                      <TrendingUp className="h-5 w-5 text-blue-500" />
+                <HackerCard className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#FF6600]/10 rounded-lg">
+                      <TrendingUp className="h-5 w-5 text-[#FF6600]" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        AVG_FUNDING:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Average funding
                       </div>
-                      <div className="text-2xl font-bold font-mono text-blue-500 tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-foreground tabular-nums">
                         {formatCurrency(stats.avg_funding_per_company)}
                       </div>
                     </div>
@@ -468,16 +460,16 @@ export function FundingPage() {
               </motion.div>
 
               <motion.div variants={itemVariants}>
-                <HackerCard glowColor="purple" className="p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="p-2 bg-violet-500/10 rounded">
-                      <Users className="h-5 w-5 text-violet-500" />
+                <HackerCard className="p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#FF6600]/10 rounded-lg">
+                      <Users className="h-5 w-5 text-[#FF6600]" />
                     </div>
-                    <div className="flex-1">
-                      <div className="text-xs font-mono text-muted-foreground mb-1">
-                        UNICORNS:
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs text-muted-foreground mb-1">
+                        Unicorns
                       </div>
-                      <div className="text-2xl font-bold font-mono text-violet-500 tabular-nums">
+                      <div className="text-2xl font-bold font-mono text-foreground tabular-nums">
                         {stats.top_funded_companies.filter(c => c.valuation_usd && c.valuation_usd >= 1_000_000_000).length}
                       </div>
                     </div>
@@ -495,14 +487,15 @@ export function FundingPage() {
               transition={{ delay: 0.25 }}
               className="mb-6"
             >
-              <HackerCard glowColor="blue" className="p-4">
-                <div className="flex items-center justify-between gap-4">
+              <HackerCard className="p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <Database className="h-5 w-5 text-blue-500" />
+                    <Database className="h-5 w-5 text-[#FF6600] shrink-0" />
                     <div>
-                      <div className="text-sm font-mono font-medium">Filter by Year</div>
-                      <div className="text-xs text-muted-foreground font-mono">
-                        Showing companies from {minYear} onwards • {filteredNetwork?.companies.length || 0} companies
+                      <div className="text-sm font-medium">Filter by Year</div>
+                      <div className="text-xs text-muted-foreground">
+                        Showing companies from <span className="font-mono tabular-nums">{minYear}</span> onwards ·{' '}
+                        <span className="font-mono tabular-nums">{filteredNetwork?.companies.length || 0}</span> companies
                       </div>
                     </div>
                   </div>
@@ -513,12 +506,12 @@ export function FundingPage() {
                       max={availableYears[availableYears.length - 1]}
                       value={minYear}
                       onChange={(e) => setMinYear(parseInt(e.target.value))}
-                      className="w-48 accent-blue-500"
+                      className="w-48 accent-[#FF6600]"
                     />
                     <select
                       value={minYear}
                       onChange={(e) => setMinYear(parseInt(e.target.value))}
-                      className="px-3 py-1.5 bg-background border border-border rounded font-mono text-sm"
+                      className="px-3 py-1.5 bg-background border border-border rounded-md font-mono tabular-nums text-sm"
                     >
                       {availableYears.map((year) => (
                         <option key={year} value={year}>
@@ -540,7 +533,7 @@ export function FundingPage() {
               transition={{ delay: 0.3 }}
               className="mb-8"
             >
-              <HackerCard glowColor="orange" className="p-6">
+              <HackerCard className="p-6">
                 <FundingTimelineChart companies={filteredNetwork.companies} />
               </HackerCard>
             </motion.div>
@@ -555,12 +548,10 @@ export function FundingPage() {
           >
             {networkLoading ? (
               <div className="flex items-center justify-center py-24">
-                <div className="text-center font-mono">
-                  <div className="text-lg text-muted-foreground mb-2">
-                    $ loading funding data...
-                  </div>
-                  <div className="animate-pulse text-emerald-500">
-                    ████████████
+                <div className="text-center">
+                  <Loader2 className="h-8 w-8 animate-spin text-[#FF6600] mx-auto mb-3" />
+                  <div className="text-sm text-muted-foreground">
+                    Loading funding data…
                   </div>
                 </div>
               </div>
@@ -581,16 +572,16 @@ export function FundingPage() {
                       companies={filteredNetwork.companies}
                       onCompanyClick={handleCompanyClick}
                     />
-                    <div className="mt-6 p-2.5 bg-blue-500/10 border border-blue-500/30 rounded text-center">
-                      <p className="text-[11px] text-muted-foreground font-mono leading-relaxed">
-                        💡 Data for {filteredNetwork.companies.length} YC startups only - analytics don't factor in all YC companies yet. Data acquisition for remaining companies is in progress.
+                    <div className="mt-6 p-3 bg-muted/30 border border-border rounded-xl text-center">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Data covers <span className="font-mono tabular-nums">{filteredNetwork.companies.length}</span> YC startups — acquisition for remaining companies is in progress.
                       </p>
                     </div>
                   </>
                 ) : (
                   <div className="flex items-center justify-center py-24">
-                    <div className="text-center font-mono text-muted-foreground">
-                      <div className="text-lg mb-2">No funding data available</div>
+                    <div className="text-center text-muted-foreground">
+                      <div className="text-lg font-medium mb-2">No funding data available</div>
                       <div className="text-sm">
                         Run enrichment to populate funding data
                       </div>
@@ -600,8 +591,8 @@ export function FundingPage() {
               </>
             ) : (
               <div className="flex items-center justify-center py-24">
-                <div className="text-center font-mono text-muted-foreground">
-                  <div className="text-lg mb-2">No funding data available</div>
+                <div className="text-center text-muted-foreground">
+                  <div className="text-lg font-medium mb-2">No funding data available</div>
                   <div className="text-sm">
                     Run enrichment to populate funding data
                   </div>

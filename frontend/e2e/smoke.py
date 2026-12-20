@@ -72,15 +72,29 @@ def main() -> None:
                 ('/pricing', 'Pricing'),
                 ('/advertise', 'Advertise'),
                 ('/api-docs', 'API'),
+                ('/analytics', 'Insights'),
+                ('/hiring', 'YC Hiring Board'),
+                ('/funding', 'Funding'),
+                ('/tools', 'Tools'),
+                ('/founders', 'For Founders'),
+                ('/founders/leaderboard', 'Founder leaderboards'),
+                ('/validator', 'Idea Validator'),
+                ('/signup', 'Create a developer account'),
             ]
 
             for path, expected_title_substr in routes:
                 page.goto(f'http://localhost:5173{path}', wait_until='networkidle')
-                page.wait_for_function(
-                    '(sub) => document.title.toLowerCase().includes(sub)',
-                    arg=expected_title_substr.lower(),
-                    timeout=5000,
-                )
+                try:
+                    page.wait_for_function(
+                        '(sub) => document.title.toLowerCase().includes(sub)',
+                        arg=expected_title_substr.lower(),
+                        timeout=5000,
+                    )
+                except Exception as exc:
+                    raise RuntimeError(
+                        f'Title mismatch on {path}: got {page.title()!r}, expected {expected_title_substr!r}, '
+                        f'errors={errors}, server_errors={server_errors}'
+                    ) from exc
                 title = page.title()
                 overflow = page.evaluate('document.documentElement.scrollWidth > window.innerWidth + 2')
                 assert not title.strip().startswith('—'), f'Broken title on {path}: {title!r}'
@@ -96,7 +110,7 @@ def main() -> None:
             page.get_by_role('button', name='Top funded').click()
             page.wait_for_timeout(300)
 
-            # MCP page: all tools + ChatGPT setup tab
+            # MCP page: all tools + client logo tabs (Claude, ChatGPT, Cursor, VS Code)
             page.goto('http://localhost:5173/mcp', wait_until='networkidle')
             mcp_text = page.inner_text('body')
             for tool in [
@@ -111,6 +125,10 @@ def main() -> None:
                 assert tool in mcp_text, f'Missing tool {tool} on /mcp'
             page.get_by_role('button', name='ChatGPT').click()
             assert 'Settings → Apps' in page.inner_text('body')
+            page.get_by_role('button', name='Cursor').click()
+            assert 'mcpServers' in page.inner_text('body')
+            page.get_by_role('button', name='VS Code').click()
+            assert '.vscode/mcp.json' in page.inner_text('body')
 
             # World copy guard (no betting language)
             page.goto('http://localhost:5173/world', wait_until='networkidle')
@@ -128,7 +146,8 @@ def main() -> None:
             mobile_ctx = browser.new_context(viewport={'width': 390, 'height': 844})
             mpage = mobile_ctx.new_page()
             mpage.on('pageerror', lambda err: errors.append(f'mobile {mpage.url}: {err}'))
-            for path in ['/', '/database', '/terminal', '/mcp', '/advertise', '/world']:
+            mobile_routes = ['/', '/database', '/terminal', '/mcp', '/advertise', '/world']
+            for path in mobile_routes:
                 mpage.goto(f'http://localhost:5173{path}', wait_until='networkidle')
                 mpage.wait_for_timeout(300)
                 assert not mpage.evaluate('document.documentElement.scrollWidth > window.innerWidth + 2'), (
@@ -139,7 +158,7 @@ def main() -> None:
 
         assert not server_errors, f'HTTP 5xx errors: {server_errors}'
         assert not errors, f'Browser errors: {errors}'
-        print('Playwright smoke suite passed (9 desktop routes + 6 mobile routes)')
+        print(f'Playwright smoke suite passed ({len(routes)} desktop routes + {len(mobile_routes)} mobile routes)')
     finally:
         frontend.terminate()
         backend.terminate()

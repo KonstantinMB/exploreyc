@@ -1,54 +1,42 @@
 import { type ReactNode } from 'react';
-import { Terminal } from 'lucide-react';
 
 /**
- * The one way every ExploreYC page opens: terminal eyebrow ($ command),
- * orange `>` prefix + mono title, muted mono subtitle, optional actions on
- * the right (stack below the title on mobile). Matches the Developer
- * Dashboard, which is the reference implementation of the house style.
+ * Shared ExploreYC 3.0 page opener: clean Inter heading, balanced wrapping,
+ * muted description, and right-aligned actions that stack cleanly on mobile.
  */
 export function PageHeader({
-  command,
   title,
   subtitle,
   actions,
-  cursor = false,
   className = '',
 }: {
-  /** The terminal eyebrow, without the leading `$` (e.g. "exploreyc --analytics"). */
-  command: string;
+  /** Retained as an optional prop for caller compatibility; not rendered as an eyebrow. */
+  command?: string;
   title: ReactNode;
   subtitle?: ReactNode;
-  /** Right-side buttons/links; wrap below the title on small screens. */
   actions?: ReactNode;
-  /** Blinking block cursor after the command — one per page, use on the primary surface. */
   cursor?: boolean;
   className?: string;
 }) {
-  const cmd = command.replace(/^\$\s*/, ''); // tolerate both "$ foo" and "foo"
   return (
-    <div className={`mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}>
+    <div className={`mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end ${className}`}>
       <div className="min-w-0">
-        <div className="flex items-center gap-2 mb-2 font-mono text-sm text-muted-foreground">
-          <Terminal className="h-4 w-4 text-[#FB651E]" />
-          <span className="truncate">
-            $ {cmd}
-            {cursor && <span className="terminal-cursor" aria-hidden />}
-          </span>
-        </div>
-        <h1 className="text-3xl font-bold font-mono [text-wrap:balance]">
-          <span className="text-[#FB651E]">&gt;</span> {title}
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl [text-wrap:balance]">
+          {title}
         </h1>
-        {subtitle && <p className="text-sm text-muted-foreground font-mono mt-1 max-w-2xl">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            {subtitle}
+          </p>
+        )}
       </div>
-      {actions && <div className="flex items-center gap-2 flex-shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
 /**
- * Section opener inside a page: `$` prompt + bold mono h2, optional action
- * on the right. Extracted from HomePage, now the shared vocabulary.
+ * Clean section opener inside a page: Inter heading, optional icon, optional action.
  */
 export function SectionHeader({
   title,
@@ -62,11 +50,10 @@ export function SectionHeader({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 mb-6 ${className}`}>
-      <div className="flex items-center gap-2 font-mono">
+    <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 ${className}`}>
+      <div className="flex items-center gap-2.5">
         {icon}
-        <span className="text-muted-foreground">$</span>
-        <h2 className="text-xl font-bold">{title}</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-foreground">{title}</h2>
       </div>
       {action}
     </div>

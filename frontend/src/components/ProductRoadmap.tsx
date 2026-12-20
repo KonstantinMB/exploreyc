@@ -361,16 +361,16 @@ export function ProductRoadmap() {
       transition={{ delay: 0.5 }}
       className="mt-12"
     >
-      <Card className="border-[#FB651E]/20">
+      <Card className="border-border">
         <CardHeader className="p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div className="min-w-0">
-              <CardTitle className="text-xl sm:text-2xl flex items-center gap-2">
-                <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-[#FB651E] flex-shrink-0" />
+              <CardTitle className="text-xl sm:text-2xl font-semibold tracking-tight flex items-center gap-2">
+                <Rocket className="h-5 w-5 sm:h-6 sm:w-6 text-[var(--w-accent-ink)] flex-shrink-0" />
                 Product Roadmap
               </CardTitle>
-              <CardDescription className="mt-2 font-mono">
-                Vote on features you want most. Help us prioritize what to build next!
+              <CardDescription className="mt-2">
+                Vote on features you want most. Help us prioritize what to build next.
               </CardDescription>
             </div>
           </div>

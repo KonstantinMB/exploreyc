@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import {
   Shield,
+  ShieldCheck,
   Play,
   RefreshCw,
   Database,
@@ -16,9 +17,12 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  KeyRound
+  KeyRound,
+  Mail,
+  Send,
+  Eye,
+  Lightbulb
 } from 'lucide-react';
-import { HackerCard } from '../components/ui/hacker-card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { api } from '../lib/api';
@@ -182,10 +186,10 @@ export function AdminPage() {
       return response.json();
     },
     onSuccess: () => {
-      setEmailTestResult({ type: 'success', message: `✅ Verification email sent to ${testEmailAddress}! Check your inbox.` });
+      setEmailTestResult({ type: 'success', message: `Verification email sent to ${testEmailAddress}. Check your inbox.` });
     },
     onError: (error: Error) => {
-      setEmailTestResult({ type: 'error', message: `❌ Failed: ${error.message}` });
+      setEmailTestResult({ type: 'error', message: `Failed: ${error.message}` });
     }
   });
 
@@ -216,10 +220,10 @@ export function AdminPage() {
   // Login Form
   if (isLoggingIn) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-background font-sans">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto text-emerald-500" />
-          <p className="mt-4 text-muted-foreground font-mono">Verifying session...</p>
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-[var(--w-accent-ink)]" />
+          <p className="mt-4 text-sm text-muted-foreground">Verifying session…</p>
         </div>
       </div>
     );
@@ -231,19 +235,19 @@ export function AdminPage() {
         <Helmet>
           <title>Admin Login - ExploreYC</title>
         </Helmet>
-        <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="min-h-screen flex items-center justify-center bg-background p-4 font-sans">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="w-full max-w-md"
           >
-            <HackerCard glowColor="green" className="p-8">
+            <div className="rounded-xl border border-border bg-card p-8">
               <div className="text-center mb-8">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 mb-4">
-                  <Shield className="h-8 w-8 text-emerald-500" />
+                <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-[#ff6600]/10 mb-4">
+                  <Shield className="h-7 w-7 text-[var(--w-accent-ink)]" />
                 </div>
-                <h1 className="text-2xl font-bold font-mono mb-2">Admin Login</h1>
-                <p className="text-sm text-muted-foreground font-mono">
+                <h1 className="text-2xl font-semibold tracking-tight mb-2">Admin Login</h1>
+                <p className="text-sm text-muted-foreground">
                   Access admin dashboard and enrichment tools
                 </p>
               </div>
@@ -256,49 +260,47 @@ export function AdminPage() {
                 className="space-y-4"
               >
                 <div>
-                  <label className="block text-sm font-medium font-mono mb-2">
+                  <label className="block text-sm font-medium mb-2">
                     Username
                   </label>
                   <Input
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="font-mono"
                     placeholder="admin_xxxxxxxx"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium font-mono mb-2">
+                  <label className="block text-sm font-medium mb-2">
                     Password
                   </label>
                   <Input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="font-mono"
-                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    placeholder="••••••••"
                     required
                   />
                 </div>
 
                 {loginError && (
-                  <div className="flex items-center gap-2 text-sm text-red-500 font-mono">
-                    <AlertCircle className="h-4 w-4" />
-                    {loginError}
+                  <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{loginError}</span>
                   </div>
                 )}
 
                 <Button
                   type="submit"
-                  className="w-full bg-emerald-500 hover:bg-emerald-600"
+                  className="w-full bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]"
                   disabled={loginMutation.isPending}
                 >
                   {loginMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Logging in...
+                      Logging in…
                     </>
                   ) : (
                     'Login'
@@ -307,11 +309,11 @@ export function AdminPage() {
               </form>
 
               <div className="mt-6 pt-6 border-t border-border">
-                <p className="text-xs text-muted-foreground font-mono text-center">
-                  Credentials are in <code className="bg-muted px-1 py-0.5 rounded">.env</code> file
+                <p className="text-xs text-muted-foreground text-center">
+                  Credentials are in <code className="font-mono bg-muted px-1.5 py-0.5 rounded">.env</code>
                 </p>
               </div>
-            </HackerCard>
+            </div>
           </motion.div>
         </div>
       </>
@@ -325,23 +327,21 @@ export function AdminPage() {
         <title>Admin Dashboard - ExploreYC</title>
       </Helmet>
 
-      <div className="min-h-screen bg-background p-4 md:p-8">
+      <div className="min-h-screen bg-background p-4 md:p-8 font-sans">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
-            <div>
-              <div className="flex items-center gap-2 mb-2 font-mono text-sm text-muted-foreground">
-                <Shield className="h-4 w-4 text-emerald-500" />
-                <span>$ admin --dashboard</span>
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[#ff6600]/10">
+                <Shield className="h-5 w-5 text-[var(--w-accent-ink)]" />
               </div>
-              <h1 className="text-3xl font-bold font-mono">
-                <span className="text-emerald-500">&gt;</span> Admin Dashboard
+              <h1 className="text-3xl font-semibold tracking-tight">
+                Admin Dashboard
               </h1>
             </div>
             <Button
               variant="outline"
               onClick={handleLogout}
-              className="font-mono"
             >
               <LogOut className="h-4 w-4 mr-2" />
               Logout
@@ -351,109 +351,109 @@ export function AdminPage() {
           {/* Stats Overview */}
           {statsLoading ? (
             <div className="text-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto text-emerald-500" />
-              <p className="mt-4 text-muted-foreground font-mono">Loading stats...</p>
+              <Loader2 className="h-8 w-8 animate-spin mx-auto text-[var(--w-accent-ink)]" />
+              <p className="mt-4 text-sm text-muted-foreground">Loading stats…</p>
             </div>
           ) : stats ? (
             <>
               {/* Quick Stats */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                <HackerCard glowColor="green" className="p-6">
+                <div className="rounded-xl border border-border bg-card p-6">
                   <div className="flex items-center gap-3">
                     <div className="p-3 bg-emerald-500/10 rounded-lg">
-                      <Database className="h-6 w-6 text-emerald-500" />
+                      <Database className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <div>
-                      <div className="text-sm font-mono text-muted-foreground">
-                        ENRICHED
+                      <div className="text-sm font-medium text-muted-foreground">
+                        Enriched
                       </div>
-                      <div className="text-2xl font-bold font-mono">
+                      <div className="text-2xl font-semibold font-mono tabular-nums">
                         {stats.enriched_count.toLocaleString()}
-                        <span className="text-sm text-muted-foreground ml-2">
+                        <span className="text-sm font-normal text-muted-foreground ml-1.5">
                           / {stats.total_companies.toLocaleString()}
                         </span>
                       </div>
-                      <div className="text-xs text-emerald-500 font-mono">
+                      <div className="text-xs text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
                         {stats.enrichment_percentage.toFixed(1)}%
                       </div>
                     </div>
                   </div>
-                </HackerCard>
+                </div>
 
-                <HackerCard glowColor="blue" className="p-6">
+                <div className="rounded-xl border border-border bg-card p-6">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-blue-500/10 rounded-lg">
-                      <DollarSign className="h-6 w-6 text-blue-500" />
+                    <div className="p-3 bg-muted rounded-lg">
+                      <DollarSign className="h-6 w-6 text-[var(--w-accent-ink)]" />
                     </div>
                     <div>
-                      <div className="text-sm font-mono text-muted-foreground">
-                        WITH_FUNDING
+                      <div className="text-sm font-medium text-muted-foreground">
+                        With funding
                       </div>
-                      <div className="text-2xl font-bold font-mono">
+                      <div className="text-2xl font-semibold font-mono tabular-nums">
                         {stats.with_funding_amount.toLocaleString()}
                       </div>
-                      <div className="text-xs text-blue-500 font-mono">
-                        {stats.funding_data_percentage.toFixed(1)}% of enriched
+                      <div className="text-xs text-muted-foreground">
+                        <span className="font-mono tabular-nums">{stats.funding_data_percentage.toFixed(1)}%</span> of enriched
                       </div>
                     </div>
                   </div>
-                </HackerCard>
+                </div>
 
-                <HackerCard glowColor="purple" className="p-6">
+                <div className="rounded-xl border border-border bg-card p-6">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-violet-500/10 rounded-lg">
-                      <Building2 className="h-6 w-6 text-violet-500" />
+                    <div className="p-3 bg-muted rounded-lg">
+                      <Building2 className="h-6 w-6 text-foreground" />
                     </div>
                     <div>
-                      <div className="text-sm font-mono text-muted-foreground">
-                        PENDING
+                      <div className="text-sm font-medium text-muted-foreground">
+                        Pending
                       </div>
-                      <div className="text-2xl font-bold font-mono">
+                      <div className="text-2xl font-semibold font-mono tabular-nums">
                         {stats.unenriched_count.toLocaleString()}
                       </div>
-                      <div className="text-xs text-violet-500 font-mono">
+                      <div className="text-xs text-muted-foreground">
                         companies remaining
                       </div>
                     </div>
                   </div>
-                </HackerCard>
+                </div>
 
-                <HackerCard glowColor="orange" className="p-6">
+                <div className="rounded-xl border border-border bg-card p-6">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-[#FB651E]/10 rounded-lg">
-                      <Clock className="h-6 w-6 text-[#FB651E]" />
+                    <div className="p-3 bg-[#ff6600]/10 rounded-lg">
+                      <Clock className="h-6 w-6 text-[var(--w-accent-ink)]" />
                     </div>
                     <div>
-                      <div className="text-sm font-mono text-muted-foreground">
-                        RECENT_24H
+                      <div className="text-sm font-medium text-muted-foreground">
+                        Recent (24h)
                       </div>
-                      <div className="text-2xl font-bold font-mono">
+                      <div className="text-2xl font-semibold font-mono tabular-nums">
                         {stats.recent_enrichments_24h.toLocaleString()}
                       </div>
-                      <div className="text-xs text-[#FB651E] font-mono">
+                      <div className="text-xs text-[var(--w-accent-ink)]">
                         last 24 hours
                       </div>
                     </div>
                   </div>
-                </HackerCard>
+                </div>
               </div>
 
               {/* Enrichment Controls */}
-              <HackerCard glowColor="green" className="p-6 mb-8">
-                <h2 className="text-xl font-bold font-mono mb-4 flex items-center gap-2">
-                  <Play className="h-5 w-5 text-emerald-500" />
+              <div className="rounded-xl border border-border bg-card p-6 mb-8">
+                <h2 className="text-xl font-semibold tracking-tight mb-4 flex items-center gap-2">
+                  <Play className="h-5 w-5 text-[var(--w-accent-ink)]" />
                   Bulk Enrichment
                   {!enrichmentParams.force_refresh && (
-                    <span className="ml-auto text-xs font-normal text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded">
-                      🛡️ SAFE MODE
+                    <span className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">
+                      <ShieldCheck className="h-3.5 w-3.5" /> Safe mode
                     </span>
                   )}
                 </h2>
 
                 {!stats.coresignal_enabled && (
-                  <div className="mb-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                    <div className="flex items-center gap-2 text-yellow-500 font-mono text-sm">
-                      <AlertCircle className="h-4 w-4" />
+                  <div className="mb-4 p-4 bg-[#ff6600]/10 border border-[#ff6600]/30 rounded-lg">
+                    <div className="flex items-center gap-2 text-[var(--w-accent-ink)] text-sm font-medium">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
                       Coresignal API key not configured
                     </div>
                   </div>
@@ -461,11 +461,11 @@ export function AdminPage() {
 
                 {/* Safety mode info */}
                 {!enrichmentParams.force_refresh && (
-                  <div className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
-                    <div className="flex items-center gap-2 text-emerald-500 font-mono text-xs">
-                      <CheckCircle2 className="h-4 w-4" />
+                  <div className="mb-4 p-3.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <div>
-                        <span className="font-medium">Safe Mode Active:</span> Only new companies will be enriched.
+                        <span className="font-semibold">Safe Mode Active:</span> Only new companies will be enriched.
                         Already-enriched companies are automatically skipped to save API credits.
                       </div>
                     </div>
@@ -474,7 +474,7 @@ export function AdminPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                   <div>
-                    <label className="block text-sm font-medium font-mono mb-2">
+                    <label className="block text-sm font-medium mb-2">
                       Batch (optional)
                     </label>
                     <Input
@@ -482,12 +482,11 @@ export function AdminPage() {
                       placeholder="W25, S24, etc."
                       value={enrichmentParams.batch}
                       onChange={(e) => setEnrichmentParams({ ...enrichmentParams, batch: e.target.value })}
-                      className="font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium font-mono mb-2">
+                    <label className="block text-sm font-medium mb-2">
                       Limit
                     </label>
                     <Input
@@ -496,12 +495,12 @@ export function AdminPage() {
                       max="200"
                       value={enrichmentParams.limit}
                       onChange={(e) => setEnrichmentParams({ ...enrichmentParams, limit: parseInt(e.target.value) || 100 })}
-                      className="font-mono"
+                      className="font-mono tabular-nums"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium font-mono mb-2">
+                    <label className="block text-sm font-medium mb-2">
                       Top Companies Only
                     </label>
                     <label className="flex items-center gap-2 mt-2">
@@ -511,12 +510,12 @@ export function AdminPage() {
                         onChange={(e) => setEnrichmentParams({ ...enrichmentParams, top_only: e.target.checked })}
                         className="rounded"
                       />
-                      <span className="text-sm font-mono">Yes</span>
+                      <span className="text-sm">Yes</span>
                     </label>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium font-mono mb-2">
+                    <label className="block text-sm font-medium mb-2">
                       Force Re-enrich
                     </label>
                     <label className="flex items-center gap-2 mt-2">
@@ -526,26 +525,26 @@ export function AdminPage() {
                         onChange={(e) => setEnrichmentParams({ ...enrichmentParams, force_refresh: e.target.checked })}
                         className="rounded"
                       />
-                      <span className="text-sm font-mono">Yes</span>
+                      <span className="text-sm">Yes</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Refresh days - only show if force_refresh is enabled */}
                 {enrichmentParams.force_refresh && (
-                  <div className="mb-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                  <div className="mb-4 p-4 bg-[#ff6600]/10 border border-[#ff6600]/30 rounded-lg">
                     <div className="flex items-start gap-3">
-                      <AlertCircle className="h-5 w-5 text-yellow-500 flex-shrink-0 mt-0.5" />
+                      <AlertCircle className="h-5 w-5 text-[var(--w-accent-ink)] flex-shrink-0 mt-0.5" />
                       <div className="flex-1">
-                        <div className="font-mono text-sm text-yellow-500 font-medium mb-2">
+                        <div className="text-sm text-[var(--w-accent-ink)] font-semibold mb-1.5">
                           Re-enrichment Mode Active
                         </div>
                         <p className="text-sm text-muted-foreground mb-3">
                           This will re-fetch data from Coresignal for companies that were already enriched.
                           Use this to update old data.
                         </p>
-                        <div className="flex items-center gap-4">
-                          <label className="text-sm font-mono">
+                        <div className="flex items-center gap-3">
+                          <label className="text-sm">
                             Only re-enrich if older than:
                           </label>
                           <Input
@@ -554,28 +553,28 @@ export function AdminPage() {
                             max="365"
                             value={enrichmentParams.refresh_days}
                             onChange={(e) => setEnrichmentParams({ ...enrichmentParams, refresh_days: parseInt(e.target.value) || 30 })}
-                            className="font-mono w-24"
+                            className="font-mono tabular-nums w-24"
                           />
-                          <span className="text-sm font-mono text-muted-foreground">days</span>
+                          <span className="text-sm text-muted-foreground">days</span>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-2 font-mono">
-                          Set to 0 to re-enrich ALL companies regardless of age
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Set to 0 to re-enrich all companies regardless of age
                         </p>
                       </div>
                     </div>
                   </div>
                 )}
 
-                <div className="flex gap-4">
+                <div className="flex gap-3">
                   <Button
                     onClick={() => enrichmentMutation.mutate(enrichmentParams)}
                     disabled={enrichmentMutation.isPending || !stats.coresignal_enabled}
-                    className="bg-emerald-500 hover:bg-emerald-600"
+                    className="bg-[#ff6600] text-black font-semibold hover:bg-[#ff8030]"
                   >
                     {enrichmentMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Starting...
+                        Starting…
                       </>
                     ) : (
                       <>
@@ -596,25 +595,19 @@ export function AdminPage() {
                 </div>
 
                 {enrichmentMutation.isSuccess && enrichmentMutation.data && (
-                  <div className={`mt-4 p-4 rounded-lg ${
-                    enrichmentMutation.data.total === 0
-                      ? 'bg-blue-500/10 border border-blue-500/20'
-                      : 'bg-emerald-500/10 border border-emerald-500/20'
-                  }`}>
-                    <div className={`flex items-center gap-2 font-mono text-sm ${
-                      enrichmentMutation.data.total === 0 ? 'text-blue-500' : 'text-emerald-500'
-                    }`}>
-                      <CheckCircle2 className="h-4 w-4" />
+                  <div className="mt-4 p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-sm">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
                       {enrichmentMutation.data.total === 0 ? (
                         <div>
-                          <div className="font-medium mb-1">All companies already enriched!</div>
+                          <div className="font-semibold mb-0.5">All companies already enriched</div>
                           <div className="text-xs">
                             {enrichmentMutation.data.message}
                           </div>
                         </div>
                       ) : (
                         <div>
-                          Enrichment started successfully! Enriching {enrichmentMutation.data.total} companies.
+                          Enrichment started successfully! Enriching <span className="font-mono tabular-nums">{enrichmentMutation.data.total}</span> companies.
                           Check backend logs for progress.
                         </div>
                       )}
@@ -623,34 +616,34 @@ export function AdminPage() {
                 )}
 
                 {enrichmentMutation.isError && (
-                  <div className="mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-lg">
-                    <div className="flex items-center gap-2 text-red-500 font-mono text-sm">
-                      <AlertCircle className="h-4 w-4" />
-                      {enrichmentMutation.error?.message || 'Failed to start enrichment'}
+                  <div role="alert" className="mt-4 p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
+                    <div className="flex items-center gap-2 text-destructive text-sm">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>{enrichmentMutation.error?.message || 'Failed to start enrichment'}</span>
                     </div>
                   </div>
                 )}
-              </HackerCard>
+              </div>
 
               {/* Email Testing */}
-              <HackerCard glowColor="purple" className="p-6 mb-8">
-                <h2 className="text-xl font-bold font-mono mb-4 flex items-center gap-2">
-                  <span className="text-2xl">📧</span>
+              <div className="rounded-xl border border-border bg-card p-6 mb-8">
+                <h2 className="text-xl font-semibold tracking-tight mb-4 flex items-center gap-2">
+                  <Mail className="h-5 w-5 text-[var(--w-accent-ink)]" />
                   Email System Testing
                 </h2>
 
                 {/* Email Config Status */}
-                <div className="mb-4 p-4 bg-muted/50 rounded-lg">
-                  <div className="font-mono text-sm space-y-2">
+                <div className="mb-4 p-4 bg-muted/30 border border-border rounded-lg">
+                  <div className="text-sm space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Resend API:</span>
                       {emailConfig?.resend_configured ? (
-                        <span className="text-emerald-500 flex items-center gap-1">
+                        <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
                           <CheckCircle2 className="h-4 w-4" />
                           Configured
                         </span>
                       ) : (
-                        <span className="text-red-500 flex items-center gap-1">
+                        <span className="text-destructive flex items-center gap-1.5 font-medium">
                           <AlertCircle className="h-4 w-4" />
                           Not Configured
                         </span>
@@ -658,17 +651,17 @@ export function AdminPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">From Email:</span>
-                      <span className="text-foreground">{emailConfig?.from_email || 'Not set'}</span>
+                      <span className="font-mono text-xs text-foreground">{emailConfig?.from_email || 'Not set'}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Cron Secret:</span>
                       {emailConfig?.cron_secret_configured ? (
-                        <span className="text-emerald-500 flex items-center gap-1">
+                        <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
                           <CheckCircle2 className="h-4 w-4" />
                           Configured
                         </span>
                       ) : (
-                        <span className="text-red-500 flex items-center gap-1">
+                        <span className="text-destructive flex items-center gap-1.5 font-medium">
                           <AlertCircle className="h-4 w-4" />
                           Not Configured
                         </span>
@@ -678,14 +671,14 @@ export function AdminPage() {
                 </div>
 
                 {!emailConfig?.resend_configured && (
-                  <div className="mb-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-                    <div className="flex items-start gap-2 text-yellow-600 dark:text-yellow-400 font-mono text-sm">
+                  <div className="mb-4 p-4 bg-[#ff6600]/10 border border-[#ff6600]/30 rounded-lg">
+                    <div className="flex items-start gap-2 text-[var(--w-accent-ink)] text-sm">
                       <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
                       <div>
-                        <div className="font-medium mb-1">Email not configured</div>
-                        <div className="text-xs">
-                          Set RESEND_API_KEY and RESEND_FROM_EMAIL in environment variables.
-                          See SETUP_EMAIL_SCHEDULER.md for instructions.
+                        <div className="font-semibold mb-1">Email not configured</div>
+                        <div className="text-xs text-muted-foreground">
+                          Set <code className="font-mono">RESEND_API_KEY</code> and <code className="font-mono">RESEND_FROM_EMAIL</code> in environment variables.
+                          See <code className="font-mono">SETUP_EMAIL_SCHEDULER.md</code> for instructions.
                         </div>
                       </div>
                     </div>
@@ -695,7 +688,7 @@ export function AdminPage() {
                 {/* Test Email Form */}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium font-mono mb-2">
+                    <label className="block text-sm font-medium mb-2">
                       Test Email Address
                     </label>
                     <Input
@@ -703,11 +696,10 @@ export function AdminPage() {
                       placeholder="your@email.com"
                       value={testEmailAddress}
                       onChange={(e) => setTestEmailAddress(e.target.value)}
-                      className="font-mono"
                     />
                   </div>
 
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-3">
                     <Button
                       onClick={() => {
                         if (!testEmailAddress) {
@@ -723,11 +715,11 @@ export function AdminPage() {
                       {testVerificationEmailMutation.isPending ? (
                         <>
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Sending...
+                          Sending…
                         </>
                       ) : (
                         <>
-                          <span className="mr-2">✉️</span>
+                          <Send className="h-4 w-4 mr-2" />
                           Send Test Verification Email
                         </>
                       )}
@@ -739,7 +731,7 @@ export function AdminPage() {
                       rel="noopener noreferrer"
                     >
                       <Button variant="outline">
-                        <span className="mr-2">👁️</span>
+                        <Eye className="h-4 w-4 mr-2" />
                         Preview Digest
                       </Button>
                     </a>
@@ -747,72 +739,79 @@ export function AdminPage() {
 
                   {/* Test Result */}
                   {emailTestResult && (
-                    <div className={`p-4 rounded-lg ${
-                      emailTestResult.type === 'success'
-                        ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500'
-                        : 'bg-red-500/10 border border-red-500/20 text-red-500'
-                    }`}>
-                      <div className="font-mono text-sm">
-                        {emailTestResult.message}
-                      </div>
+                    <div
+                      role={emailTestResult.type === 'error' ? 'alert' : 'status'}
+                      className={`p-4 rounded-lg border flex items-center gap-2 text-sm ${
+                        emailTestResult.type === 'success'
+                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                          : 'bg-destructive/10 border-destructive/30 text-destructive'
+                      }`}
+                    >
+                      {emailTestResult.type === 'success'
+                        ? <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        : <AlertCircle className="h-4 w-4 shrink-0" />}
+                      <span>{emailTestResult.message}</span>
                     </div>
                   )}
 
                   {/* Help Text */}
-                  <div className="text-xs text-muted-foreground font-mono bg-muted/30 p-3 rounded-lg">
-                    <div className="font-medium mb-1">💡 Testing Tips:</div>
+                  <div className="text-xs text-muted-foreground bg-muted/20 border border-border p-3.5 rounded-lg">
+                    <div className="font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
+                      <Lightbulb className="h-3.5 w-3.5 text-[var(--w-accent-ink)]" />
+                      Testing tips
+                    </div>
                     <ul className="space-y-1 ml-4 list-disc">
                       <li>Verification email tests the welcome + email confirmation flow</li>
                       <li>Digest preview shows what would be sent in daily emails (opens in new tab)</li>
-                      <li>Check SETUP_EMAIL_SCHEDULER.md for full scheduler setup</li>
+                      <li>Check <code className="font-mono">SETUP_EMAIL_SCHEDULER.md</code> for full scheduler setup</li>
                     </ul>
                   </div>
                 </div>
-              </HackerCard>
+              </div>
 
               {/* Top Enriched Companies */}
-              <HackerCard glowColor="blue" className="p-6">
-                <h2 className="text-xl font-bold font-mono mb-4 flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-blue-500" />
+              <div className="rounded-xl border border-border bg-card p-6">
+                <h2 className="text-xl font-semibold tracking-tight mb-4 flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-[var(--w-accent-ink)]" />
                   Top Enriched Companies
                 </h2>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full font-mono text-sm">
+                  <table className="w-full text-sm">
                     <thead className="border-b border-border">
-                      <tr className="text-left text-muted-foreground">
-                        <th className="pb-2">Company</th>
-                        <th className="pb-2">Batch</th>
-                        <th className="pb-2">Total Funding</th>
-                        <th className="pb-2">Last Round</th>
-                        <th className="pb-2">Investors</th>
+                      <tr className="text-left text-xs text-muted-foreground">
+                        <th className="pb-2.5 font-medium">Company</th>
+                        <th className="pb-2.5 font-medium">Batch</th>
+                        <th className="pb-2.5 font-medium">Total Funding</th>
+                        <th className="pb-2.5 font-medium">Last Round</th>
+                        <th className="pb-2.5 font-medium">Investors</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {stats.top_enriched.map((company) => (
-                        <tr key={company.id} className="hover:bg-muted/50">
+                        <tr key={company.id} className="hover:bg-muted/30 transition-colors">
                           <td className="py-3 font-medium">{company.name}</td>
                           <td className="py-3 text-muted-foreground">{company.batch}</td>
-                          <td className="py-3 text-emerald-500">
-                            {company.funding_total_usd ? formatCurrency(company.funding_total_usd) : '-'}
+                          <td className="py-3 font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                            {company.funding_total_usd ? formatCurrency(company.funding_total_usd) : '—'}
                           </td>
                           <td className="py-3 text-muted-foreground">
-                            {company.funding_last_round_name || '-'}
+                            {company.funding_last_round_name || '—'}
                           </td>
-                          <td className="py-3 text-muted-foreground">
-                            {company.investors_count || '-'}
+                          <td className="py-3 font-mono tabular-nums text-muted-foreground">
+                            {company.investors_count || '—'}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </HackerCard>
+              </div>
             </>
           ) : (
             <div className="text-center py-12">
-              <AlertCircle className="h-12 w-12 mx-auto text-red-500 mb-4" />
-              <p className="text-muted-foreground font-mono">Failed to load stats</p>
+              <AlertCircle className="h-12 w-12 mx-auto text-destructive mb-4" />
+              <p className="text-sm text-muted-foreground">Failed to load stats</p>
             </div>
           )}
 
@@ -884,31 +883,37 @@ function ApiConsumersSection() {
   });
 
   return (
-    <HackerCard glowColor="orange" className="p-6">
-      <h2 className="text-xl font-bold font-mono mb-4 flex items-center gap-2">
-        <KeyRound className="h-5 w-5 text-[#FB651E]" /> Public API — Users &amp; Keys
+    <div className="rounded-xl border border-border bg-card p-6">
+      <h2 className="text-xl font-semibold tracking-tight mb-4 flex items-center gap-2">
+        <KeyRound className="h-5 w-5 text-[var(--w-accent-ink)]" /> Public API — Users &amp; Keys
       </h2>
 
       <div className="overflow-x-auto mb-6">
-        <table className="w-full font-mono text-sm">
-          <thead className="border-b border-border text-left text-muted-foreground">
-            <tr><th className="pb-2">Email</th><th className="pb-2">Company</th><th className="pb-2">Plan</th><th className="pb-2">Keys</th><th className="pb-2">Status</th></tr>
+        <table className="w-full text-sm">
+          <thead className="border-b border-border text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="pb-2.5 font-medium">Email</th>
+              <th className="pb-2.5 font-medium">Company</th>
+              <th className="pb-2.5 font-medium">Plan</th>
+              <th className="pb-2.5 font-medium">Keys</th>
+              <th className="pb-2.5 font-medium">Status</th>
+            </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {(users?.users || []).map((u) => (
               <tr key={u.id}>
-                <td className="py-2">{u.email}</td>
-                <td className="py-2 text-muted-foreground">{u.company_name || '—'}</td>
-                <td className="py-2">
+                <td className="py-2.5">{u.email}</td>
+                <td className="py-2.5 text-muted-foreground">{u.company_name || '—'}</td>
+                <td className="py-2.5">
                   <select value={u.plan} onChange={(e) => setPlan.mutate({ id: u.id, plan: e.target.value })}
-                          className="bg-background border border-border rounded px-1 py-0.5 text-xs">
+                          className="bg-background border border-border rounded px-1.5 py-0.5 text-xs">
                     {API_PLANS.map((p) => <option key={p} value={p}>{p}</option>)}
                   </select>
                 </td>
-                <td className="py-2 text-muted-foreground">{u.active_keys}</td>
-                <td className="py-2">
+                <td className="py-2.5 font-mono tabular-nums text-muted-foreground">{u.active_keys}</td>
+                <td className="py-2.5">
                   <button onClick={() => setStatus.mutate({ id: u.id, status: u.status === 'active' ? 'suspended' : 'active' })}
-                          className={`text-xs ${u.status === 'active' ? 'text-emerald-500' : 'text-red-500'}`}>
+                          className={`text-xs font-medium ${u.status === 'active' ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'}`}>
                     {u.status}
                   </button>
                 </td>
@@ -920,19 +925,28 @@ function ApiConsumersSection() {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full font-mono text-sm">
-          <thead className="border-b border-border text-left text-muted-foreground">
-            <tr><th className="pb-2">Key</th><th className="pb-2">Owner</th><th className="pb-2">Active</th><th className="pb-2">Last used</th><th className="pb-2" /></tr>
+        <table className="w-full text-sm">
+          <thead className="border-b border-border text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="pb-2.5 font-medium">Key</th>
+              <th className="pb-2.5 font-medium">Owner</th>
+              <th className="pb-2.5 font-medium">Active</th>
+              <th className="pb-2.5 font-medium">Last used</th>
+              <th className="pb-2.5" />
+            </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {(keys?.keys || []).map((k) => (
               <tr key={k.id}>
-                <td className="py-2">{k.key_prefix}…{k.name ? ` (${k.name})` : ''}</td>
-                <td className="py-2 text-muted-foreground">{k.email}</td>
-                <td className="py-2">{k.is_active ? <span className="text-emerald-500">yes</span> : <span className="text-red-500">revoked</span>}</td>
-                <td className="py-2 text-muted-foreground">{k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : 'never'}</td>
-                <td className="py-2 text-right">{k.is_active && (
-                  <button onClick={() => revoke.mutate(k.id)} className="text-xs text-red-500 hover:text-red-600">Revoke</button>
+                <td className="py-2.5">
+                  <code className="font-mono text-xs">{k.key_prefix}…</code>
+                  {k.name ? <span className="text-muted-foreground ml-1.5">({k.name})</span> : ''}
+                </td>
+                <td className="py-2.5 text-muted-foreground">{k.email}</td>
+                <td className="py-2.5">{k.is_active ? <span className="text-emerald-700 dark:text-emerald-400">yes</span> : <span className="text-destructive">revoked</span>}</td>
+                <td className="py-2.5 text-muted-foreground">{k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : 'never'}</td>
+                <td className="py-2.5 text-right">{k.is_active && (
+                  <button onClick={() => revoke.mutate(k.id)} className="text-xs font-medium text-destructive hover:text-destructive/80">Revoke</button>
                 )}</td>
               </tr>
             ))}
@@ -940,6 +954,6 @@ function ApiConsumersSection() {
           </tbody>
         </table>
       </div>
-    </HackerCard>
+    </div>
   );
 }

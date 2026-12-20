@@ -91,10 +91,8 @@ export const ACCENT = '#FB651E'
  * element this component can't be (a Radix Content, a portalled sheet).
  */
 export const WORLD_CARD_CLASS =
-  'relative rounded-sm border border-border/80 bg-card/50 backdrop-blur-sm ' +
-  'transition-all duration-300 ease-out ' +
-  'hover:border-[#FB651E]/60 hover:shadow-[0_0_20px_rgba(251,101,30,0.15)] ' +
-  'dark:border-white/5 dark:bg-white/[0.02]'
+  'relative rounded-xl border border-border bg-card ' +
+  'transition-colors duration-200 hover:border-[#FF6600]/40'
 
 /* ────────────────────────────────────────────────────────────────────────────
    The overlay system — every island that floats ON the globe
@@ -133,7 +131,7 @@ export const WORLD_CARD_CLASS =
    lighter than the 2.5rem `md` button that is a real call to action. */
 
 export const WORLD_OVERLAY_SURFACE =
-  'rounded-sm border border-border/80 bg-card/95 backdrop-blur-md ' +
+  'rounded-lg border border-border/80 bg-card/95 backdrop-blur-md ' +
   'dark:border-white/10 dark:bg-card/95'
 
 export interface WorldCardProps extends HTMLAttributes<HTMLElement> {
@@ -255,7 +253,7 @@ export function WorldHeading({
     <div className={cn('flex items-baseline justify-between gap-4', className)}>
       <Tag
         className={cn(
-          'min-w-0 font-mono font-bold leading-tight [text-wrap:balance]',
+          'min-w-0 font-sans font-semibold leading-tight tracking-tight [text-wrap:balance]',
           HEADING_SIZE[level]
         )}
         {...rest}
@@ -263,7 +261,7 @@ export function WorldHeading({
         {children}
       </Tag>
       {action ? (
-        <div className="flex-none self-center font-mono text-xs text-muted-foreground">
+        <div className="flex-none self-center text-xs text-muted-foreground">
           {action}
         </div>
       ) : null}

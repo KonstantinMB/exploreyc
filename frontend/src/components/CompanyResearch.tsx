@@ -55,10 +55,10 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3 }}
-      className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-500/10 dark:to-indigo-500/10 border-2 border-blue-200 dark:border-blue-500/30 rounded-xl p-6 shadow-md"
+      transition={{ delay: 0.1 }}
+      className="rounded-xl border border-border bg-card p-6"
     >
       {/* Header */}
       <button
@@ -67,23 +67,23 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
         className="w-full flex items-center justify-between hover:opacity-80 transition-opacity disabled:opacity-60"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-blue-500/20 rounded-lg">
-            <Zap className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <div className="p-2 rounded-lg border border-border bg-muted/40">
+            <Zap className="h-5 w-5 text-[var(--w-accent-ink)]" />
           </div>
           <div className="text-left">
-            <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
+            <h3 className="font-semibold tracking-tight text-lg text-foreground flex items-center gap-2">
               Company Intelligence
-              <span className="text-xs bg-blue-500/20 text-blue-600 dark:text-blue-400 px-2 py-1 rounded-full font-mono">
+              <span className="text-[11px] border border-border bg-muted/40 text-muted-foreground px-2 py-0.5 rounded-md font-mono">
                 BETA
               </span>
             </h3>
-            <p className="text-sm text-muted-foreground font-mono">
+            <p className="text-sm text-muted-foreground">
               {research ? 'Real-time research loaded' : 'Powered by Perplexity AI'}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {loading && <Loader2 className="h-4 w-4 animate-spin text-blue-600" />}
+          {loading && <Loader2 className="h-4 w-4 animate-spin text-[var(--w-accent-ink)]" />}
           <ChevronDown
             className={`h-5 w-5 text-muted-foreground transition-transform ${
               isExpanded ? 'rotate-180' : ''
@@ -100,14 +100,14 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
-            className="mt-4 border-t border-blue-200/50 dark:border-blue-500/20 pt-4"
+            className="mt-4 border-t border-border pt-4"
           >
             {error ? (
-              <div className="flex items-start gap-3 p-4 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30">
-                <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-4 rounded-lg bg-destructive/10 border border-destructive/30">
+                <AlertCircle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-red-600 dark:text-red-400">Research Unavailable</p>
-                  <p className="text-sm text-red-600/80 dark:text-red-400/80">{error}</p>
+                  <p className="font-semibold text-destructive">Research Unavailable</p>
+                  <p className="text-sm text-destructive/80">{error}</p>
                 </div>
               </div>
             ) : research ? (
@@ -120,7 +120,7 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
 
                 {/* Citations */}
                 {research.citations && research.citations.length > 0 && (
-                  <div className="border-t border-blue-200/50 dark:border-blue-500/20 pt-3">
+                  <div className="border-t border-border pt-3">
                     <h4 className="font-semibold text-sm text-muted-foreground mb-2">Sources</h4>
                     <div className="space-y-1">
                       {research.citations.slice(0, 5).map((citation: string, idx: number) => (
@@ -129,7 +129,7 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
                           href={citation}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-400 hover:underline group"
+                          className="flex items-center gap-2 text-xs text-[var(--w-accent-ink)] hover:underline group"
                         >
                           <ExternalLink className="h-3 w-3 flex-shrink-0" />
                           <span className="truncate">{citation}</span>
@@ -140,7 +140,7 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
                 )}
 
                 {/* Metadata */}
-                <div className="border-t border-blue-200/50 dark:border-blue-500/20 pt-3">
+                <div className="border-t border-border pt-3">
                   <p className="text-xs text-muted-foreground font-mono">
                     Updated: {new Date(research.timestamp).toLocaleDateString()} via {research.model}
                   </p>
@@ -153,14 +153,14 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
 
       {/* Action State */}
       {!research && !isExpanded && (
-        <div className="mt-4 pt-4 border-t border-blue-200/50 dark:border-blue-500/20">
+        <div className="mt-4 pt-4 border-t border-border">
           <p className="text-sm text-muted-foreground mb-3">
             Get real-time news, funding updates, and market intelligence for this company.
           </p>
           <button
             onClick={handleLoadResearch}
             disabled={loading}
-            className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2"
+            className="w-full px-4 py-2.5 bg-[#ff6600] hover:bg-[#ff8030] disabled:opacity-50 text-black rounded-md font-semibold text-sm transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
               <>

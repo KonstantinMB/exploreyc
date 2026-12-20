@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { Copy, Check, KeyRound, Gauge, ExternalLink, BookOpen, ChevronRight, Trophy } from 'lucide-react'
-import { DotPattern } from '../components/ui/dot-pattern'
 import { useDevAuth } from '../contexts/DevAuthContext'
 
 const API_BASE = 'https://api.exploreyc.com/api/v1'
@@ -257,14 +256,11 @@ const ENDPOINTS: Endpoint[] = [
 
 function Terminal({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`border border-border bg-[#0b0b0d] rounded-md overflow-hidden ${className}`}>
-      <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-white/10 bg-white/[0.03]">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-2 text-[10px] font-mono text-white/40 truncate">{title}</span>
+    <div className={`rounded-lg border border-border bg-[#111317] text-zinc-100 overflow-hidden ${className}`}>
+      <div className="flex items-center justify-between px-3.5 py-2 border-b border-white/10">
+        <span className="text-xs font-mono text-zinc-400 truncate">{title}</span>
       </div>
-      <div className="p-3 font-mono text-[12.5px]">{children}</div>
+      <div className="p-3.5 font-mono text-[12.5px]">{children}</div>
     </div>
   )
 }
@@ -272,9 +268,12 @@ function Terminal({ title, children, className = '' }: { title: string; children
 function CopyBtn({ value }: { value: string }) {
   const [c, setC] = useState(false)
   return (
-    <button onClick={() => { navigator.clipboard.writeText(value); setC(true); setTimeout(() => setC(false), 1200) }}
-            className="inline-flex items-center gap-1 text-[11px] text-white/40 hover:text-[#FB651E]">
-      {c ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}{c ? 'copied' : 'copy'}
+    <button
+      onClick={() => { navigator.clipboard.writeText(value); setC(true); setTimeout(() => setC(false), 1200) }}
+      className="inline-flex items-center gap-1 font-mono text-xs text-zinc-400 hover:text-white transition-colors shrink-0"
+    >
+      {c ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+      {c ? 'Copied' : 'Copy'}
     </button>
   )
 }
@@ -282,10 +281,10 @@ function CopyBtn({ value }: { value: string }) {
 function EndpointCard({ e }: { e: Endpoint }) {
   const [open, setOpen] = useState(false)
   return (
-    <div id={`ep-${e.id}`} className="border border-border rounded-md overflow-hidden scroll-mt-6 bg-background">
-      <button onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors text-left">
+    <div id={`ep-${e.id}`} className="border border-border rounded-xl overflow-hidden scroll-mt-6 bg-card">
+      <button onClick={() => setOpen((o) => !o)} className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/40 transition-colors text-left">
         <ChevronRight className={`h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`} />
-        <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 flex-shrink-0">{e.method}</span>
+        <span className="text-[11px] font-semibold font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex-shrink-0">{e.method}</span>
         <code className="font-mono text-sm text-foreground flex-shrink-0">{e.path}</code>
         <span className="text-sm text-muted-foreground truncate hidden sm:block">{e.summary}</span>
       </button>
@@ -294,31 +293,35 @@ function EndpointCard({ e }: { e: Endpoint }) {
         <div className="border-t border-border p-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
           {/* Left: description + params */}
           <div>
-            <p className="text-sm text-muted-foreground mb-3">{e.summary}</p>
+            <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{e.summary}</p>
             {e.params ? (
-              <div className="border border-border rounded overflow-hidden">
-                <table className="w-full text-xs font-mono">
-                  <thead className="bg-muted/50 text-left text-muted-foreground">
-                    <tr><th className="px-2 py-1.5">Param</th><th className="px-2 py-1.5">Type</th><th className="px-2 py-1.5">Description</th></tr>
+              <div className="border border-border rounded-lg overflow-hidden">
+                <table className="w-full text-xs">
+                  <thead className="bg-muted/40 text-left text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2 font-medium">Param</th>
+                      <th className="px-3 py-2 font-medium">Type</th>
+                      <th className="px-3 py-2 font-medium">Description</th>
+                    </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {e.params.map((p) => (
                       <tr key={p.name}>
-                        <td className="px-2 py-1.5 whitespace-nowrap">
-                          <span className="text-[#FB651E]">{p.name}</span>
-                          {p.required && <span className="ml-1 text-red-500 text-[10px]">*</span>}
+                        <td className="px-3 py-2 font-mono whitespace-nowrap">
+                          <span className="text-[var(--w-accent-ink)]">{p.name}</span>
+                          {p.required && <span className="ml-1 text-destructive text-[10px]">*</span>}
                         </td>
-                        <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">
-                          {p.type}{p.def && <span className="text-muted-foreground/60"> = {p.def}</span>}
+                        <td className="px-3 py-2 font-mono text-muted-foreground whitespace-nowrap">
+                          {p.type}{p.def && <span className="text-muted-foreground/70"> = {p.def}</span>}
                         </td>
-                        <td className="px-2 py-1.5 text-muted-foreground">{p.desc}</td>
+                        <td className="px-3 py-2 text-muted-foreground">{p.desc}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground font-mono">No parameters.</p>
+              <p className="text-xs text-muted-foreground">No parameters.</p>
             )}
           </div>
 
@@ -326,13 +329,13 @@ function EndpointCard({ e }: { e: Endpoint }) {
           <div className="space-y-3 min-w-0">
             <Terminal title="request — bash">
               <div className="flex items-start justify-between gap-2">
-                <pre className="overflow-x-auto text-emerald-300/90 leading-relaxed"><code>{e.request}</code></pre>
+                <pre className="overflow-x-auto text-emerald-300 leading-relaxed"><code>{e.request}</code></pre>
                 <CopyBtn value={e.request} />
               </div>
             </Terminal>
             <Terminal title="200 response — json">
               <div className="flex items-start justify-between gap-2">
-                <pre className="overflow-x-auto text-white/80 leading-relaxed max-h-80"><code>{e.response}</code></pre>
+                <pre className="overflow-x-auto text-zinc-200 leading-relaxed max-h-80"><code>{e.response}</code></pre>
                 <CopyBtn value={e.response} />
               </div>
             </Terminal>
@@ -386,35 +389,36 @@ export function ApiDocsPage() {
           })}
         </script>
       </Helmet>
-      <div className="relative min-h-screen bg-background overflow-x-hidden">
-        <DotPattern color="hsl(var(--primary) / 0.10)" size={26} radius={0.5} />
+      <div className="relative min-h-screen bg-background overflow-x-hidden font-sans">
         <div className="relative mx-auto max-w-[1400px] px-4 lg:px-8 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-8">
 
             {/* Sticky sidebar */}
             <aside className="hidden lg:block">
-              <div className="sticky top-20 font-mono text-sm space-y-4">
-                <div className="text-base font-bold flex items-center gap-2">
-                  <span className="text-[#FB651E]">&gt;</span> API Reference
+              <div className="sticky top-20 text-sm space-y-4">
+                <div className="text-base font-semibold tracking-tight">
+                  API Reference
                 </div>
                 <div className="space-y-0.5">
                   {nav.map((n) => (
-                    <a key={n.id} href={`#${n.id}`} className="block px-2 py-1 text-muted-foreground hover:text-[#FB651E] transition-colors">{n.label}</a>
+                    <a key={n.id} href={`#${n.id}`} className="block px-2 py-1 text-muted-foreground hover:text-[var(--w-accent-ink)] transition-colors">{n.label}</a>
                   ))}
                 </div>
                 <div>
                   <div className="px-2 text-xs font-semibold text-foreground mb-1">Endpoints</div>
                   <div className="space-y-0.5">
                     {ENDPOINTS.map((e) => (
-                      <a key={e.id} href={`#ep-${e.id}`} className="flex items-center gap-2 px-2 py-1 text-muted-foreground hover:text-[#FB651E] transition-colors">
-                        <span className="text-[9px] text-emerald-500 w-7">{e.method}</span>
-                        <code className="text-xs truncate">{e.path}</code>
+                      <a key={e.id} href={`#ep-${e.id}`} className="flex items-center gap-2 px-2 py-1 text-muted-foreground hover:text-[var(--w-accent-ink)] transition-colors">
+                        <span className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400 w-7">{e.method}</span>
+                        <code className="font-mono text-xs truncate">{e.path}</code>
                       </a>
                     ))}
                   </div>
                 </div>
-                <Link to={user ? '/dashboard' : '/signup'}
-                      className="flex items-center justify-center gap-2 px-3 py-2 bg-[#FB651E] hover:bg-[#E65C00] text-white text-xs font-semibold rounded-sm transition-colors">
+                <Link
+                  to={user ? '/dashboard' : '/signup'}
+                  className="flex items-center justify-center gap-2 px-3 py-2 bg-[#ff6600] hover:bg-[#ff8030] text-black text-xs font-semibold rounded-md transition-colors"
+                >
                   <KeyRound className="h-3.5 w-3.5" /> {user ? 'Your keys' : 'Get an API key'}
                 </Link>
               </div>
@@ -424,35 +428,40 @@ export function ApiDocsPage() {
             <main className="min-w-0 space-y-10">
               {/* Overview */}
               <section id="overview" className="scroll-mt-6">
-                <div className="flex items-center gap-2 mb-2 font-mono text-sm text-muted-foreground">
-                  <span>$ curl api.exploreyc.com/api/v1<span className="terminal-cursor" aria-hidden /></span>
-                </div>
-                <h1 className="text-3xl font-bold font-mono mb-2"><span className="text-[#FB651E]">&gt;</span> ExploreYC API</h1>
-                <p className="text-muted-foreground max-w-2xl mb-4">
+                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-2">ExploreYC API</h1>
+                <p className="text-muted-foreground max-w-2xl mb-5 leading-relaxed">
                   A read-only REST API over Y Combinator and a16z portfolio companies — funding, stage, exits,
                   founders, and more. JSON over HTTPS. Free tier is 5 requests/day.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Link to={user ? '/dashboard' : '/signup'}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-[#FB651E] hover:bg-[#E65C00] text-white text-sm font-semibold rounded-sm transition-colors font-mono shadow-[0_0_16px_rgba(251,101,30,0.3)]">
+                  <Link
+                    to={user ? '/dashboard' : '/signup'}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#ff6600] hover:bg-[#ff8030] text-black text-sm font-semibold rounded-md transition-colors"
+                  >
                     <KeyRound className="h-4 w-4" /> {user ? 'Your dashboard — keys & usage' : 'Get your free API key'}
                   </Link>
-                  <Link to="/mcp" className="rounded-sm border border-border px-3 py-2 text-sm hover:bg-muted">Connect via MCP</Link>
-                  <a href={`${API_BASE}/docs`} target="_blank" rel="noopener noreferrer"
-                     className="inline-flex items-center gap-2 px-3 py-2 border border-border text-sm rounded-sm hover:border-[#FB651E]/50 transition-colors font-mono">
+                  <Link to="/mcp" className="rounded-md border border-border px-3.5 py-2 text-sm font-medium hover:bg-muted transition-colors">
+                    Connect via MCP
+                  </Link>
+                  <a
+                    href={`${API_BASE}/docs`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 border border-border text-sm font-medium rounded-md hover:bg-muted transition-colors"
+                  >
                     <BookOpen className="h-4 w-4" /> Interactive Swagger <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
                 <SponsorSlot placement="api" />
                 {user && (
-                  <div className="mt-3 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sm border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
+                  <div className="mt-4 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-muted/20 px-3.5 py-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       {user.email}
                     </span>
-                    <span>plan: <span className="text-[#FB651E] capitalize">{user.plan}</span></span>
-                    <span>quota: {user.daily_limit == null ? '∞' : `${user.daily_limit.toLocaleString()}/day`}</span>
-                    <Link to="/dashboard" className="text-[#FB651E] hover:underline">usage →</Link>
+                    <span>Plan: <span className="text-[var(--w-accent-ink)] font-medium capitalize">{user.plan}</span></span>
+                    <span>Quota: <span className="font-mono tabular-nums">{user.daily_limit == null ? '∞' : `${user.daily_limit.toLocaleString()}/day`}</span></span>
+                    <Link to="/dashboard" className="text-[var(--w-accent-ink)] font-medium hover:underline">Usage →</Link>
                   </div>
                 )}
                 <div className="mt-4">
@@ -466,18 +475,18 @@ export function ApiDocsPage() {
                 {/* New: founder leaderboards anchor */}
                 <Link
                   to="/founders/leaderboard"
-                  className="mt-4 group flex flex-col sm:flex-row sm:items-center items-start gap-3 rounded-md border border-[#FB651E]/30 bg-[#FB651E]/[0.05] px-4 py-3 transition-colors hover:border-[#FB651E]/60"
+                  className="mt-4 group flex flex-col sm:flex-row sm:items-center items-start gap-3 rounded-xl border border-border bg-muted/20 px-4 py-3.5 transition-colors hover:border-foreground/30"
                 >
                   <img src="/yc-logo.png" alt="Y Combinator" className="h-9 w-9 shrink-0 rounded-md" />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold">
-                      New: <span className="text-[#FB651E]">Founder Leaderboards</span> — 968 YC founders ranked by funding, exits &amp; more.
+                      New: <span className="text-[var(--w-accent-ink)]">Founder Leaderboards</span> — 968 YC founders ranked by funding, exits &amp; more.
                     </div>
-                    <div className="font-mono text-xs text-muted-foreground">
-                      Pull them with <code className="text-[#FB651E]">GET /founders</code>, or see the interactive board live.
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      Pull them with <code className="font-mono text-[var(--w-accent-ink)]">GET /founders</code>, or see the interactive board live.
                     </div>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-[#FB651E] px-3 py-2 font-mono text-xs font-semibold text-white transition-colors group-hover:bg-[#E65C00]">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#ff6600] px-3 py-2 text-xs font-semibold text-black transition-colors group-hover:bg-[#ff8030]">
                     <Trophy className="h-3.5 w-3.5" /> See the leaderboard
                     <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </span>
@@ -486,62 +495,87 @@ export function ApiDocsPage() {
 
               {/* Auth */}
               <section id="auth" className="scroll-mt-6">
-                <h2 className="text-xl font-bold font-mono mb-2 flex items-center gap-2"><KeyRound className="h-5 w-5 text-[#FB651E]" /> Authentication</h2>
-                <p className="text-sm text-muted-foreground mb-3 max-w-2xl">
-                  Every request needs your API key as a bearer token (or the <code className="text-[#FB651E]">X-API-Key</code> header).
-                  Missing/invalid/revoked keys return <code>401</code>.{' '}
-                  {user ? <>Grab yours from the <Link to="/dashboard" className="text-[#FB651E] hover:underline">dashboard</Link>.</>
-                        : <><Link to="/signup" className="text-[#FB651E] hover:underline">Sign up</Link> to get one.</>}
+                <h2 className="text-xl font-semibold tracking-tight mb-2 flex items-center gap-2">
+                  <KeyRound className="h-5 w-5 text-[var(--w-accent-ink)]" /> Authentication
+                </h2>
+                <p className="text-sm text-muted-foreground mb-3 max-w-2xl leading-relaxed">
+                  Every request needs your API key as a bearer token (or the <code className="font-mono text-xs text-[var(--w-accent-ink)]">X-API-Key</code> header).
+                  Missing, invalid, or revoked keys return <code className="font-mono text-xs">401</code>.{' '}
+                  {user ? <>Grab yours from the <Link to="/dashboard" className="text-[var(--w-accent-ink)] font-medium hover:underline">dashboard</Link>.</>
+                        : <><Link to="/signup" className="text-[var(--w-accent-ink)] font-medium hover:underline">Sign up</Link> to get one.</>}
                 </p>
                 <Terminal title="auth header">
-                  <span className="text-white/80">Authorization: Bearer <span className="text-emerald-300">eyc_live_…</span></span>
+                  <span className="text-zinc-200">Authorization: Bearer <span className="text-emerald-300">eyc_live_…</span></span>
                 </Terminal>
               </section>
 
               {/* Rate limits */}
               <section id="ratelimits" className="scroll-mt-6">
-                <h2 className="text-xl font-bold font-mono mb-2 flex items-center gap-2"><Gauge className="h-5 w-5 text-[#FB651E]" /> Rate limits</h2>
-                <p className="text-sm text-muted-foreground mb-3 max-w-2xl">
-                  Enforced per key on a rolling 24h window. Every response includes <code className="text-[#FB651E]">X-RateLimit-Limit</code>,
-                  <code className="text-[#FB651E]"> X-RateLimit-Remaining</code>, and <code className="text-[#FB651E]">X-RateLimit-Reset</code>.
-                  Over the limit returns <code>429</code> with a <code className="text-[#FB651E]">Retry-After</code> header.
+                <h2 className="text-xl font-semibold tracking-tight mb-2 flex items-center gap-2">
+                  <Gauge className="h-5 w-5 text-[var(--w-accent-ink)]" /> Rate limits
+                </h2>
+                <p className="text-sm text-muted-foreground mb-3 max-w-2xl leading-relaxed">
+                  Enforced per key on a rolling 24h window. Every response includes{' '}
+                  <code className="font-mono text-xs text-[var(--w-accent-ink)]">X-RateLimit-Limit</code>,{' '}
+                  <code className="font-mono text-xs text-[var(--w-accent-ink)]">X-RateLimit-Remaining</code>, and{' '}
+                  <code className="font-mono text-xs text-[var(--w-accent-ink)]">X-RateLimit-Reset</code>.
+                  Over the limit returns <code className="font-mono text-xs">429</code> with a{' '}
+                  <code className="font-mono text-xs text-[var(--w-accent-ink)]">Retry-After</code> header.
                 </p>
                 <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="border border-border rounded-md overflow-hidden">
-                    <table className="w-full font-mono text-sm">
-                      <thead className="bg-muted/50 text-left text-muted-foreground"><tr><th className="px-3 py-2">Plan</th><th className="px-3 py-2">Limit</th><th className="px-3 py-2">Price</th></tr></thead>
+                  <div className="border border-border rounded-xl overflow-hidden bg-card">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/40 text-left text-muted-foreground text-xs">
+                        <tr>
+                          <th className="px-3.5 py-2.5 font-medium">Plan</th>
+                          <th className="px-3.5 py-2.5 font-medium">Limit</th>
+                          <th className="px-3.5 py-2.5 font-medium">Price</th>
+                        </tr>
+                      </thead>
                       <tbody className="divide-y divide-border">
-                        <tr><td className="px-3 py-2 font-medium">Free</td><td className="px-3 py-2 text-[#FB651E]">5 / day</td><td className="px-3 py-2 text-muted-foreground">$0</td></tr>
-                        <tr><td className="px-3 py-2 font-medium">Pro</td><td className="px-3 py-2 text-[#FB651E]">500 / day</td><td className="px-3 py-2 text-muted-foreground">$50/mo</td></tr>
-                        <tr><td className="px-3 py-2 font-medium">Max</td><td className="px-3 py-2 text-[#FB651E]">5,000 / day</td><td className="px-3 py-2 text-muted-foreground">$500/mo</td></tr>
+                        <tr>
+                          <td className="px-3.5 py-2.5 font-medium">Free</td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)]">5 / day</td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums text-muted-foreground">$0</td>
+                        </tr>
+                        <tr>
+                          <td className="px-3.5 py-2.5 font-medium">Pro</td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)]">500 / day</td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums text-muted-foreground">$50/mo</td>
+                        </tr>
+                        <tr>
+                          <td className="px-3.5 py-2.5 font-medium">Max</td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)]">5,000 / day</td>
+                          <td className="px-3.5 py-2.5 font-mono tabular-nums text-muted-foreground">$500/mo</td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
                   <Terminal title="429 response — json">
-                    <pre className="text-white/80 leading-relaxed"><code>{`Retry-After: 82800
+                    <pre className="text-zinc-200 leading-relaxed"><code>{`Retry-After: 82800
 X-RateLimit-Remaining: 0
 
 { "detail": "Rate limit exceeded for
   your plan. Upgrade for a higher limit." }`}</code></pre>
                   </Terminal>
                 </div>
-                <p className="mt-4 text-sm font-mono text-muted-foreground">
+                <p className="mt-4 text-sm text-muted-foreground">
                   Upgrade with a monthly Stripe subscription from your{' '}
-                  <Link to={user ? '/dashboard' : '/signup'} className="text-[#FB651E] hover:underline">dashboard</Link>
+                  <Link to={user ? '/dashboard' : '/signup'} className="text-[var(--w-accent-ink)] font-medium hover:underline">dashboard</Link>
                   {' '}— cancel anytime.
                 </p>
               </section>
 
               {/* Errors */}
               <section id="errors" className="scroll-mt-6">
-                <h2 className="text-xl font-bold font-mono mb-2 flex items-center gap-2"><span className="text-[#FB651E]">#</span> Errors</h2>
-                <div className="border border-border rounded-md overflow-hidden max-w-2xl">
-                  <table className="w-full font-mono text-sm">
+                <h2 className="text-xl font-semibold tracking-tight mb-3">Errors</h2>
+                <div className="border border-border rounded-xl overflow-hidden max-w-2xl bg-card">
+                  <table className="w-full text-sm">
                     <tbody className="divide-y divide-border">
-                      <tr><td className="px-3 py-2 text-[#FB651E]">401</td><td className="px-3 py-2 text-muted-foreground">Missing, invalid, or revoked API key.</td></tr>
-                      <tr><td className="px-3 py-2 text-[#FB651E]">404</td><td className="px-3 py-2 text-muted-foreground">Company / batch not found.</td></tr>
-                      <tr><td className="px-3 py-2 text-[#FB651E]">422</td><td className="px-3 py-2 text-muted-foreground">Invalid query parameter.</td></tr>
-                      <tr><td className="px-3 py-2 text-[#FB651E]">429</td><td className="px-3 py-2 text-muted-foreground">Rate limit exceeded — see Retry-After.</td></tr>
+                      <tr><td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)] w-20">401</td><td className="px-3.5 py-2.5 text-muted-foreground">Missing, invalid, or revoked API key.</td></tr>
+                      <tr><td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)] w-20">404</td><td className="px-3.5 py-2.5 text-muted-foreground">Company or batch not found.</td></tr>
+                      <tr><td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)] w-20">422</td><td className="px-3.5 py-2.5 text-muted-foreground">Invalid query parameter.</td></tr>
+                      <tr><td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--w-accent-ink)] w-20">429</td><td className="px-3.5 py-2.5 text-muted-foreground">Rate limit exceeded — see <code className="font-mono text-xs">Retry-After</code>.</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -549,10 +583,11 @@ X-RateLimit-Remaining: 0
 
               {/* Endpoints */}
               <section className="scroll-mt-6">
-                <h2 className="text-xl font-bold font-mono mb-3 flex items-center gap-2"><span className="text-[#FB651E]">#</span> Endpoints
-                  <span className="text-xs font-normal text-muted-foreground">— click to expand</span>
+                <h2 className="text-xl font-semibold tracking-tight mb-3 flex items-baseline gap-2">
+                  <span>Endpoints</span>
+                  <span className="text-xs font-normal text-muted-foreground">Click to expand</span>
                 </h2>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {ENDPOINTS.map((e) => <EndpointCard key={e.id} e={e} />)}
                 </div>
               </section>

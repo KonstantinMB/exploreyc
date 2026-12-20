@@ -24,9 +24,9 @@ import type { CSSProperties } from 'react'
 import { cn } from '../../lib/utils'
 import { formatDollars } from './constants'
 
-/** The platform face. Form controls need it applied explicitly. */
+/** The platform sans face. Form controls need it applied explicitly. */
 export const SANS: CSSProperties = {
-  fontFamily: "'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace",
+  fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
 }
 
 /** Tabular numerals — money and other figures only. */
@@ -40,26 +40,26 @@ export const TABULAR: CSSProperties = {
 export const LABEL = 'text-sm font-semibold leading-tight text-foreground'
 
 /** Muted helper text under a control. */
-export const HINT = 'text-xs leading-snug text-muted-foreground font-mono'
+export const HINT = 'text-xs leading-snug text-muted-foreground'
 
 /** Small label over a block ("One-time payment (USD)"). */
 export const SECTION_LABEL =
-  'font-mono text-xs font-semibold text-muted-foreground'
+  'text-xs font-semibold text-muted-foreground'
 
 /**
  * Error text. Accent-coloured (the only hue in the system) and always rendered
  * next to an AlertCircle, so it does not depend on colour to be understood.
  */
 export const ERROR_TEXT =
-  'flex items-start gap-1.5 font-mono text-xs font-semibold leading-snug text-[#FB651E]'
+  'flex items-start gap-1.5 text-xs font-semibold leading-snug text-[var(--w-accent-ink)]'
 
 /** A text input, select or anything that behaves like one. */
 export const INPUT = cn(
-  'world-focus block w-full min-h-[2.75rem] rounded-sm px-3 py-2',
-  'border border-border bg-background/50 font-mono',
+  'world-focus block w-full min-h-[2.75rem] rounded-md px-3 py-2',
+  'border border-border bg-background/80',
   'text-sm text-foreground placeholder:text-muted-foreground',
   'outline-none transition-colors duration-150',
-  'hover:border-[#FB651E]/40 focus:border-[#FB651E]/60',
+  'hover:border-[#FF6600]/40 focus:border-[#FF6600]/60',
   'motion-reduce:transition-none',
 )
 
@@ -87,7 +87,7 @@ export const PRESSABLE = cn(
 export const MEDALS = ['#FFC93C', '#C7CCD1', '#E08A4B'] as const
 
 export const WORLD_OVERLAY_SURFACE_CLASS =
-  'rounded-sm border border-border/80 bg-card/95 backdrop-blur-md ' +
+  'rounded-lg border border-border/80 bg-card/95 backdrop-blur-md ' +
   'dark:border-white/10 dark:bg-card/95'
 
 /** …plus the one height and the one padding every floating pill shares. */
@@ -100,19 +100,19 @@ export type WorldButtonVariant = 'primary' | 'secondary' | 'ghost'
 export type WorldButtonSize = 'lg' | 'md' | 'sm'
 
 const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-sm border font-mono font-semibold ' +
+  'inline-flex items-center justify-center gap-2 rounded-md border font-sans font-semibold ' +
   'text-center [text-wrap:balance] min-w-0 cursor-pointer select-none ' +
   'transition-colors duration-150 motion-reduce:transition-none ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FB651E] ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6600] ' +
   'focus-visible:ring-offset-2 focus-visible:ring-offset-background ' +
   'disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40'
 
 const BUTTON_VARIANT: Record<WorldButtonVariant, string> = {
-  primary: 'border-[#FB651E] bg-[#FB651E] text-white hover:bg-[#E65C00] hover:border-[#E65C00]',
+  primary: 'border-[#ff6600] bg-[#ff6600] text-black hover:bg-[#ff8030] hover:border-[#ff8030]',
   secondary:
-    'border-border bg-background/60 text-foreground hover:border-[#FB651E]/40 hover:text-[#FB651E]',
+    'border-border bg-background/60 text-foreground hover:border-[#FF6600]/40 hover:text-[var(--w-accent-ink)]',
   ghost:
-    'border-transparent bg-transparent text-muted-foreground hover:text-[#FB651E] hover:bg-[#FB651E]/[0.06]',
+    'border-transparent bg-transparent text-muted-foreground hover:text-[var(--w-accent-ink)] hover:bg-[#FF6600]/[0.06]',
 }
 
 const BUTTON_SIZE: Record<WorldButtonSize, string> = {

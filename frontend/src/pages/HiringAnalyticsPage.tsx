@@ -1,18 +1,24 @@
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
-import { Briefcase, Building2, Globe, DollarSign, Zap, ArrowLeft, TrendingUp, ArrowRight } from 'lucide-react';
+import { Briefcase, Building2, Globe, DollarSign, Loader2, ArrowLeft, TrendingUp, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   BarChart, Bar, PieChart, Pie, Cell, ResponsiveContainer, XAxis, YAxis,
   CartesianGrid, Tooltip
 } from 'recharts';
 import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
-import { GridPattern } from '../components/ui/grid-pattern';
+import { PageHeader, SectionHeader } from '../components/ui/PageHeader';
 import type { HiringAnalytics } from '../types/hiring-analytics';
 
-const COLORS = ['#FB651E', '#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
+const COLORS = ['#FF6600', '#FB923C', '#10b981', '#F59E0B', '#64748B', '#94A3B8', '#CBD5E1', '#475569'];
+
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: 'hsl(var(--card))',
+  border: '1px solid hsl(var(--border))',
+  borderRadius: '8px',
+  color: 'hsl(var(--foreground))',
+};
 
 export function HiringAnalyticsPage() {
   const { data: analytics, isLoading, error } = useQuery({
@@ -40,11 +46,11 @@ export function HiringAnalyticsPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background font-sans flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-4">Error Loading Analytics</h2>
+          <h2 className="text-2xl font-semibold mb-4">Error Loading Analytics</h2>
           <p className="text-muted-foreground mb-6">Failed to load hiring analytics data</p>
-          <Link to="/hiring" className="text-[#FB651E] hover:underline">
+          <Link to="/hiring" className="text-[var(--w-accent-ink)] hover:underline">
             ← Back to Hiring Board
           </Link>
         </div>
@@ -54,10 +60,10 @@ export function HiringAnalyticsPage() {
 
   if (isLoading || !analytics) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background font-sans flex items-center justify-center">
         <div className="text-center">
-          <Zap className="h-12 w-12 text-[#FB651E] mx-auto mb-4 animate-spin" />
-          <p className="text-muted-foreground">Loading analytics...</p>
+          <Loader2 className="h-10 w-10 text-[#FF6600] mx-auto mb-4 animate-spin" />
+          <p className="text-sm text-muted-foreground">Loading analytics…</p>
         </div>
       </div>
     );
@@ -72,11 +78,8 @@ export function HiringAnalyticsPage() {
         <meta property="og:description" content="Market intelligence on YC startup hiring" />
       </Helmet>
 
-      <div className="relative min-h-screen bg-background">
-        <DotPattern className="pointer-events-none absolute inset-0 opacity-20" />
-        <GridPattern className="pointer-events-none absolute inset-0 opacity-5" />
-
-        <div className="relative z-10 px-4 py-6 sm:px-4 lg:px-8">
+      <div className="min-h-screen bg-background font-sans">
+        <div className="px-4 py-6 sm:px-4 lg:px-8">
           <div className="max-w-6xl mx-auto">
           {/* Main Content */}
           <div>
@@ -84,18 +87,21 @@ export function HiringAnalyticsPage() {
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
           >
-            <Link to="/hiring" className="inline-flex items-center gap-2 text-[#FB651E] hover:text-orange-400 mb-4">
+            <Link to="/hiring" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-[var(--w-accent-ink)] mb-6 transition-colors">
               <ArrowLeft className="h-4 w-4" />
               Back to Hiring Board
             </Link>
-            <h1 className="mb-2 bg-gradient-to-r from-[#FB651E] via-orange-400 to-red-400 bg-clip-text text-4xl font-bold text-transparent md:text-5xl">
-              YC Hiring Market Intelligence
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              Real-time insights from {analytics.totalJobs.toLocaleString()} jobs at {analytics.totalCompanies} Y Combinator companies
-            </p>
+            <PageHeader
+              title="YC Hiring Market Intelligence"
+              subtitle={
+                <>
+                  Real-time insights from{' '}
+                  <span className="font-mono tabular-nums">{analytics.totalJobs.toLocaleString()}</span> jobs at{' '}
+                  <span className="font-mono tabular-nums">{analytics.totalCompanies}</span> Y Combinator companies
+                </>
+              }
+            />
           </motion.div>
 
           {/* Navigation to Company Analytics */}
@@ -106,23 +112,23 @@ export function HiringAnalyticsPage() {
             className="mb-8"
           >
             <Link to="/analytics" className="group block">
-              <HackerCard glowColor="orange" className="p-6 border-[#FB651E]/30 hover:border-[#FB651E]/60">
+              <HackerCard className="p-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#FB651E] flex items-center justify-center flex-shrink-0">
-                    <TrendingUp className="w-6 h-6 text-white" />
+                  <div className="w-12 h-12 rounded-lg bg-[#FF6600] flex items-center justify-center flex-shrink-0">
+                    <TrendingUp className="w-6 h-6 text-black" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-bold font-mono">YC Portfolio Analytics</h3>
-                      <span className="px-2 py-0.5 bg-[#FB651E]/20 text-[#FB651E] text-xs font-mono border border-[#FB651E]/30">
-                        INSIGHTS
+                      <h3 className="font-semibold text-foreground">YC Portfolio Analytics</h3>
+                      <span className="px-2 py-0.5 rounded-md bg-[#FF6600]/10 text-[var(--w-accent-ink)] text-xs font-medium border border-[#FF6600]/25">
+                        Insights
                       </span>
                     </div>
-                    <p className="text-sm text-muted-foreground font-mono">
+                    <p className="text-sm text-muted-foreground">
                       Explore funding trends, company demographics, and batch distribution across the entire YC portfolio
                     </p>
                   </div>
-                  <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-[#FB651E] group-hover:translate-x-1 transition-all" />
+                  <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-[var(--w-accent-ink)] group-hover:translate-x-1 transition-all" />
                 </div>
               </HackerCard>
             </Link>
@@ -136,20 +142,20 @@ export function HiringAnalyticsPage() {
             className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-4"
           >
             {([
-              { icon: DollarSign, label: 'Avg Salary', value: analytics.avgSalary ? `$${(analytics.avgSalary / 1000).toFixed(0)}K` : 'N/A', color: 'green' },
-              { icon: Briefcase, label: 'Total Jobs', value: analytics.totalJobs.toLocaleString(), color: 'orange' },
-              { icon: Globe, label: '% Remote', value: `${analytics.remoteStats.remotePercentage}%`, color: 'blue' },
-              { icon: Building2, label: 'Companies', value: analytics.totalCompanies, color: 'purple' },
+              { icon: DollarSign, label: 'Average salary', value: analytics.avgSalary ? `$${(analytics.avgSalary / 1000).toFixed(0)}K` : 'N/A' },
+              { icon: Briefcase, label: 'Total jobs', value: analytics.totalJobs.toLocaleString() },
+              { icon: Globe, label: 'Remote roles', value: `${analytics.remoteStats.remotePercentage}%` },
+              { icon: Building2, label: 'Companies', value: analytics.totalCompanies.toLocaleString() },
             ] as const).map((stat, i) => {
               const Icon = stat.icon;
               return (
                 <motion.div key={i} variants={item} whileHover={{ y: -4 }}>
-                  <HackerCard glowColor={stat.color} className="p-4">
+                  <HackerCard className="p-4">
                     <div className="flex items-center gap-3">
-                      <Icon className="h-6 w-6 text-[#FB651E]" />
+                      <Icon className="h-6 w-6 text-[#FF6600]" />
                       <div>
-                        <p className="text-xs text-muted-foreground font-mono">{stat.label}</p>
-                        <p className="text-2xl font-bold font-mono">{stat.value}</p>
+                        <p className="text-xs text-muted-foreground">{stat.label}</p>
+                        <p className="text-2xl font-bold font-mono tabular-nums">{stat.value}</p>
                       </div>
                     </div>
                   </HackerCard>
@@ -160,37 +166,39 @@ export function HiringAnalyticsPage() {
 
           {/* Salary Insights Section */}
           <motion.section variants={item} className="mb-8">
-            <h2 className="mb-6 text-2xl font-bold font-mono text-[#FB651E]">
-              💰 Salary Insights
-            </h2>
+            <SectionHeader title="Salary Insights" />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Salary by Role */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Average Salary by Role</h3>
+                <h3 className="mb-4 text-base font-semibold">Average Salary by Role</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={analytics.salaryByRole}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                    <XAxis dataKey="role" stroke="#666" style={{ fontSize: '12px' }} angle={-45} textAnchor="end" height={80} />
-                    <YAxis stroke="#666" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="role" stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} angle={-45} textAnchor="end" height={80} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" />
                     <Tooltip
                       formatter={(value) => `$${(Number(value ?? 0) / 1000).toFixed(0)}K`}
-                      contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
+                      contentStyle={CHART_TOOLTIP_STYLE}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
                     />
-                    <Bar dataKey="avg" fill="#FB651E" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="avg" fill="#FF6600" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </HackerCard>
 
               {/* Salary Distribution by Role */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Top Roles (Job Count)</h3>
+                <h3 className="mb-4 text-base font-semibold">Top Roles (Job Count)</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={analytics.roleDistribution.slice(0, 8)} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                    <XAxis type="number" stroke="#666" />
-                    <YAxis dataKey="role" type="category" stroke="#666" style={{ fontSize: '12px' }} width={100} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis type="number" stroke="hsl(var(--muted-foreground))" />
+                    <YAxis dataKey="role" type="category" stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} width={100} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
+                      contentStyle={CHART_TOOLTIP_STYLE}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
                     />
                     <Bar dataKey="count" fill="#10b981" radius={[0, 8, 8, 0]} />
                   </BarChart>
@@ -201,23 +209,23 @@ export function HiringAnalyticsPage() {
 
           {/* Highest Paying Insights */}
           <motion.section variants={item} className="mb-8">
-            <h2 className="mb-6 text-2xl font-bold font-mono text-[#FB651E]">
-              💎 Highest Paying Opportunities
-            </h2>
+            <SectionHeader title="Highest Paying Opportunities" />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Highest Paying Roles */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Top Paying Roles</h3>
+                <h3 className="mb-4 text-base font-semibold">Top Paying Roles</h3>
                 <div className="space-y-3 max-h-96 overflow-y-auto">
                   {analytics.highestPayingRoles?.slice(0, 8).map((role, i: number) => (
-                    <Link key={i} to={`/hiring?role=${encodeURIComponent(role.role)}`} className="flex items-center justify-between py-2 border-b border-muted/20 last:border-0 hover:bg-muted/10 px-2 -mx-2 rounded transition">
+                    <Link key={i} to={`/hiring?role=${encodeURIComponent(role.role)}`} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0 hover:bg-muted/30 px-2 -mx-2 rounded-md transition">
                       <div className="flex-1 min-w-0">
-                        <p className="font-mono text-sm font-semibold text-[#FB651E] hover:underline">{role.role}</p>
-                        <p className="text-xs text-muted-foreground">{role.jobCount} positions</p>
+                        <p className="text-sm font-semibold text-[var(--w-accent-ink)] hover:underline">{role.role}</p>
+                        <p className="text-xs text-muted-foreground">
+                          <span className="font-mono tabular-nums">{role.jobCount}</span> positions
+                        </p>
                       </div>
                       <div className="text-right flex-shrink-0 ml-2">
-                        <p className="font-mono font-bold text-lg">${(role.avgSalary / 1000).toFixed(0)}K</p>
-                        <p className="text-xs text-muted-foreground">${(role.minSalary / 1000).toFixed(0)}K - ${(role.maxSalary / 1000).toFixed(0)}K</p>
+                        <p className="font-mono tabular-nums font-bold text-lg">${(role.avgSalary / 1000).toFixed(0)}K</p>
+                        <p className="text-xs font-mono tabular-nums text-muted-foreground">${(role.minSalary / 1000).toFixed(0)}K - ${(role.maxSalary / 1000).toFixed(0)}K</p>
                       </div>
                     </Link>
                   ))}
@@ -226,17 +234,19 @@ export function HiringAnalyticsPage() {
 
               {/* Top Paying Companies */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Top Paying Companies</h3>
+                <h3 className="mb-4 text-base font-semibold">Top Paying Companies</h3>
                 <div className="space-y-3 max-h-96 overflow-y-auto">
                   {analytics.topPayingCompanies?.slice(0, 8).map((company) => (
-                    <Link key={company.id} to={`/company/${company.slug}`} className="flex items-center justify-between py-2 border-b border-muted/20 last:border-0 hover:bg-muted/10 px-2 -mx-2 rounded transition">
+                    <Link key={company.id} to={`/company/${company.slug}`} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0 hover:bg-muted/30 px-2 -mx-2 rounded-md transition">
                       <div className="flex-1 min-w-0">
-                        <p className="font-mono text-sm font-semibold truncate hover:text-[#FB651E]">{company.name}</p>
-                        <p className="text-xs text-muted-foreground">{company.jobCount} positions</p>
+                        <p className="text-sm font-semibold truncate hover:text-[var(--w-accent-ink)]">{company.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          <span className="font-mono tabular-nums">{company.jobCount}</span> positions
+                        </p>
                       </div>
                       <div className="text-right flex-shrink-0 ml-2">
-                        <p className="font-mono font-bold text-lg text-[#FB651E]">${(company.avgSalary / 1000).toFixed(0)}K</p>
-                        <p className="text-xs text-muted-foreground">{company.batch}</p>
+                        <p className="font-mono tabular-nums font-bold text-lg text-[var(--w-accent-ink)]">${(company.avgSalary / 1000).toFixed(0)}K</p>
+                        <p className="text-xs font-mono text-muted-foreground">{company.batch}</p>
                       </div>
                     </Link>
                   ))}
@@ -247,13 +257,11 @@ export function HiringAnalyticsPage() {
 
           {/* Job Market Overview */}
           <motion.section variants={item} className="mb-8">
-            <h2 className="mb-6 text-2xl font-bold font-mono text-[#FB651E]">
-              📊 Job Market Overview
-            </h2>
+            <SectionHeader title="Job Market Overview" />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               {/* Role Distribution */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Role Distribution</h3>
+                <h3 className="mb-4 text-base font-semibold">Role Distribution</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
                     <Pie
@@ -267,7 +275,7 @@ export function HiringAnalyticsPage() {
                         return `${role}: ${percentage}%`;
                       }}
                       outerRadius={80}
-                      fill="#8884d8"
+                      fill="#FF6600"
                       dataKey="count"
                     >
                       {COLORS.map((color, index) => (
@@ -276,7 +284,9 @@ export function HiringAnalyticsPage() {
                     </Pie>
                     <Tooltip
                       formatter={(value) => `${value ?? 0} jobs`}
-                      contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
+                      contentStyle={CHART_TOOLTIP_STYLE}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -284,7 +294,7 @@ export function HiringAnalyticsPage() {
 
               {/* Remote vs Onsite */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Remote vs On-site</h3>
+                <h3 className="mb-4 text-base font-semibold">Remote vs On-site</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
                     <Pie
@@ -295,28 +305,36 @@ export function HiringAnalyticsPage() {
                       cx="50%"
                       cy="50%"
                       outerRadius={80}
-                      fill="#8884d8"
+                      fill="#FF6600"
                       dataKey="value"
                       label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? ''}: ${((percent || 0) * 100).toFixed(0)}%`}
                     >
                       <Cell fill="#10b981" />
-                      <Cell fill="#3b82f6" />
+                      <Cell fill="#FF6600" />
                     </Pie>
-                    <Tooltip contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }} />
+                    <Tooltip
+                      contentStyle={CHART_TOOLTIP_STYLE}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
               </HackerCard>
 
               {/* Job Type Distribution */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Job Type Distribution</h3>
+                <h3 className="mb-4 text-base font-semibold">Job Type Distribution</h3>
                 <ResponsiveContainer width="100%" height={300}>
                   <BarChart data={analytics.jobTypeBreakdown}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                    <XAxis dataKey="type" stroke="#666" style={{ fontSize: '12px' }} />
-                    <YAxis stroke="#666" />
-                    <Tooltip contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }} />
-                    <Bar dataKey="count" fill="#8b5cf6" radius={[8, 8, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="type" stroke="hsl(var(--muted-foreground))" style={{ fontSize: '12px' }} />
+                    <YAxis stroke="hsl(var(--muted-foreground))" />
+                    <Tooltip
+                      contentStyle={CHART_TOOLTIP_STYLE}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
+                    />
+                    <Bar dataKey="count" fill="#FF6600" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </HackerCard>
@@ -325,27 +343,25 @@ export function HiringAnalyticsPage() {
 
           {/* Top Batches & Companies */}
           <motion.section variants={item} className="mb-8">
-            <h2 className="mb-6 text-2xl font-bold font-mono text-[#FB651E]">
-              🚀 Hiring Activity by Batch
-            </h2>
+            <SectionHeader title="Hiring Activity by Batch" />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {/* Top Batches */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Top 10 Batches by Jobs</h3>
+                <h3 className="mb-4 text-base font-semibold">Top 10 Batches by Jobs</h3>
                 <div className="space-y-3">
                   {analytics.topBatches.map((batch, i) => (
                     <div key={batch.batch} className="flex items-center justify-between">
                       <span className="font-mono text-sm">{batch.batch}</span>
                       <div className="flex items-center gap-2 flex-1 ml-4">
-                        <div className="h-2 bg-muted/30 flex-1 rounded">
+                        <div className="h-2 bg-muted flex-1 rounded-full overflow-hidden">
                           <motion.div
-                            className="h-full bg-[#FB651E] rounded"
+                            className="h-full bg-[#FF6600] rounded-full"
                             initial={{ width: 0 }}
                             animate={{ width: `${(batch.count / analytics.totalJobs) * 100}%` }}
                             transition={{ duration: 0.8, delay: i * 0.05 }}
                           />
                         </div>
-                        <span className="text-xs text-muted-foreground font-mono w-12 text-right">{batch.count}</span>
+                        <span className="text-xs text-muted-foreground font-mono tabular-nums w-12 text-right">{batch.count}</span>
                       </div>
                     </div>
                   ))}
@@ -354,10 +370,10 @@ export function HiringAnalyticsPage() {
 
               {/* Top Hiring Companies */}
               <HackerCard className="p-6">
-                <h3 className="mb-4 font-mono text-lg font-semibold">Top 10 Hiring Companies</h3>
+                <h3 className="mb-4 text-base font-semibold">Top 10 Hiring Companies</h3>
                 <div className="space-y-3 max-h-96 overflow-y-auto">
                   {analytics.topHiringCompanies.map((company) => (
-                    <Link key={company.id} to={`/company/${company.slug}`} className="flex items-center justify-between py-2 border-b border-muted/20 last:border-0 hover:bg-muted/10 px-2 -mx-2 rounded transition">
+                    <Link key={company.id} to={`/company/${company.slug}`} className="flex items-center justify-between py-2 border-b border-border/50 last:border-0 hover:bg-muted/30 px-2 -mx-2 rounded-md transition">
                       <div className="flex items-center gap-3 min-w-0">
                         {company.small_logo_url && (
                           <img
@@ -367,11 +383,11 @@ export function HiringAnalyticsPage() {
                           />
                         )}
                         <div className="min-w-0">
-                          <p className="font-mono text-sm truncate hover:text-[#FB651E]">{company.name}</p>
-                          <p className="text-xs text-muted-foreground">{company.batch}</p>
+                          <p className="text-sm font-medium truncate hover:text-[var(--w-accent-ink)]">{company.name}</p>
+                          <p className="text-xs font-mono text-muted-foreground">{company.batch}</p>
                         </div>
                       </div>
-                      <span className="font-mono font-bold text-[#FB651E] ml-2 flex-shrink-0">{company.jobCount}</span>
+                      <span className="font-mono tabular-nums font-bold text-[var(--w-accent-ink)] ml-2 flex-shrink-0">{company.jobCount}</span>
                     </Link>
                   ))}
                 </div>
@@ -381,21 +397,21 @@ export function HiringAnalyticsPage() {
 
           {/* Geographic Insights */}
           <motion.section variants={item} className="mb-8">
-            <h2 className="mb-6 text-2xl font-bold font-mono text-[#FB651E]">
-              🌍 Geographic Insights
-            </h2>
+            <SectionHeader title="Geographic Insights" />
             <HackerCard className="p-6">
-              <h3 className="mb-4 font-mono text-lg font-semibold">Top 15 Hiring Locations</h3>
+              <h3 className="mb-4 text-base font-semibold">Top 15 Hiring Locations</h3>
               <ResponsiveContainer width="100%" height={400}>
                 <BarChart data={analytics.locationBreakdown} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                  <XAxis type="number" stroke="#666" />
-                  <YAxis dataKey="location" type="category" stroke="#666" width={120} style={{ fontSize: '11px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" />
+                  <YAxis dataKey="location" type="category" stroke="hsl(var(--muted-foreground))" width={120} style={{ fontSize: '11px' }} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    itemStyle={{ color: 'hsl(var(--foreground))' }}
+                    labelStyle={{ color: 'hsl(var(--foreground))' }}
                     formatter={(value) => `${value ?? 0} jobs`}
                   />
-                  <Bar dataKey="count" fill="#8b5cf6" radius={[0, 8, 8, 0]} />
+                  <Bar dataKey="count" fill="#FF6600" radius={[0, 8, 8, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </HackerCard>
@@ -403,20 +419,18 @@ export function HiringAnalyticsPage() {
 
           {/* Early Stage Stats */}
           <motion.section variants={item} className="mb-8">
-            <h2 className="mb-6 text-2xl font-bold font-mono text-[#FB651E]">
-              ⚡ Early Stage Hiring
-            </h2>
+            <SectionHeader title="Early Stage Hiring" />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {[
-                { label: 'Early-Stage Companies', value: analytics.earlyStageStats.earlyStageCompanies, total: `${analytics.earlyStageStats.earlyStagePercentage}%` },
-                { label: 'Early-Stage Jobs', value: analytics.earlyStageStats.earlyStageJobs, total: `of ${analytics.totalJobs}` },
-                { label: 'Growth-Stage Jobs', value: analytics.earlyStageStats.growthStageJobs, total: `of ${analytics.totalJobs}` },
+                { label: 'Early-stage companies', value: analytics.earlyStageStats.earlyStageCompanies, total: `${analytics.earlyStageStats.earlyStagePercentage}%` },
+                { label: 'Early-stage jobs', value: analytics.earlyStageStats.earlyStageJobs, total: `of ${analytics.totalJobs}` },
+                { label: 'Growth-stage jobs', value: analytics.earlyStageStats.growthStageJobs, total: `of ${analytics.totalJobs}` },
               ].map((stat) => (
                 <motion.div key={stat.label} variants={item} whileHover={{ y: -4 }}>
-                  <HackerCard glowColor="orange" className="p-6">
-                    <p className="text-xs font-mono text-muted-foreground mb-2">{stat.label}</p>
-                    <p className="text-3xl font-bold font-mono text-[#FB651E] mb-1">{stat.value}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{stat.total}</p>
+                  <HackerCard className="p-6">
+                    <p className="text-xs text-muted-foreground mb-2">{stat.label}</p>
+                    <p className="text-3xl font-bold font-mono tabular-nums text-[var(--w-accent-ink)] mb-1">{stat.value}</p>
+                    <p className="text-xs text-muted-foreground font-mono tabular-nums">{stat.total}</p>
                   </HackerCard>
                 </motion.div>
               ))}
@@ -428,10 +442,16 @@ export function HiringAnalyticsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
-            className="text-center py-8 text-xs text-muted-foreground font-mono border-t border-muted/20"
+            className="text-center py-8 text-xs text-muted-foreground border-t border-border"
           >
-            <p>Last updated: {new Date(analytics.lastUpdated).toLocaleString()}</p>
-            <p className="mt-2">Data includes {analytics.jobsWithSalaryPercentage}% of jobs with salary information</p>
+            <p>
+              Last updated:{' '}
+              <span className="font-mono tabular-nums">{new Date(analytics.lastUpdated).toLocaleString()}</span>
+            </p>
+            <p className="mt-2">
+              Data includes{' '}
+              <span className="font-mono tabular-nums">{analytics.jobsWithSalaryPercentage}%</span> of jobs with salary information
+            </p>
           </motion.div>
           </div>
         </div>

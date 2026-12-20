@@ -3,9 +3,8 @@ import { motion } from 'framer-motion';
 import { useApp } from '../contexts/AppContext';
 import { getSortedBatches, batchToShortFormat } from '../lib/batchUtils';
 import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
-import { GridPattern } from '../components/ui/grid-pattern';
-import { TrendingUp, Building2, Users, Calendar, Globe2, Briefcase, Terminal, ArrowLeft } from 'lucide-react';
+import { PageHeader } from '../components/ui/PageHeader';
+import { TrendingUp, Building2, Users, Calendar, Globe2, Briefcase, ArrowLeft, Loader2 } from 'lucide-react';
 import { BatchIndustryChart } from '../components/BatchIndustryChart';
 import { Link } from 'react-router-dom';
 
@@ -90,20 +89,18 @@ export function AllBatchesPage() {
 
   if (!batchStats) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background font-sans flex items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground font-mono">$ loading batch analytics...</p>
+          <Loader2 className="h-8 w-8 animate-spin text-[#FF6600] mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">Loading batch analytics…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <DotPattern color="hsl(var(--primary) / 0.15)" size={24} radius={0.5} />
-      <GridPattern size={32} className="opacity-50" />
-
-      <div className="container relative mx-auto px-4 py-8">
+    <div className="min-h-screen bg-background font-sans">
+      <div className="container mx-auto px-4 py-8">
         {/* Back Button */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
@@ -112,33 +109,23 @@ export function AllBatchesPage() {
         >
           <Link
             to="/analytics"
-            className="inline-flex items-center gap-2 font-mono text-sm text-muted-foreground hover:text-[#FB651E] transition-colors"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-[var(--w-accent-ink)] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>$ cd ../analytics</span>
+            <span>Back to Analytics</span>
           </Link>
         </motion.div>
 
-        {/* Header - Terminal style */}
+        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mb-8"
         >
-          <div className="flex items-center gap-2 mb-4 font-mono text-sm text-muted-foreground">
-            <Terminal className="h-4 w-4 text-[#FB651E]" />
-            <span>$ analyze --all-batches --verbose</span>
-          </div>
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">
-            <span className="text-[#FB651E]">&gt;</span>{' '}
-            <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent">
-              All Batches Analytics
-            </span>
-          </h1>
-          <p className="text-muted-foreground font-mono">
-            Comprehensive trends and insights across all YC batches
-          </p>
+          <PageHeader
+            title="All Batches Analytics"
+            subtitle="Comprehensive trends and insights across all YC batches"
+          />
         </motion.div>
 
         {/* Key Metrics Grid */}
@@ -149,48 +136,48 @@ export function AllBatchesPage() {
           className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
         >
           <motion.div variants={item}>
-            <HackerCard glowColor="orange" className="p-4">
+            <HackerCard className="p-4">
               <div className="flex items-center gap-2 mb-2">
-                <Calendar className="h-4 w-4 text-[#FB651E]" />
-                <span className="text-xs font-mono text-muted-foreground">batches</span>
+                <Calendar className="h-4 w-4 text-[#FF6600]" />
+                <span className="text-xs text-muted-foreground">Batches</span>
               </div>
-              <div className="text-2xl md:text-3xl font-bold font-mono text-[#FB651E]">
+              <div className="text-2xl md:text-3xl font-bold font-mono tabular-nums text-[var(--w-accent-ink)]">
                 {batchStats.totalBatches}
               </div>
             </HackerCard>
           </motion.div>
 
           <motion.div variants={item}>
-            <HackerCard glowColor="blue" className="p-4">
+            <HackerCard className="p-4">
               <div className="flex items-center gap-2 mb-2">
-                <Users className="h-4 w-4 text-blue-500" />
-                <span className="text-xs font-mono text-muted-foreground">avg size</span>
+                <Users className="h-4 w-4 text-[#FF6600]" />
+                <span className="text-xs text-muted-foreground">Average size</span>
               </div>
-              <div className="text-2xl md:text-3xl font-bold font-mono text-blue-500">
+              <div className="text-2xl md:text-3xl font-bold font-mono tabular-nums text-foreground">
                 {batchStats.avgBatchSize}
               </div>
             </HackerCard>
           </motion.div>
 
           <motion.div variants={item}>
-            <HackerCard glowColor="green" className="p-4">
+            <HackerCard className="p-4">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className="h-4 w-4 text-emerald-500" />
-                <span className="text-xs font-mono text-muted-foreground">growth</span>
+                <span className="text-xs text-muted-foreground">Growth</span>
               </div>
-              <div className="text-2xl md:text-3xl font-bold font-mono text-emerald-500">
+              <div className="text-2xl md:text-3xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                 {batchStats.growthRate > 0 ? '+' : ''}{batchStats.growthRate.toFixed(1)}%
               </div>
             </HackerCard>
           </motion.div>
 
           <motion.div variants={item}>
-            <HackerCard glowColor="purple" className="p-4">
+            <HackerCard className="p-4">
               <div className="flex items-center gap-2 mb-2">
-                <Building2 className="h-4 w-4 text-violet-500" />
-                <span className="text-xs font-mono text-muted-foreground">largest</span>
+                <Building2 className="h-4 w-4 text-[#FF6600]" />
+                <span className="text-xs text-muted-foreground">Largest batch</span>
               </div>
-              <div className="text-2xl md:text-3xl font-bold font-mono text-violet-500">
+              <div className="text-2xl md:text-3xl font-bold font-mono tabular-nums text-foreground">
                 {batchStats.largestBatch.count}
               </div>
             </HackerCard>
@@ -204,12 +191,11 @@ export function AllBatchesPage() {
           transition={{ delay: 0.2 }}
           className="mb-8"
         >
-          <HackerCard glowColor="orange" className="p-6">
-            <div className="flex items-center gap-2 mb-4 font-mono">
-              <TrendingUp className="h-5 w-5 text-[#FB651E]" />
-              <span className="text-muted-foreground">$</span>
-              <h3 className="font-bold">Batch Size Evolution</h3>
-              <span className="text-xs text-muted-foreground ml-auto">oldest → newest</span>
+          <HackerCard className="p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <TrendingUp className="h-5 w-5 text-[#FF6600]" />
+              <h3 className="font-semibold">Batch Size Evolution</h3>
+              <span className="text-xs text-muted-foreground ml-auto">Oldest → newest</span>
             </div>
 
             <div className="w-full h-[280px] relative">
@@ -244,8 +230,8 @@ export function AllBatchesPage() {
                         y={y}
                         width={barWidth * 0.8}
                         height={barHeight}
-                        fill="#FB651E"
-                        opacity="0.8"
+                        fill="#FF6600"
+                        opacity="0.85"
                         className="hover:opacity-100 transition-opacity"
                       >
                         <title>{batch.name}: {batch.count} companies</title>
@@ -256,16 +242,19 @@ export function AllBatchesPage() {
               </svg>
 
               {/* X-axis labels */}
-              <div className="absolute -bottom-6 left-0 right-0 flex justify-between px-2 text-xs text-muted-foreground font-mono">
+              <div className="absolute -bottom-6 left-0 right-0 flex justify-between px-2 text-xs text-muted-foreground font-mono tabular-nums">
                 {chartData[0] && <span>{batchToShortFormat(chartData[0].name)}</span>}
                 {chartData[Math.floor(chartData.length / 2)] && <span>{batchToShortFormat(chartData[Math.floor(chartData.length / 2)].name)}</span>}
                 {chartData[chartData.length - 1] && <span>{batchToShortFormat(chartData[chartData.length - 1].name)}</span>}
               </div>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-border flex items-center gap-2 text-xs font-mono text-muted-foreground">
-              <span className="text-[#FB651E]">&gt;</span>
-              Range: {batchStats.smallestBatch.count} - {batchStats.largestBatch.count} companies per batch
+            <div className="mt-8 pt-4 border-t border-border flex items-center gap-2 text-xs text-muted-foreground">
+              Range:{' '}
+              <span className="font-mono tabular-nums text-foreground">
+                {batchStats.smallestBatch.count} – {batchStats.largestBatch.count}
+              </span>{' '}
+              companies per batch
             </div>
           </HackerCard>
         </motion.div>
@@ -293,11 +282,10 @@ export function AllBatchesPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3 }}
           >
-            <HackerCard glowColor="blue" className="p-6 h-full">
-              <div className="flex items-center gap-2 mb-4 font-mono">
-                <Briefcase className="h-5 w-5 text-blue-500" />
-                <span className="text-muted-foreground">$</span>
-                <h3 className="font-bold">Top Industries</h3>
+            <HackerCard className="p-6 h-full">
+              <div className="flex items-center gap-2 mb-4">
+                <Briefcase className="h-5 w-5 text-[#FF6600]" />
+                <h3 className="font-semibold">Top Industries</h3>
               </div>
 
               <div className="space-y-3">
@@ -306,16 +294,17 @@ export function AllBatchesPage() {
                   return (
                     <div key={item.industry}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm font-mono truncate flex-1 pr-2">
-                          <span className="text-muted-foreground text-xs">{index + 1}.</span> {item.industry}
+                        <span className="text-sm truncate flex-1 pr-2">
+                          <span className="text-muted-foreground text-xs font-mono tabular-nums mr-1">{index + 1}.</span>
+                          {item.industry}
                         </span>
                         <span className="text-xs text-muted-foreground font-mono tabular-nums">
                           {item.count.toLocaleString()}
                         </span>
                       </div>
-                      <div className="h-1.5 bg-muted/30 overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <motion.div
-                          className="h-full bg-blue-500"
+                          className="h-full rounded-full bg-[#FF6600]"
                           initial={{ width: 0 }}
                           animate={{ width: `${percentage}%` }}
                           transition={{ duration: 0.8, delay: 0.3 + index * 0.05 }}
@@ -334,11 +323,10 @@ export function AllBatchesPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3 }}
           >
-            <HackerCard glowColor="purple" className="p-6 h-full">
-              <div className="flex items-center gap-2 mb-4 font-mono">
-                <Globe2 className="h-5 w-5 text-violet-500" />
-                <span className="text-muted-foreground">$</span>
-                <h3 className="font-bold">Top Countries</h3>
+            <HackerCard className="p-6 h-full">
+              <div className="flex items-center gap-2 mb-4">
+                <Globe2 className="h-5 w-5 text-[#FF6600]" />
+                <h3 className="font-semibold">Top Countries</h3>
               </div>
 
               <div className="space-y-3">
@@ -347,16 +335,17 @@ export function AllBatchesPage() {
                   return (
                     <div key={item.country}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm font-mono truncate flex-1 pr-2">
-                          <span className="text-muted-foreground text-xs">{index + 1}.</span> {item.country}
+                        <span className="text-sm truncate flex-1 pr-2">
+                          <span className="text-muted-foreground text-xs font-mono tabular-nums mr-1">{index + 1}.</span>
+                          {item.country}
                         </span>
                         <span className="text-xs text-muted-foreground font-mono tabular-nums">
                           {item.count.toLocaleString()}
                         </span>
                       </div>
-                      <div className="h-1.5 bg-muted/30 overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <motion.div
-                          className="h-full bg-violet-500"
+                          className="h-full rounded-full bg-[#FF6600]"
                           initial={{ width: 0 }}
                           animate={{ width: `${percentage}%` }}
                           transition={{ duration: 0.8, delay: 0.3 + index * 0.05 }}
@@ -376,23 +365,24 @@ export function AllBatchesPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
         >
-          <HackerCard glowColor="green" className="p-6">
-            <div className="flex items-center gap-2 mb-4 font-mono">
-              <Calendar className="h-5 w-5 text-emerald-500" />
-              <span className="text-muted-foreground">$</span>
-              <h3 className="font-bold">Complete Batch History</h3>
-              <span className="text-xs text-muted-foreground ml-auto">{batchStats.totalBatches} batches</span>
+          <HackerCard className="p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Calendar className="h-5 w-5 text-[#FF6600]" />
+              <h3 className="font-semibold">Complete Batch History</h3>
+              <span className="text-xs text-muted-foreground font-mono tabular-nums ml-auto">
+                {batchStats.totalBatches} batches
+              </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full font-mono text-sm">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="text-left py-3 px-2 text-xs text-muted-foreground font-mono">#</th>
-                    <th className="text-left py-3 px-2 text-xs text-muted-foreground font-mono">batch</th>
-                    <th className="text-left py-3 px-2 text-xs text-muted-foreground font-mono">short</th>
-                    <th className="text-right py-3 px-2 text-xs text-muted-foreground font-mono">companies</th>
-                    <th className="text-right py-3 px-2 text-xs text-muted-foreground font-mono">%</th>
+                    <th className="text-left py-3 px-2 text-xs font-medium text-muted-foreground">#</th>
+                    <th className="text-left py-3 px-2 text-xs font-medium text-muted-foreground">Batch</th>
+                    <th className="text-left py-3 px-2 text-xs font-medium text-muted-foreground">Code</th>
+                    <th className="text-right py-3 px-2 text-xs font-medium text-muted-foreground">Companies</th>
+                    <th className="text-right py-3 px-2 text-xs font-medium text-muted-foreground">Share</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -405,32 +395,32 @@ export function AllBatchesPage() {
                       <tr
                         key={batch.name}
                         className={`border-b border-border/50 hover:bg-muted/30 transition-colors ${
-                          isLargest ? 'bg-violet-500/5' : isNewest ? 'bg-[#FB651E]/5' : ''
+                          isLargest || isNewest ? 'bg-[#FF6600]/5' : ''
                         }`}
                       >
-                        <td className="py-3 px-2 text-muted-foreground">
+                        <td className="py-3 px-2 text-muted-foreground font-mono tabular-nums">
                           {index + 1}
                         </td>
-                        <td className="py-3 px-2">
+                        <td className="py-3 px-2 font-medium">
                           {batch.name}
                           {isLargest && (
-                            <span className="ml-2 px-2 py-0.5 bg-violet-500/20 text-violet-400 text-xs border border-violet-500/30">
-                              largest
+                            <span className="ml-2 px-2 py-0.5 rounded-md bg-[#FF6600]/10 text-[var(--w-accent-ink)] text-xs font-medium border border-[#FF6600]/25">
+                              Largest
                             </span>
                           )}
                           {isNewest && (
-                            <span className="ml-2 px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs border border-emerald-500/30">
-                              latest
+                            <span className="ml-2 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium border border-emerald-500/25">
+                              Latest
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-2 text-muted-foreground">
+                        <td className="py-3 px-2 text-muted-foreground font-mono">
                           {batchToShortFormat(batch.name)}
                         </td>
-                        <td className="py-3 px-2 text-right tabular-nums">
+                        <td className="py-3 px-2 text-right font-mono tabular-nums">
                           {batch.count.toLocaleString()}
                         </td>
-                        <td className="py-3 px-2 text-right text-muted-foreground tabular-nums">
+                        <td className="py-3 px-2 text-right text-muted-foreground font-mono tabular-nums">
                           {percentage}%
                         </td>
                       </tr>
@@ -442,15 +432,16 @@ export function AllBatchesPage() {
           </HackerCard>
         </motion.div>
 
-        {/* Terminal-style Footer */}
+        {/* Footer note */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
-          className="mt-8 border border-border p-4 bg-card/30"
+          className="mt-8 rounded-xl border border-border px-4 py-3 bg-card"
         >
-          <div className="font-mono text-xs text-muted-foreground">
-            <span className="text-[#FB651E]">&gt;</span> Showing analytics for {batchStats.totalBatches} batches spanning {batchStats.totalCompanies.toLocaleString()} companies
+          <div className="text-xs text-muted-foreground">
+            Showing analytics for <span className="font-mono tabular-nums text-foreground">{batchStats.totalBatches}</span> batches spanning{' '}
+            <span className="font-mono tabular-nums text-foreground">{batchStats.totalCompanies.toLocaleString()}</span> companies
           </div>
         </motion.div>
       </div>

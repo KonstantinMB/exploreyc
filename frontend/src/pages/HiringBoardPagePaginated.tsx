@@ -9,8 +9,7 @@ import { apiClient } from '../lib/api';
 import { JobCard } from '../components/hiring/JobCard';
 import { JobFilters } from '../components/hiring/JobFilters';
 import { HackerCard } from '../components/ui/hacker-card';
-import { DotPattern } from '../components/ui/dot-pattern';
-import { GridPattern } from '../components/ui/grid-pattern';
+import { PageHeader } from '../components/ui/PageHeader';
 import type { HiringFilters, JobWithCompany } from '../types/hiring';
 import type { HiringAnalytics } from '../types/hiring-analytics';
 
@@ -119,11 +118,8 @@ export function HiringBoardPagePaginated() {
         <meta name="keywords" content="YC jobs, startup careers, engineering jobs, product jobs, Y Combinator" />
       </Helmet>
 
-      <div className="relative min-h-screen bg-background">
-        <DotPattern className="pointer-events-none absolute inset-0 opacity-20" />
-        <GridPattern className="pointer-events-none absolute inset-0 opacity-5" />
-
-        <div className="relative z-10 px-0 py-6 sm:px-0 lg:px-0">
+      <div className="min-h-screen bg-background font-sans">
+        <div className="px-0 py-6 sm:px-0 lg:px-0">
           <div className="grid grid-cols-1 lg:grid-cols-[180px_1fr_180px] gap-2 lg:gap-2 max-w-7xl mx-auto">
             {/* Left Sidebar */}
             <motion.div
@@ -133,12 +129,12 @@ export function HiringBoardPagePaginated() {
               className="hidden lg:flex flex-col gap-4"
             >
               {/* Job Seeker Tips */}
-              <HackerCard glowColor="blue" className="p-4 sticky top-20">
+              <HackerCard className="p-4 sticky top-20">
                 <div className="flex items-center gap-2 mb-3">
-                  <Lightbulb className="h-4 w-4 text-blue-500" />
-                  <h3 className="font-mono text-sm font-semibold">Pro Tips</h3>
+                  <Lightbulb className="h-4 w-4 text-[#FF6600]" />
+                  <h3 className="text-sm font-semibold">Pro Tips</h3>
                 </div>
-                <ul className="space-y-2 text-xs font-mono text-muted-foreground">
+                <ul className="space-y-2 text-xs text-muted-foreground">
                   <li>• Filter by role to see targeted openings</li>
                   <li>• Sort by salary to find high-paying roles</li>
                   <li>• Check remote options for flexibility</li>
@@ -148,17 +144,19 @@ export function HiringBoardPagePaginated() {
 
               {/* Featured Hiring Companies */}
               {analytics?.topHiringCompanies && analytics.topHiringCompanies.length > 0 && (
-                <HackerCard glowColor="orange" className="p-4">
+                <HackerCard className="p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <Star className="h-4 w-4 text-[#FB651E]" />
-                    <h3 className="font-mono text-sm font-semibold">Top Hiring</h3>
+                    <Star className="h-4 w-4 text-[#FF6600]" />
+                    <h3 className="text-sm font-semibold">Top Hiring</h3>
                   </div>
-                  <p className="text-xs text-muted-foreground font-mono mb-3">Companies with most openings</p>
+                  <p className="text-xs text-muted-foreground mb-3">Companies with most openings</p>
                   <div className="space-y-2">
                     {analytics.topHiringCompanies.slice(0, 3).map((company) => (
-                      <Link key={company.id} to={`/company/${company.slug}`} className="text-xs border-b border-muted/20 pb-2 last:border-0 block hover:opacity-80 transition">
-                        <p className="font-semibold text-[#FB651E] truncate hover:underline">{company.name}</p>
-                        <p className="text-muted-foreground">{company.jobCount} positions</p>
+                      <Link key={company.id} to={`/company/${company.slug}`} className="text-xs border-b border-border/50 pb-2 last:border-0 block hover:opacity-80 transition">
+                        <p className="font-semibold text-[var(--w-accent-ink)] truncate hover:underline">{company.name}</p>
+                        <p className="text-muted-foreground">
+                          <span className="font-mono tabular-nums">{company.jobCount}</span> positions
+                        </p>
                       </Link>
                     ))}
                   </div>
@@ -172,24 +170,21 @@ export function HiringBoardPagePaginated() {
               <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mb-8 text-center"
               >
-                <div className="flex items-center justify-center gap-2 mb-2 font-mono text-sm text-muted-foreground">
-                  <span>$ exploreyc --hiring</span>
-                </div>
-                <h1 className="mb-3 text-3xl md:text-4xl font-bold font-mono [text-wrap:balance]">
-                  <span className="text-[#FB651E]">&gt;</span> YC Hiring Board
-                </h1>
-                <p className="text-sm md:text-base text-muted-foreground font-mono mb-4">
-                  Discover the latest job opportunities at Y Combinator funded companies
-                </p>
-                <Link
-                  to="/hiring/analytics"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-sm border border-[#FB651E]/50 text-[#FB651E] hover:bg-[#FB651E]/10 font-mono text-sm transition-colors"
-                >
-                  <BarChart3 className="h-4 w-4" />
-                  View Market Analytics →
-                </Link>
+                <PageHeader
+                  title="YC Hiring Board"
+                  subtitle="Discover the latest job opportunities at Y Combinator funded companies"
+                  actions={
+                    <Link
+                      to="/hiring/analytics"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-border text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      <BarChart3 className="h-4 w-4 text-[#FF6600]" />
+                      View Market Analytics
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  }
+                />
               </motion.div>
 
           {/* Stats Cards */}
@@ -202,34 +197,34 @@ export function HiringBoardPagePaginated() {
             {[
               {
                 icon: Briefcase,
-                label: 'Total Jobs',
-                value: paginatedData.total,
+                label: 'Total jobs',
+                value: paginatedData.total.toLocaleString(),
               },
               {
                 icon: Building2,
-                label: 'Companies Hiring',
-                value: stats.hiringCompanies || 0,
+                label: 'Companies hiring',
+                value: (stats.hiringCompanies || 0).toLocaleString(),
               },
               {
                 icon: TrendingUp,
-                label: 'Avg Salary',
+                label: 'Average salary',
                 value: stats.avgSalary ? `$${(stats.avgSalary / 1000).toFixed(0)}K` : 'N/A',
               },
               {
                 icon: Zap,
-                label: 'New This Week',
-                value: stats.newJobsThisWeek || 0,
+                label: 'New this week',
+                value: (stats.newJobsThisWeek || 0).toLocaleString(),
               },
             ].map((stat, i) => {
               const Icon = stat.icon;
               return (
                 <motion.div key={i} whileHover={{ y: -4 }} transition={{ duration: 0.3 }}>
-                  <HackerCard glowColor="orange" className="p-3 sm:p-4">
+                  <HackerCard className="p-3 sm:p-4">
                     <div className="flex items-center gap-2 sm:gap-3">
-                      <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-[#FB651E] flex-shrink-0" />
+                      <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-[#FF6600] flex-shrink-0" />
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">{stat.label}</p>
-                        <p className="text-lg sm:text-xl font-bold truncate">{stat.value}</p>
+                        <p className="text-lg sm:text-xl font-bold font-mono tabular-nums truncate">{stat.value}</p>
                       </div>
                     </div>
                   </HackerCard>
@@ -238,14 +233,14 @@ export function HiringBoardPagePaginated() {
             })}
           </motion.div>
 
-          {/* Filters + Sort - CompaniesBrowser-style Card layout */}
+          {/* Filters + Sort */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
             className="mb-6"
           >
-            <Card>
+            <Card className="rounded-xl border border-border bg-card">
               <CardContent className="pt-6">
                 <JobFilters
                   filters={filters}
@@ -257,7 +252,7 @@ export function HiringBoardPagePaginated() {
                   }}
                 />
 
-                {/* Sort - inline like CompaniesBrowser search row */}
+                {/* Sort */}
                 <div className="mt-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-t border-border pt-4">
                   <div className="flex flex-wrap gap-2">
                     {[
@@ -268,10 +263,10 @@ export function HiringBoardPagePaginated() {
                       <button
                         key={option.value}
                         onClick={() => handleSortChange(option.value)}
-                        className={`px-3 py-1.5 rounded-lg border transition-colors text-xs sm:text-sm whitespace-nowrap ${
+                        className={`px-3 py-1.5 rounded-md border transition-colors text-xs sm:text-sm font-medium whitespace-nowrap ${
                           sortBy === option.value
-                            ? 'bg-[#FB651E]/20 border-[#FB651E] text-[#FB651E]'
-                            : 'border-border text-muted-foreground hover:border-[#FB651E]/50'
+                            ? 'bg-[#FF6600]/10 border-[#FF6600] text-[var(--w-accent-ink)]'
+                            : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                         }`}
                       >
                         {option.label}
@@ -279,7 +274,7 @@ export function HiringBoardPagePaginated() {
                     ))}
                   </div>
                   <span className="text-xs sm:text-sm text-muted-foreground">
-                    {paginatedData.total.toLocaleString()} jobs found
+                    <span className="font-mono tabular-nums">{paginatedData.total.toLocaleString()}</span> jobs found
                   </span>
                 </div>
               </CardContent>
@@ -290,9 +285,9 @@ export function HiringBoardPagePaginated() {
           {isLoading ? (
             <div className="text-center py-12">
               <div className="inline-block animate-spin">
-                <Zap className="h-6 w-6 text-[#FB651E]" />
+                <Zap className="h-6 w-6 text-[#FF6600]" />
               </div>
-              <p className="mt-2 text-muted-foreground">Loading jobs...</p>
+              <p className="mt-2 text-muted-foreground">Loading jobs…</p>
             </div>
           ) : error ? (
             <div className="text-center py-12 text-red-500">
@@ -315,7 +310,7 @@ export function HiringBoardPagePaginated() {
                 ))}
               </motion.div>
 
-              {/* Pagination - CompaniesBrowser style: centered Prev | Page X of Y | Next */}
+              {/* Pagination */}
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -325,20 +320,21 @@ export function HiringBoardPagePaginated() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={!paginatedData.has_prev}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:border-[#FB651E]/50 transition-colors text-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-muted transition-colors text-sm font-medium"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Previous
                 </button>
 
                 <span className="flex items-center px-4 py-2 text-sm text-muted-foreground">
-                  Page {paginatedData.page} of {paginatedData.total_pages}
+                  Page <span className="font-mono tabular-nums mx-1">{paginatedData.page}</span> of{' '}
+                  <span className="font-mono tabular-nums ml-1">{paginatedData.total_pages}</span>
                 </span>
 
                 <button
                   onClick={() => setCurrentPage(p => Math.min(paginatedData.total_pages, p + 1))}
                   disabled={!paginatedData.has_next}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:border-[#FB651E]/50 transition-colors text-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-muted transition-colors text-sm font-medium"
                 >
                   Next
                   <ChevronRight className="h-4 w-4" />
@@ -356,35 +352,38 @@ export function HiringBoardPagePaginated() {
               className="hidden lg:flex flex-col gap-4"
             >
               {/* Live Stats Card */}
-              <HackerCard glowColor="purple" className="p-4 sticky top-20">
+              <HackerCard className="p-4 sticky top-20">
                 <div className="flex items-center gap-2 mb-3">
-                  <TrendingUp className="h-4 w-4 text-violet-500" />
-                  <h3 className="font-mono text-sm font-semibold">Live Stats</h3>
+                  <TrendingUp className="h-4 w-4 text-[#FF6600]" />
+                  <h3 className="text-sm font-semibold">Live Stats</h3>
                 </div>
-                <div className="space-y-3 text-xs font-mono">
+                <div className="space-y-3 text-xs">
                   <div>
-                    <p className="text-muted-foreground mb-1">Total Jobs</p>
-                    <p className="font-bold text-[#FB651E]">{paginatedData.total.toLocaleString()}</p>
+                    <p className="text-muted-foreground mb-1">Total jobs</p>
+                    <p className="font-bold font-mono tabular-nums text-[var(--w-accent-ink)]">{paginatedData.total.toLocaleString()}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground mb-1">Companies</p>
-                    <p className="font-bold text-violet-500">{stats.hiringCompanies || 0}</p>
+                    <p className="font-bold font-mono tabular-nums text-foreground">{stats.hiringCompanies || 0}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground mb-1">Avg Salary</p>
-                    <p className="font-bold text-orange-500">{stats.avgSalary ? `$${(stats.avgSalary / 1000).toFixed(0)}K` : 'N/A'}</p>
+                    <p className="text-muted-foreground mb-1">Average salary</p>
+                    <p className="font-bold font-mono tabular-nums text-foreground">{stats.avgSalary ? `$${(stats.avgSalary / 1000).toFixed(0)}K` : 'N/A'}</p>
                   </div>
                 </div>
               </HackerCard>
 
               {/* View Analytics CTA */}
-              <HackerCard glowColor="orange" className="p-4">
-                <h3 className="font-mono text-sm font-semibold mb-3">Market Insights</h3>
-                <Link to="/hiring/analytics" className="inline-flex items-center gap-2 w-full justify-center px-3 py-2 bg-[#FB651E]/20 text-[#FB651E] rounded text-xs font-mono hover:bg-[#FB651E]/30 transition mb-3">
+              <HackerCard className="p-4">
+                <h3 className="text-sm font-semibold mb-3">Market Insights</h3>
+                <Link
+                  to="/hiring/analytics"
+                  className="inline-flex items-center gap-2 w-full justify-center px-3 py-2 rounded-md bg-[#ff6600] text-black font-semibold text-xs hover:bg-[#ff8030] transition-colors mb-3"
+                >
                   View Analytics
                   <ArrowRight className="h-3 w-3" />
                 </Link>
-                <p className="text-xs text-muted-foreground font-mono text-center">
+                <p className="text-xs text-muted-foreground text-center">
                   Explore salary trends and market data
                 </p>
               </HackerCard>
