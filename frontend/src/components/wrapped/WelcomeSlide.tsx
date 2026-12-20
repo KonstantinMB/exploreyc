@@ -17,55 +17,34 @@ export function WelcomeSlide({ batch, totalCompanies }: WelcomeSlideProps) {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="relative space-y-8 max-w-2xl z-10"
+        className="relative space-y-8 max-w-2xl z-10 font-sans"
       >
-        {/* Custom YC Logo SVG - Geometric */}
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.1 }}
-          className="relative w-24 h-24 mx-auto"
+          className="relative w-20 h-20 mx-auto"
         >
-          {/* Custom SVG geometric Y */}
-          <svg viewBox="0 0 100 100" className="w-full h-full">
-            <defs>
-              <linearGradient id="ycGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FB651E" />
-                <stop offset="100%" stopColor="#E65C00" />
-              </linearGradient>
-            </defs>
-            {/* Square border */}
-            <rect x="2" y="2" width="96" height="96" fill="url(#ycGradient)" rx="8" />
-            {/* Y shape made of lines */}
-            <path
-              d="M 30 25 L 50 50 M 70 25 L 50 50 M 50 50 L 50 75"
-              stroke="white"
-              strokeWidth="8"
-              strokeLinecap="square"
-              fill="none"
-            />
-          </svg>
+          <img src="/yc-logo.png" alt="Y Combinator" className="w-20 h-20 rounded-xl mx-auto" />
         </motion.div>
 
-        {/* Terminal prompt */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.2 }}
-          className="font-mono text-sm text-muted-foreground"
+          className="font-mono text-xs uppercase tracking-wider text-[var(--w-accent-ink)]"
         >
-          $ batch-wrapped --name={batch.toLowerCase().replace(' ', '-')}
+          Batch Wrapped · {batch}
         </motion.div>
 
-        {/* Batch Name with terminal style */}
         <div className="space-y-4">
           <motion.h1
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: 0.3 }}
-            className="text-6xl md:text-7xl font-bold font-mono"
+            className="text-5xl md:text-6xl font-semibold tracking-tight text-foreground"
           >
-            <span className="text-[#FB651E]">&gt;</span> {batch}
+            {batch}
           </motion.h1>
 
           <motion.h2

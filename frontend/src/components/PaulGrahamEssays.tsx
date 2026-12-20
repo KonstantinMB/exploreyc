@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ExternalLink, Sparkles, RefreshCw } from 'lucide-react';
+import { BookOpen, ExternalLink, Sparkles, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
-import { PGEssaysSVG } from './illustrations/CustomSVGs';
 
 interface Essay {
   title: string;
@@ -46,18 +45,18 @@ export function PaulGrahamEssays() {
   };
 
   return (
-    <Card className="border-[#FB651E]/20 bg-gradient-to-br from-background to-[#FB651E]/5">
+    <Card className="border-border bg-card rounded-xl">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <PGEssaysSVG className="h-6 w-6" />
+          <CardTitle className="flex items-center gap-2 font-sans font-semibold tracking-tight">
+            <BookOpen className="h-5 w-5 text-[var(--w-accent-ink)]" />
             Paul Graham Essays
           </CardTitle>
           <Button
             variant="ghost"
             size="sm"
             onClick={getRandomEssay}
-            className="text-[#FB651E] hover:bg-[#FB651E]/10"
+            className="text-[var(--w-accent-ink)] hover:bg-[#FF6600]/10"
           >
             <RefreshCw className="h-4 w-4 mr-2" />
             Random
