@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { PaulGrahamEssays } from '../components/PaulGrahamEssays';
 import { EmailSubscription } from '../components/EmailSubscription';
-import { DataInsightsSVG } from '../components/illustrations/CustomSVGs';
 import { PageHeader, SectionHeader } from '../components/ui/PageHeader';
 import { TrendingUp, ArrowRight, Wrench, Map } from 'lucide-react';
 
@@ -17,16 +16,11 @@ export function FoundersPage() {
       <div className="container mx-auto px-4 py-12">
         {/* Header */}
         <div className="max-w-6xl mx-auto mb-10">
-          <div className="flex items-start gap-4">
-            <DataInsightsSVG className="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 mt-1" />
-            <div className="flex-1 min-w-0">
-              <PageHeader
-                className="mb-0"
-                title="For Founders"
-                subtitle="Paul Graham essays and daily YC updates"
-              />
-            </div>
-          </div>
+          <PageHeader
+            className="mb-0"
+            title="For Founders"
+            subtitle="Paul Graham essays and daily YC updates"
+          />
         </div>
 
         {/* Founder Tools - Quick Links */}

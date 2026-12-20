@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Sparkles, TrendingUp, Flame } from 'lucide-react';
+import { ArrowRight, Check, Sparkles, TrendingUp, Flame, SearchCheck, Gift } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { IdeaValidatorIcon, BatchWrappedIcon, FundraisingTrackerIcon } from '../components/ToolsIcons';
 import { useApp } from '../contexts/AppContext';
 import { getSecondMostRecentBatch, batchToShortFormat } from '../lib/batchUtils';
 
@@ -55,7 +54,7 @@ export function ToolsPage() {
                 <div className="flex flex-col h-full">
                   <div className="flex items-start justify-between mb-6">
                     <div className="w-12 h-12 rounded-xl border border-border bg-muted/40 flex items-center justify-center text-[var(--w-accent-ink)]">
-                      <IdeaValidatorIcon className="w-6 h-6" />
+                      <SearchCheck className="w-6 h-6" />
                     </div>
                     <span className="px-2.5 py-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-mono tabular-nums font-medium">
                       LIVE
@@ -109,7 +108,7 @@ export function ToolsPage() {
                   <div className="flex flex-col h-full">
                     <div className="flex items-start justify-between mb-6">
                       <div className="w-12 h-12 rounded-xl border border-border bg-muted/40 flex items-center justify-center text-[var(--w-accent-ink)]">
-                        <BatchWrappedIcon className="w-6 h-6" />
+                        <Gift className="w-6 h-6" />
                       </div>
                       <span className="px-2.5 py-1 rounded-md border border-border bg-muted/40 text-[var(--w-accent-ink)] text-xs font-mono tabular-nums font-medium inline-flex items-center gap-1">
                         <Sparkles className="w-3 h-3" />
@@ -218,7 +217,7 @@ export function ToolsPage() {
                 <div className="flex flex-col h-full">
                   <div className="flex items-start justify-between mb-6">
                     <div className="w-12 h-12 rounded-xl border border-border bg-muted/40 flex items-center justify-center text-[var(--w-accent-ink)]">
-                      <FundraisingTrackerIcon className="w-6 h-6" />
+                      <TrendingUp className="w-6 h-6" />
                     </div>
                     <span className="px-2.5 py-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-mono tabular-nums font-medium inline-flex items-center gap-1">
                       <TrendingUp className="w-3 h-3" />
