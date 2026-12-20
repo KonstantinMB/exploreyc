@@ -1519,7 +1519,8 @@ class DatabasePostgres:
     def get_recent_changes(
         self,
         hours: int = 24,
-        change_types: Optional[List[str]] = None
+        change_types: Optional[List[str]] = None,
+        limit: Optional[int] = None,
     ) -> List[Dict]:
         """
         Get recent changes from the change log
@@ -1527,6 +1528,7 @@ class DatabasePostgres:
         Args:
             hours: Number of hours to look back (default: 24)
             change_types: Optional list of change types to filter by
+            limit: Optional maximum number of rows to return
 
         Returns:
             List of change records with company details
@@ -1550,7 +1552,7 @@ class DatabasePostgres:
                         cc.changed_at
                     FROM company_changes cc
                     JOIN companies c ON c.id = cc.company_id
-                    WHERE cc.changed_at >= NOW() - INTERVAL '%s hours'
+                    WHERE cc.changed_at >= NOW() - (%s * INTERVAL '1 hour')
                 """
                 params = [hours]
 
@@ -1559,6 +1561,9 @@ class DatabasePostgres:
                     params.append(change_types)
 
                 query += " ORDER BY cc.changed_at DESC"
+                if limit is not None:
+                    query += " LIMIT %s"
+                    params.append(int(limit))
 
                 cur.execute(query, params)
                 return [dict(row) for row in cur.fetchall()]
@@ -3643,6 +3648,42 @@ class DatabasePostgres:
                     "UPDATE world_promotions SET status = 'revoked' WHERE id = %s",
                     (promo_id,))
                 return cur.rowcount > 0
+
+    def increment_world_plot_metric(self, plot_id: int, metric: str) -> bool:
+        """Atomically increment views_count ('view') or outbound_clicks ('click') on a plot."""
+        col = {"view": "views_count", "click": "outbound_clicks"}.get(metric)
+        if not col:
+            raise ValueError(f"Unsupported plot metric: {metric!r}")
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"UPDATE world_plots SET {col} = {col} + 1 WHERE id = %s",
+                    (plot_id,))
+                return cur.rowcount > 0
+
+    def increment_world_promotion_metric(self, promo_id: int, metric: str) -> bool:
+        """Atomically increment impressions_count ('view') or clicks_count ('click') on a promotion."""
+        col = {"view": "impressions_count", "click": "clicks_count"}.get(metric)
+        if not col:
+            raise ValueError(f"Unsupported promotion metric: {metric!r}")
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"UPDATE world_promotions SET {col} = {col} + 1 WHERE id = %s",
+                    (promo_id,))
+                return cur.rowcount > 0
+
+    def list_world_promotions(self, limit: int = 100) -> List[Dict]:
+        """Active and recent promotions/sponsors across all pools for admin inspection."""
+        with self.get_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(
+                    """SELECT pr.*, pl.name AS plot_name, pl.logo_url AS plot_logo_url
+                       FROM world_promotions pr
+                       LEFT JOIN world_plots pl ON pl.id = pr.plot_id
+                       ORDER BY pr.created_at DESC, pr.id DESC
+                       LIMIT %s""", (int(limit),))
+                return [dict(r) for r in cur.fetchall()]
 
     def get_world_plots_for_user(self, user_id: int) -> List[Dict]:
         """All plots owned by a user (any status), newest first, with

@@ -36,11 +36,12 @@ import re
 import secrets
 import unicodedata
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+import ratelimit
 import world_audience
 from password_utils import hash_token
 from world_constants import (
@@ -597,6 +598,15 @@ class BeatRequest(BaseModel):
     session_id: str = Field(..., min_length=8, max_length=64)
 
 
+class PromotionTrackRequest(BaseModel):
+    event: Literal["view", "click"]
+    placement: Optional[str] = Field(None, max_length=64)
+
+
+class PlotTrackRequest(BaseModel):
+    event: Literal["view", "click"]
+
+
 # ---------------------------------------------------------------------------
 # Response shaping
 # ---------------------------------------------------------------------------
@@ -645,6 +655,9 @@ def _public_plot(plot: dict, is_mine: Optional[bool] = None) -> dict:
     }
     if is_mine is not None:
         out["is_mine"] = is_mine
+    if is_mine is True:
+        out["views_count"] = int(plot.get("views_count") or 0)
+        out["outbound_clicks"] = int(plot.get("outbound_clicks") or 0)
     return out
 
 
@@ -1293,6 +1306,7 @@ def create_world_router(db, verify_dev_session, verify_admin_session=None) -> AP
         for pr in promos:
             if pr["kind"] == "featured":
                 featured.append({
+                    "id": pr["id"],
                     "plot_id": pr["plot_id"],
                     "name": pr.get("plot_name") or pr.get("label"),
                     "logo_url": pr.get("plot_logo_url") or pr.get("logo_url"),
@@ -1300,10 +1314,39 @@ def create_world_router(db, verify_dev_session, verify_admin_session=None) -> AP
                 })
             else:
                 sponsors.append({
+                    "id": pr["id"],
                     "label": pr.get("label"), "url": pr.get("url"),
                     "logo_url": pr.get("logo_url"), "ends_at": pr["ends_at"],
                 })
         return {"featured": featured, "sponsors": sponsors}
+
+    @router.post("/api/world/promotions/{promo_id}/track")
+    def world_promotion_track(promo_id: int, payload: PromotionTrackRequest, request: Request):
+        ip = request.client.host if request.client else "unknown"
+        allowed, retry = ratelimit.check_rate_limit(f"world:promo_track:{ip}", 60, 60)
+        if not allowed:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many tracking requests",
+                headers={"Retry-After": str(retry)},
+            )
+        if not db.increment_world_promotion_metric(promo_id, payload.event):
+            raise HTTPException(status_code=404, detail="Promotion not found")
+        return {"ok": True}
+
+    @router.post("/api/world/plots/{plot_id}/track")
+    def world_plot_track(plot_id: int, payload: PlotTrackRequest, request: Request):
+        ip = request.client.host if request.client else "unknown"
+        allowed, retry = ratelimit.check_rate_limit(f"world:plot_track:{ip}", 60, 60)
+        if not allowed:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many tracking requests",
+                headers={"Retry-After": str(retry)},
+            )
+        if not db.increment_world_plot_metric(plot_id, payload.event):
+            raise HTTPException(status_code=404, detail="Plot not found")
+        return {"ok": True}
 
     @router.get("/api/world/claimed")
     def world_claimed(session_id: str = ""):
@@ -1679,6 +1722,29 @@ def create_world_router(db, verify_dev_session, verify_admin_session=None) -> AP
             country_iso: Optional[str] = None  # None = global
             starts_at: Optional[datetime] = None
             ends_at: datetime
+
+        @router.get("/api/admin/world/promotions")
+        def admin_list_promotions(limit: int = 100, _: dict = Depends(verify_admin_session)):
+            rows = db.list_world_promotions(limit=max(1, min(limit, 500)))
+            return {
+                "promotions": [{
+                    "id": pr["id"],
+                    "kind": pr["kind"],
+                    "plot_id": pr.get("plot_id"),
+                    "plot_name": pr.get("plot_name"),
+                    "label": pr.get("label"),
+                    "url": pr.get("url"),
+                    "logo_url": pr.get("logo_url") or pr.get("plot_logo_url"),
+                    "country_iso": pr.get("country_iso"),
+                    "starts_at": pr.get("starts_at"),
+                    "ends_at": pr.get("ends_at"),
+                    "amount_cents": pr.get("amount_cents", 0),
+                    "status": pr.get("status"),
+                    "impressions_count": int(pr.get("impressions_count") or 0),
+                    "clicks_count": int(pr.get("clicks_count") or 0),
+                    "created_at": pr.get("created_at"),
+                } for pr in rows]
+            }
 
         @router.post("/api/admin/world/promotions")
         def admin_create_sponsor(payload: SponsorSlotRequest,

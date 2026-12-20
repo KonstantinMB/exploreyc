@@ -435,6 +435,8 @@ class Database:
                     total_cents INTEGER NOT NULL DEFAULT 0,
                     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending')),
                     founding INTEGER NOT NULL DEFAULT 0,
+                    views_count INTEGER NOT NULL DEFAULT 0,
+                    outbound_clicks INTEGER NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (user_id) REFERENCES api_users(id),
@@ -474,6 +476,8 @@ class Database:
                     amount_cents INTEGER NOT NULL DEFAULT 0,
                     stripe_session_id TEXT UNIQUE,
                     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'revoked')),
+                    impressions_count INTEGER NOT NULL DEFAULT 0,
+                    clicks_count INTEGER NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (plot_id) REFERENCES world_plots(id),
                     FOREIGN KEY (user_id) REFERENCES api_users(id),
@@ -594,13 +598,30 @@ class Database:
             if col not in existing:
                 cursor.execute(f"ALTER TABLE companies ADD COLUMN {col} {ddl}")
 
-        # ExploreYC World: `founding` on an older world_plots table. Must run
-        # before the index pass, which builds a partial index on this column.
+        # ExploreYC World: `founding` and analytics columns on older tables.
+        # Must run before the index pass, which builds a partial index on founding.
         world_plot_cols = {row[1] for row in
                            cursor.execute("PRAGMA table_info(world_plots)").fetchall()}
-        if world_plot_cols and "founding" not in world_plot_cols:
-            cursor.execute(
-                "ALTER TABLE world_plots ADD COLUMN founding INTEGER NOT NULL DEFAULT 0")
+        if world_plot_cols:
+            if "founding" not in world_plot_cols:
+                cursor.execute(
+                    "ALTER TABLE world_plots ADD COLUMN founding INTEGER NOT NULL DEFAULT 0")
+            if "views_count" not in world_plot_cols:
+                cursor.execute(
+                    "ALTER TABLE world_plots ADD COLUMN views_count INTEGER NOT NULL DEFAULT 0")
+            if "outbound_clicks" not in world_plot_cols:
+                cursor.execute(
+                    "ALTER TABLE world_plots ADD COLUMN outbound_clicks INTEGER NOT NULL DEFAULT 0")
+
+        world_promo_cols = {row[1] for row in
+                            cursor.execute("PRAGMA table_info(world_promotions)").fetchall()}
+        if world_promo_cols:
+            if "impressions_count" not in world_promo_cols:
+                cursor.execute(
+                    "ALTER TABLE world_promotions ADD COLUMN impressions_count INTEGER NOT NULL DEFAULT 0")
+            if "clicks_count" not in world_promo_cols:
+                cursor.execute(
+                    "ALTER TABLE world_promotions ADD COLUMN clicks_count INTEGER NOT NULL DEFAULT 0")
 
         # Backfill provenance for pre-existing (YC) rows
         cursor.execute("UPDATE companies SET source='yc' WHERE source IS NULL")
@@ -1303,7 +1324,8 @@ class Database:
     def get_recent_changes(
         self,
         hours: int = 24,
-        change_types: Optional[List[str]] = None
+        change_types: Optional[List[str]] = None,
+        limit: Optional[int] = None,
     ) -> List[Dict]:
         """Get recent changes from the change log"""
         with self.get_connection() as conn:
@@ -1335,6 +1357,9 @@ class Database:
                 params.extend(change_types)
 
             query += " ORDER BY cc.changed_at DESC"
+            if limit is not None:
+                query += " LIMIT ?"
+                params.append(int(limit))
 
             cursor.execute(query, params)
             return [dict(row) for row in cursor.fetchall()]
@@ -3157,6 +3182,39 @@ class Database:
                 "UPDATE world_promotions SET status = 'revoked' WHERE id = ?",
                 (promo_id,))
             return cursor.rowcount > 0
+
+    def increment_world_plot_metric(self, plot_id: int, metric: str) -> bool:
+        """Atomically increment views_count ('view') or outbound_clicks ('click') on a plot."""
+        col = {"view": "views_count", "click": "outbound_clicks"}.get(metric)
+        if not col:
+            raise ValueError(f"Unsupported plot metric: {metric!r}")
+        with self.get_connection() as conn:
+            cursor = conn.execute(
+                f"UPDATE world_plots SET {col} = {col} + 1 WHERE id = ?",
+                (plot_id,))
+            return cursor.rowcount > 0
+
+    def increment_world_promotion_metric(self, promo_id: int, metric: str) -> bool:
+        """Atomically increment impressions_count ('view') or clicks_count ('click') on a promotion."""
+        col = {"view": "impressions_count", "click": "clicks_count"}.get(metric)
+        if not col:
+            raise ValueError(f"Unsupported promotion metric: {metric!r}")
+        with self.get_connection() as conn:
+            cursor = conn.execute(
+                f"UPDATE world_promotions SET {col} = {col} + 1 WHERE id = ?",
+                (promo_id,))
+            return cursor.rowcount > 0
+
+    def list_world_promotions(self, limit: int = 100) -> List[Dict]:
+        """Active and recent promotions/sponsors across all pools for admin inspection."""
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                '''SELECT pr.*, pl.name AS plot_name, pl.logo_url AS plot_logo_url
+                   FROM world_promotions pr
+                   LEFT JOIN world_plots pl ON pl.id = pr.plot_id
+                   ORDER BY pr.created_at DESC, pr.id DESC
+                   LIMIT ?''', (int(limit),)).fetchall()
+            return [dict(r) for r in rows]
 
     def get_world_plots_for_user(self, user_id: int) -> List[Dict]:
         """All plots owned by a user (any status), newest first, with

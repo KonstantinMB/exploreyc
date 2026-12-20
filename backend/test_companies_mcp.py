@@ -1,0 +1,226 @@
+"""Offline, production-path MCP integration tests. No DB, API key or outbound HTTP."""
+import asyncio
+import json
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+import ratelimit
+from company_cache import CompanyCache
+
+pytest.importorskip("mcp", reason="Install backend/requirements.txt to test the MCP connector")
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+from companies_mcp import create_mcp_router
+
+URL = "https://api.exploreyc.com/mcp"
+
+
+@pytest.fixture
+def app(monkeypatch):
+    monkeypatch.setattr(ratelimit, "_URL", None)
+    monkeypatch.setattr(ratelimit, "_mem", {})
+    cache = CompanyCache()
+    cache._build_cache([
+        dict(id=14, name="Reference", slug="reference", long_description="Uses DentalAI",
+             country="Germany", batch="Winter 2024", industry="B2B", subindustry="Analytics",
+             is_hiring=0, founders="Elena Vance", tags='["Enterprise", "Analytics"]'),
+        dict(id=17, name="DentalAI", slug="dental-ai", country="Bulgaria", industry="Healthcare",
+             subindustry="Dental Tech", batch="Winter 2024", team_size=4, is_hiring=1,
+             latitude=42.7, longitude=23.3, website="https://dentalai.example",
+             all_locations="Sofia, Bulgaria", stage="Seed",
+             tags='["AI", "Clinical"]', founders="Ana Petrova, Ivo Georgiev",
+             funding_total_usd=2_500_000,
+             long_description="Clinical software " + ("x" * 4500),
+             raw_json="SECRET", founder_email="SECRET", promoted=True, total_cents=999999),
+        dict(id=4000000007, source="producthunt", name="New launch", slug="new-launch",
+             industry="Healthcare", subindustry="Dental Tech", batch="Winter 2024",
+             country="Bulgaria", is_hiring=1, tags=["AI", "Imaging"],
+             one_liner="Clinical imaging copilot for dentists",
+             founders_names=["Boris Nikolov"]),
+        dict(id=5000000001, source="hackernews", name="MedAssist", slug="med-assist",
+             industry="Healthcare", batch="Summer 2024", country="United States",
+             is_hiring=0, one_liner="Clinical software workflow for clinics",
+             funding_total_usd=500_000),
+    ])
+    api = FastAPI()
+    api.include_router(create_mcp_router(cache))
+    return api
+
+
+@pytest.fixture
+def client(app):
+    with TestClient(app, headers={"Accept": "application/json, text/event-stream"}) as c:
+        yield c
+
+
+def call(client, name, **args):
+    response = client.post(URL, json={
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": name, "arguments": args},
+    })
+    assert response.status_code == 200 and not response.history
+    assert "SECRET" not in response.text
+    result = response.json()["result"]
+    if not result["isError"]:
+        assert result["structuredContent"] == json.loads(result["content"][0]["text"])
+    return result
+
+
+def test_official_sdk_round_trip(app):
+    async def check():
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app)) as client:
+                async with streamable_http_client(URL, http_client=client) as (read, write, _):
+                    async with ClientSession(read, write) as session:
+                        assert (await session.initialize()).serverInfo.name == "ExploreYC"
+                        tools = (await session.list_tools()).tools
+                        assert {tool.name for tool in tools} == {
+                            "search", "fetch", "search_companies", "explore_map",
+                            "compare_companies", "get_batch_insights",
+                            "get_company", "find_competitors", "search_founders",
+                            "get_hiring_companies", "get_market_landscape",
+                        }
+                        assert all(t.annotations.readOnlyHint and t.outputSchema for t in tools)
+                        result = await session.call_tool("search", {"query": "dentalai"})
+                        hit = result.structuredContent["results"][0]
+                        assert hit == {"id": "17", "title": "DentalAI",
+                                       "url": "https://exploreyc.com/company/dental-ai"}
+                        doc = (await session.call_tool("fetch", {"id": hit["id"]})).structuredContent
+                        assert doc["url"] == hit["url"]
+                        assert "Clinical software" in doc["text"] and "SECRET" not in doc["text"]
+
+    asyncio.run(asyncio.wait_for(check(), timeout=10))
+
+
+def test_directory_and_globe(client):
+    filters = dict(country="bulgaria", industry="healthcare", is_hiring=True)
+    data = call(client, "search_companies", **filters)["structuredContent"]
+    assert data["total_matches"] == 2 and data["mapped_in_results"] == 1
+    assert data["map_url"] == "https://exploreyc.com/world?ids=17,4000000007"
+    globe = call(client, "explore_map", **filters, limit=1)["structuredContent"]
+    assert globe["total_matches"] == 1
+    assert globe["map_url"] == "https://exploreyc.com/world?ids=17"
+    missing = call(client, "explore_map", source="producthunt")["structuredContent"]
+    assert missing["companies"] == [] and missing["map_url"] is None
+
+
+def test_batch_and_comparison(client):
+    data = call(client, "get_batch_insights", batch="winter 2024")["structuredContent"]
+    assert data == {"batch": "Winter 2024", "companies": 2, "hiring": 1,
+                    "top_industries": {"Healthcare": 1, "B2B": 1}}
+    rows = call(client, "compare_companies", ids=["4000000007", "17"])["structuredContent"]
+    assert [r["title"] for r in rows["companies"]] == ["New launch", "DentalAI"]
+
+
+@pytest.mark.parametrize("tool,args", [
+    ("search", {"query": " "}), ("search_companies", {"limit": 21}),
+    ("fetch", {"id": "333"}), ("compare_companies", {"ids": ["14", "14"]}),
+    ("get_batch_insights", {"batch": "Fake"}), ("unknown", {}),
+    ("get_company", {}), ("get_company", {"id": "not-a-number"}),
+    ("get_company", {"id": "999999"}), ("get_company", {"slug": "no-such-slug"}),
+    ("find_competitors", {}), ("find_competitors", {"company_id": "999999"}),
+    ("search_founders", {"query": " "}),
+])
+def test_bad_calls(client, tool, args):
+    assert call(client, tool, **args)["isError"]
+
+
+def test_get_company_by_id_and_slug(client):
+    by_id = call(client, "get_company", id="17")["structuredContent"]
+    assert by_id["title"] == "DentalAI"
+    assert by_id["website"] == "https://dentalai.example"
+    assert by_id["all_locations"] == "Sofia, Bulgaria"
+    assert by_id["stage"] == "Seed"
+    assert by_id["tags"] == ["AI", "Clinical"]
+    assert by_id["founders"] == ["Ana Petrova", "Ivo Georgiev"]
+    assert len(by_id["long_description"]) == 4000
+    assert "promoted" not in by_id and "total_cents" not in by_id
+
+    by_slug = call(client, "get_company", slug="DENTAL-AI")["structuredContent"]
+    assert by_slug["id"] == "17"
+    assert by_slug["founders"] == ["Ana Petrova", "Ivo Georgiev"]
+
+
+def test_find_competitors(client):
+    by_company = call(client, "find_competitors", company_id="17")["structuredContent"]
+    ids = [c["id"] for c in by_company["companies"]]
+    assert "17" not in ids  # seed company is excluded
+    # New launch shares Healthcare + Dental Tech + AI tag -> top match
+    assert ids[0] == "4000000007"
+    assert "5000000001" in ids
+
+    by_desc = call(client, "find_competitors", description="Clinical imaging dentists",
+                   source="producthunt")["structuredContent"]
+    assert [c["id"] for c in by_desc["companies"]] == ["4000000007"]
+
+
+def test_search_founders(client):
+    res = call(client, "search_founders", query="Ana Petrova")["structuredContent"]
+    assert [c["id"] for c in res["companies"]] == ["17"]
+
+    # Also searches founders_names and description/name, ranking founder metadata first
+    boris = call(client, "search_founders", query="Boris Nikolov")["structuredContent"]
+    assert [c["id"] for c in boris["companies"]] == ["4000000007"]
+
+    dental_mention = call(client, "search_founders", query="DentalAI")["structuredContent"]
+    # Exact company name match / bio mention still returned
+    assert [c["id"] for c in dental_mention["companies"]] == ["17", "14"]
+
+
+def test_get_hiring_companies(client):
+    all_hiring = call(client, "get_hiring_companies")["structuredContent"]
+    assert all_hiring["total_matches"] == 2
+    assert {c["id"] for c in all_hiring["companies"]} == {"17", "4000000007"}
+    assert all(c["is_hiring"] is True for c in all_hiring["companies"])
+
+    yc_only = call(client, "get_hiring_companies", source="yc")["structuredContent"]
+    assert [c["id"] for c in yc_only["companies"]] == ["17"]
+
+
+def test_get_market_landscape_and_no_paid_bias(client):
+    data = call(client, "get_market_landscape", industry="healthcare")["structuredContent"]
+    assert data["industry"] == "healthcare"
+    assert data["total_matches"] == 3
+    assert data["by_source"] == {"yc": 1, "producthunt": 1, "hackernews": 1}
+    assert data["top_countries"] == {"Bulgaria": 2, "United States": 1}
+    assert data["hiring"] == 2
+    assert data["funded"] == 2
+    assert data["top_batches"] == {"Winter 2024": 2, "Summer 2024": 1}
+    assert data["mapped_in_results"] == 1
+    assert data["map_url"] == "https://exploreyc.com/world?ids=17,4000000007,5000000001"
+
+    # Paid World fields never appear on MCP records and never override organic name-match ordering.
+    res = call(client, "search_companies", query="Clinical")["structuredContent"]
+    assert all("promoted" not in c and "total_cents" not in c for c in res["companies"])
+    # New launch has a logo? Neither 17 nor 4000000007 has a logo; ordering is strictly organic cache order.
+    name_res = call(client, "search_companies", query="Reference")["structuredContent"]
+    assert [c["id"] for c in name_res["companies"]] == ["14"]
+
+
+def test_http_guards(client, monkeypatch):
+    ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+    assert client.post(URL, json=ping, headers={"Origin": "https://outside.invalid"}).status_code == 403
+    assert client.post(URL, json=ping, headers={"Host": "outside.invalid"}).status_code == 421
+    assert client.post(URL, json={"data": "a" * 33000}).status_code == 413
+
+    seen = []
+
+    def _capture_rl(key, limit, window):
+        seen.append((key, limit, window))
+        return True, 0
+
+    monkeypatch.setattr(ratelimit, "check_rate_limit", _capture_rl)
+    assert client.post(URL, json=ping).status_code == 200
+    assert client.post(URL, json=ping, headers={"X-API-Key": "eyc_test_123"}).status_code == 200
+    assert client.post(URL, json=ping, headers={"Authorization": "Bearer eyc_test_456"}).status_code == 200
+    assert seen[0][0].startswith("mcp:") and seen[0][1:] == (120, 60)
+    assert seen[1][0].startswith("mcp:key:") and seen[1][1:] == (120, 60)
+    assert seen[2][0].startswith("mcp:key:") and seen[2][0] != seen[1][0]
+
+    monkeypatch.setattr(ratelimit, "check_rate_limit", lambda *args: (False, 32))
+    response = client.post(URL, json=ping)
+    assert response.status_code == 429 and response.headers["retry-after"] == "32"

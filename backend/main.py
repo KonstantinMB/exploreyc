@@ -591,6 +591,49 @@ async def get_companies(filters: CompanyFilter):
     }
 
 
+class CompanyBatchRequest(BaseModel):
+    ids: List[int]
+
+
+@app.post("/api/companies/batch")
+async def get_companies_batch(req: CompanyBatchRequest):
+    """Get up to 25 companies by ID from the in-memory cache."""
+    companies = []
+    seen = set()
+    for cid in req.ids[:25]:
+        if cid in seen:
+            continue
+        seen.add(cid)
+        company = company_cache.get_company_by_id(cid)
+        if company:
+            companies.append(company)
+    return {"companies": companies}
+
+
+@app.get("/api/terminal/changes")
+async def get_terminal_changes(limit: int = 30):
+    """Recent company changes for the Terminal feed, enriched with company slug."""
+    capped = max(1, min(limit, 50))
+    changes = []
+    if hasattr(db, "get_recent_changes"):
+        try:
+            changes = db.get_recent_changes(limit=capped)
+        except Exception as e:
+            logger.warning(f"terminal changes fetch failed (non-fatal): {e}")
+            changes = []
+    enriched = []
+    for ch in changes or []:
+        item = dict(ch)
+        cid = item.get("company_id")
+        cached = company_cache.get_company_by_id(cid) if cid is not None else None
+        if cached and not item.get("slug") and cached.get("slug"):
+            item["slug"] = cached["slug"]
+        if not item.get("slug") and item.get("company_slug"):
+            item["slug"] = item["company_slug"]
+        enriched.append(item)
+    return {"changes": enriched}
+
+
 @app.get("/api/companies/{company_id}")
 async def get_company(company_id: int):
     """Get a single company by ID"""
@@ -3755,6 +3798,16 @@ except Exception as e:
 
 # ---- Mount the public API sub-app (own docs + CORS at /api/v1) ----
 app.mount("/api/v1", create_public_api(db, company_cache))
+
+# The separate read-only connector uses only the public directory cache.
+try:
+    from companies_mcp import create_mcp_router
+except ModuleNotFoundError as exc:
+    if _IS_PROD or exc.name != "mcp":
+        raise
+    logger.warning("MCP disabled locally. Install backend/requirements.txt to enable it.")
+else:
+    app.include_router(create_mcp_router(company_cache))
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+import ratelimit
 import world
 import world_audience
 from billing import handle_stripe_event
@@ -55,10 +56,12 @@ def db(tmp_path):
 
 
 @pytest.fixture(autouse=True)
-def _audience_throttle_is_per_test():
+def _audience_throttle_is_per_test(monkeypatch):
     """world_audience keeps a PROCESS-level refresh throttle, which would leak
     between tests and make the second one that touches it silently a no-op."""
     world_audience.reset_throttle()
+    monkeypatch.setattr(ratelimit, "_URL", None)
+    monkeypatch.setattr(ratelimit, "_mem", {})
     yield
     world_audience.reset_throttle()
 
@@ -1316,3 +1319,118 @@ def test_admin_delete_refuses_a_plot_money_has_touched(db):
     r = admin.delete(f"/api/admin/world/plots/{paid_id}")
     assert r.status_code == 409
     assert db.get_world_plot(paid_id) is not None
+
+
+# ---- analytics: plot views/clicks + promotion impressions/clicks -----------
+
+def test_plot_tracking_and_owner_only_visibility(db, monkeypatch):
+    owner = _user(db, "owner@x.com")
+    other = _user(db, "other@x.com")
+    plot_id = _plant(db, owner, name="TrackedCo", cents=1000)
+
+    anon_client = _client(db, user_id=None)
+    assert anon_client.post(f"/api/world/plots/{plot_id}/track",
+                            json={"event": "view"}).json() == {"ok": True}
+    assert anon_client.post(f"/api/world/plots/{plot_id}/track",
+                            json={"event": "view"}).json() == {"ok": True}
+    assert anon_client.post(f"/api/world/plots/{plot_id}/track",
+                            json={"event": "click"}).json() == {"ok": True}
+
+    assert anon_client.post("/api/world/plots/999999/track",
+                            json={"event": "view"}).status_code == 404
+    assert anon_client.post(f"/api/world/plots/{plot_id}/track",
+                            json={"event": "bogus"}).status_code == 422
+
+    # Anonymous and non-owner readers must NOT see private analytics counts.
+    anon_detail = anon_client.get(f"/api/world/plots/{plot_id}").json()
+    assert "views_count" not in anon_detail
+    assert "outbound_clicks" not in anon_detail
+
+    other_detail = _client(db, other).get(
+        f"/api/world/plots/{plot_id}",
+        headers={"Authorization": "Bearer other_tok"},
+    ).json()
+    assert other_detail["is_mine"] is False
+    assert "views_count" not in other_detail
+    assert "outbound_clicks" not in other_detail
+
+    # Owner gets analytics both via /api/world/mine and /api/world/plots/{id} when is_mine=True.
+    owner_client = _client(db, owner)
+    mine = owner_client.get("/api/world/mine").json()
+    assert len(mine["plots"]) == 1
+    assert mine["plots"][0]["views_count"] == 2
+    assert mine["plots"][0]["outbound_clicks"] == 1
+
+    # Mock session lookup so _optional_user_id resolves `owner` on GET /api/world/plots/{id}.
+    monkeypatch.setattr(db, "get_api_session", lambda h: {"user_id": owner})
+    owner_detail = owner_client.get(
+        f"/api/world/plots/{plot_id}",
+        headers={"Authorization": "Bearer owner_tok"},
+    ).json()
+    assert owner_detail["is_mine"] is True
+    assert owner_detail["views_count"] == 2
+    assert owner_detail["outbound_clicks"] == 1
+
+    # Rate-limit guard returns 429 with Retry-After.
+    monkeypatch.setattr(ratelimit, "check_rate_limit", lambda *args: (False, 17))
+    limited = anon_client.post(f"/api/world/plots/{plot_id}/track", json={"event": "view"})
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "17"
+
+
+def test_promotion_tracking_ids_and_admin_listing(db, monkeypatch):
+    owner = _user(db, "owner@x.com")
+    plot_id = _plant(db, owner, name="FeaturedCo", iso="BG", cents=1000)
+    feat_id = db.create_world_promotion({
+        "kind": "featured", "plot_id": plot_id, "user_id": owner, "country_iso": None,
+        "ends_at": datetime.now(timezone.utc) + timedelta(days=7),
+        "amount_cents": 1900, "stripe_session_id": "cs_feat_track", "status": "active",
+    })["id"]
+
+    admin_client = _client(db, owner, admin=True)
+    sponsor_id = admin_client.post("/api/admin/world/promotions", json={
+        "label": "SponsorCo", "url": "https://sponsor.example",
+        "ends_at": (datetime.now(timezone.utc) + timedelta(days=14)).isoformat(),
+    }).json()["id"]
+
+    # Public promotions endpoint includes `id` on both featured and sponsor objects.
+    pub = _client(db).get("/api/world/promotions").json()
+    assert pub["featured"][0]["id"] == feat_id
+    assert pub["sponsors"][0]["id"] == sponsor_id
+
+    # Track impressions & clicks.
+    anon_client = _client(db)
+    assert anon_client.post(
+        f"/api/world/promotions/{feat_id}/track",
+        json={"event": "view", "placement": "globe_featured"},
+    ).json() == {"ok": True}
+    assert anon_client.post(
+        f"/api/world/promotions/{sponsor_id}/track",
+        json={"event": "view", "placement": "sponsor_bar"},
+    ).json() == {"ok": True}
+    assert anon_client.post(
+        f"/api/world/promotions/{sponsor_id}/track",
+        json={"event": "click", "placement": "sponsor_bar"},
+    ).json() == {"ok": True}
+
+    assert anon_client.post("/api/world/promotions/999999/track",
+                            json={"event": "view"}).status_code == 404
+    assert anon_client.post(f"/api/world/promotions/{sponsor_id}/track",
+                            json={"event": "invalid"}).status_code == 422
+
+    # Admin list requires admin dep and includes impressions_count + clicks_count.
+    assert _client(db, owner).get("/api/admin/world/promotions").status_code == 404
+    assert _client(db, owner, admin="reject").get("/api/admin/world/promotions").status_code == 401
+
+    listing = admin_client.get("/api/admin/world/promotions").json()["promotions"]
+    by_id = {row["id"]: row for row in listing}
+    assert by_id[feat_id]["impressions_count"] == 1
+    assert by_id[feat_id]["clicks_count"] == 0
+    assert by_id[sponsor_id]["impressions_count"] == 1
+    assert by_id[sponsor_id]["clicks_count"] == 1
+
+    # Rate-limit guard returns 429.
+    monkeypatch.setattr(ratelimit, "check_rate_limit", lambda *args: (False, 22))
+    limited = anon_client.post(f"/api/world/promotions/{sponsor_id}/track", json={"event": "click"})
+    assert limited.status_code == 429
+    assert limited.headers["retry-after"] == "22"
