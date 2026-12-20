@@ -1,0 +1,302 @@
+#exploreyc-ext-pill {
+  all: initial;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  width: 316px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #f4f4f5;
+  background: #111317;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 102, 0, 0.08);
+  padding: 12px 13px;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: eyc-slide-in 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+#exploreyc-ext-pill.eyc-theme-light {
+  color: #111317;
+  background: #ffffff;
+  border: 1px solid rgba(17, 19, 23, 0.14);
+  box-shadow: 0 12px 32px rgba(17, 19, 23, 0.14), 0 0 0 1px rgba(255, 102, 0, 0.12);
+}
+
+#exploreyc-ext-pill *,
+#exploreyc-ext-pill *::before,
+#exploreyc-ext-pill *::after {
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+@keyframes eyc-slide-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#exploreyc-ext-pill .eyc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#exploreyc-ext-pill .eyc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#exploreyc-ext-pill .eyc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ff6600;
+  box-shadow: 0 0 0 3px rgba(255, 102, 0, 0.22);
+  flex-shrink: 0;
+}
+
+#exploreyc-ext-pill .eyc-brand-name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e4e4e7;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-brand-name {
+  color: #111317;
+}
+
+#exploreyc-ext-pill .eyc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+#exploreyc-ext-pill .eyc-badge-source {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-transform: uppercase;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-badge-source {
+  background: #f4f4f5;
+  color: #3f3f46;
+  border-color: rgba(17, 19, 23, 0.1);
+}
+
+#exploreyc-ext-pill .eyc-badge-batch {
+  background: rgba(255, 102, 0, 0.16);
+  color: #ff8533;
+  border: 1px solid rgba(255, 102, 0, 0.32);
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-badge-batch {
+  background: rgba(255, 102, 0, 0.12);
+  color: #cc5200;
+  border-color: rgba(255, 102, 0, 0.28);
+}
+
+#exploreyc-ext-pill .eyc-badge-hiring {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-badge-hiring {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+#exploreyc-ext-pill .eyc-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #71717a;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+#exploreyc-ext-pill .eyc-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-close:hover {
+  background: rgba(17, 19, 23, 0.06);
+  color: #111317;
+}
+
+#exploreyc-ext-pill .eyc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+#exploreyc-ext-pill .eyc-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #1f232b;
+  flex-shrink: 0;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-logo {
+  background: #f4f4f5;
+}
+
+#exploreyc-ext-pill .eyc-company-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-company-name {
+  color: #111317;
+}
+
+#exploreyc-ext-pill .eyc-oneliner {
+  font-size: 12px;
+  color: #a1a1aa;
+  margin: 0 0 9px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-oneliner {
+  color: #52525b;
+}
+
+#exploreyc-ext-pill .eyc-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #d4d4d8;
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-metrics {
+  color: #3f3f46;
+}
+
+#exploreyc-ext-pill .eyc-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-metric-chip {
+  background: #f8f9fa;
+  border-color: rgba(17, 19, 23, 0.1);
+}
+
+#exploreyc-ext-pill .eyc-metric-label {
+  color: #71717a;
+}
+
+#exploreyc-ext-pill .eyc-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+#exploreyc-ext-pill .eyc-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+
+#exploreyc-ext-pill .eyc-btn-primary {
+  background: #ff6600;
+  color: #ffffff;
+}
+
+#exploreyc-ext-pill .eyc-btn-primary:hover {
+  background: #e65c00;
+}
+
+#exploreyc-ext-pill .eyc-btn-secondary {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4f4f5;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+#exploreyc-ext-pill .eyc-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-btn-secondary {
+  background: #f4f4f5;
+  color: #111317;
+  border-color: rgba(17, 19, 23, 0.14);
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-btn-secondary:hover {
+  background: #e4e4e7;
+}
+
+#exploreyc-ext-pill .eyc-btn-secondary.eyc-watched {
+  border-color: rgba(255, 102, 0, 0.5);
+  color: #ff8533;
+  background: rgba(255, 102, 0, 0.12);
+}
+
+#exploreyc-ext-pill.eyc-theme-light .eyc-btn-secondary.eyc-watched {
+  color: #cc5200;
+  background: rgba(255, 102, 0, 0.1);
+}

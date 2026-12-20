@@ -71,6 +71,7 @@ class Matches(BaseModel):
     total_matches: int
     mapped_in_results: int
     map_url: str | None
+    compare_url: str | None = None
 
 
 class BatchInsights(BaseModel):
@@ -183,14 +184,20 @@ def _located(row: dict) -> bool:
     return row.get("latitude") is not None and row.get("longitude") is not None
 
 
+def _is_numeric_id(value) -> bool:
+    return value is not None and bool(re.fullmatch(r"[0-9]{1,19}", str(value)))
+
+
 def _matches(rows: list[dict], limit: int) -> Matches:
     page = rows[:limit]
     mapped = sum(_located(row) for row in page)
     ids = ",".join(str(row["id"]) for row in page)
+    can_compare = len(page) >= 2 and all(_is_numeric_id(row.get("id")) for row in page)
     return Matches(
         companies=[_company(row) for row in page],
         total_matches=len(rows), mapped_in_results=mapped,
         map_url=f"{SITE}/world?ids={ids}" if mapped else None,
+        compare_url=f"{SITE}/compare?ids={ids}" if can_compare else None,
     )
 
 
@@ -276,7 +283,8 @@ def create_server(cache: CompanyCache) -> FastMCP:
         """Compare two to six company records using their string IDs from search."""
         if len(set(map(int, ids))) != len(ids):
             raise ValueError("Select distinct company IDs.")
-        return _matches([lookup(i) for i in ids], len(ids))
+        rows = [lookup(i) for i in ids]
+        return _matches(rows, len(rows))
 
     @server.tool(annotations=READ_ONLY)
     async def get_batch_insights(batch: Text) -> BatchInsights:

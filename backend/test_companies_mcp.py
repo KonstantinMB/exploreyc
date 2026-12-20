@@ -101,11 +101,13 @@ def test_directory_and_globe(client):
     data = call(client, "search_companies", **filters)["structuredContent"]
     assert data["total_matches"] == 2 and data["mapped_in_results"] == 1
     assert data["map_url"] == "https://exploreyc.com/world?ids=17,4000000007"
+    assert data["compare_url"] == "https://exploreyc.com/compare?ids=17,4000000007"
     globe = call(client, "explore_map", **filters, limit=1)["structuredContent"]
     assert globe["total_matches"] == 1
     assert globe["map_url"] == "https://exploreyc.com/world?ids=17"
+    assert globe["compare_url"] is None
     missing = call(client, "explore_map", source="producthunt")["structuredContent"]
-    assert missing["companies"] == [] and missing["map_url"] is None
+    assert missing["companies"] == [] and missing["map_url"] is None and missing["compare_url"] is None
 
 
 def test_batch_and_comparison(client):
@@ -114,6 +116,7 @@ def test_batch_and_comparison(client):
                     "top_industries": {"Healthcare": 1, "B2B": 1}}
     rows = call(client, "compare_companies", ids=["4000000007", "17"])["structuredContent"]
     assert [r["title"] for r in rows["companies"]] == ["New launch", "DentalAI"]
+    assert rows["compare_url"] == "https://exploreyc.com/compare?ids=4000000007,17"
 
 
 @pytest.mark.parametrize("tool,args", [

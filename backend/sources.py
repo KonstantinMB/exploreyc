@@ -28,6 +28,9 @@ SOURCES: Dict[str, Dict[str, str]] = {
     "hackernews": {"key": "hackernews", "display_name": "Hacker News"},
     "producthunt": {"key": "producthunt", "display_name": "Product Hunt"},
     "techstars": {"key": "techstars", "display_name": "Techstars"},
+    "speedrun": {"key": "speedrun", "display_name": "a16z Speedrun"},
+    "antler": {"key": "antler", "display_name": "Antler"},
+    "20vc": {"key": "20vc", "display_name": "20VC"},
 }
 
 # Default source for existing/unspecified rows (backward compatibility).
@@ -41,6 +44,9 @@ SOURCE_ID_OFFSETS: Dict[str, int] = {
     "hackernews": 3_000_000_000,
     "producthunt": 4_000_000_000,
     "techstars": 5_000_000_000,
+    "speedrun": 6_000_000_000,
+    "antler": 7_000_000_000,
+    "20vc": 8_000_000_000,
 }
 
 # Width of each source's reserved id block. The precondition for correctness is

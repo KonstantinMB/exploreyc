@@ -68,6 +68,7 @@ def main() -> None:
                 ('/world', 'ExploreYC World'),
                 ('/world/c/US', 'United States'),
                 ('/terminal', 'Startup Terminal'),
+                ('/compare?ids=1,2', 'Compare Startups'),
                 ('/mcp', 'ExploreYC MCP'),
                 ('/pricing', 'Pricing'),
                 ('/advertise', 'Advertise'),
