@@ -24,7 +24,8 @@ import { Link } from 'react-router-dom'
 import { Crown } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { Avatar } from '../../ui/Avatar'
-import { MEDALS, WorldChip } from '../ui'
+import { WorldChip } from '../ui'
+import { MEDALS } from '../styles'
 
 /** Render 2nd, 1st, 3rd — the classic podium, same as the founders board. */
 const PODIUM_ORDER = [1, 0, 2]
@@ -209,7 +210,7 @@ export function WorldPodium({ entries, compact = false, className }: WorldPodium
                 >
                   {entry.value}
                 </div>
-                <div className="text-[9px] uppercase tracking-wider text-muted-foreground/70">
+                <div className="text-[10px] text-muted-foreground/80">
                   {entry.valueLabel}
                 </div>
               </Link>

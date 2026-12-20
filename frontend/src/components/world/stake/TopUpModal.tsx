@@ -30,13 +30,11 @@ import { ArrowRight, Crown, Loader2 } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import worldApi, { type WorldCheckoutRequest, type WorldPlot } from '../../../lib/worldApi'
 import { MIN_STAKE_CENTS, formatDollars } from '../constants'
-import { InfoTip, Money, WorldButton, worldButtonClass } from '../ui'
-import { INPUT, SECTION_LABEL, TABULAR } from '../styles'
+import { InfoTip, Money, WorldButton } from '../ui'
+import { INPUT, SECTION_LABEL, TABULAR, worldButtonClass } from '../styles'
 import {
-  MAX_STAKE_CENTS,
   dollarsString,
   parseDollarsToCents,
-  paymentToTakeFirst,
   validateAmountCents,
 } from './amount'
 
@@ -64,23 +62,13 @@ export function TopUpModal({ plot, centsToBeat, onClose }: TopUpModalProps) {
   const readoutId = `${baseId}-readout`
   const contentRef = useRef<HTMLDivElement>(null)
 
-  // Rank is CUMULATIVE, so the number that takes #1 is net of what this plot
-  // already holds — a plot on $20 against a $50 target needs $31, not $51.
-  const suggested = paymentToTakeFirst(centsToBeat, plot.total_cents) ?? MIN_STAKE_CENTS
-  const [amountCents, setAmountCents] = useState(suggested)
-  const [draft, setDraft] = useState<string | null>(null)
+  const [draft, setDraft] = useState(() => dollarsString(MIN_STAKE_CENTS))
+  const amountCents = parseDollarsToCents(draft) ?? NaN
   const [submitting, setSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState<string | null>(null)
 
-  const amountError = validateAmountCents(amountCents)
+  const amountError = Number.isNaN(amountCents) ? 'Enter a dollar amount with up to two decimals.' : validateAmountCents(amountCents)
   const takesFirst = centsToBeat !== null && plot.total_cents + amountCents >= centsToBeat
-
-  const commitAmount = (cents: number) =>
-    setAmountCents(
-      Number.isFinite(cents)
-        ? Math.min(MAX_STAKE_CENTS, Math.max(0, Math.round(cents)))
-        : MIN_STAKE_CENTS,
-    )
 
   const submit = async () => {
     if (submitting) return
@@ -136,7 +124,7 @@ export function TopUpModal({ plot, centsToBeat, onClose }: TopUpModalProps) {
           }}
           tabIndex={-1}
           className={
-            'world-root fixed inset-x-0 bottom-0 z-[1001] flex max-h-[92svh] flex-col ' +
+            'world-root fixed inset-x-0 bottom-0 z-[1001] flex max-h-[92dvh] flex-col [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto ' +
             'rounded-t-sm border-t border-border shadow-lg focus:outline-none ' +
             'pb-[env(safe-area-inset-bottom)] ' +
             'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md ' +
@@ -151,16 +139,15 @@ export function TopUpModal({ plot, centsToBeat, onClose }: TopUpModalProps) {
             </DialogPrimitive.Title>
 
             <p className="mt-1.5 text-sm leading-snug text-muted-foreground">
-              You hold <Money cents={plot.total_cents} className="text-foreground" /> in{' '}
+              You’ve spent <Money cents={plot.total_cents} className="text-foreground" /> in{' '}
               {plot.country_name}. Every dollar you add counts toward your rank there.{' '}
               <InfoTip label={`How rank works in ${plot.country_name}`}>
-                Ranks are cumulative — the stake you already hold still counts, so you only pay the
-                difference. No prize, no payout, no refund.
+                Top-ups add to your previous payments. Your position can change as other listings update.
               </InfoTip>
             </p>
 
             <div className="mt-5 flex items-center gap-1.5">
-              <span className={SECTION_LABEL}>Add to your stake</span>
+              <span className={SECTION_LABEL}>Additional visibility budget (USD)</span>
             </div>
 
             <div
@@ -184,19 +171,8 @@ export function TopUpModal({ plot, centsToBeat, onClose }: TopUpModalProps) {
                 aria-invalid={amountError !== null}
                 className="min-h-[2.5rem] w-full min-w-0 bg-transparent text-lg font-bold text-foreground outline-none"
                 style={TABULAR}
-                value={draft ?? dollarsString(amountCents)}
-                onFocus={() => setDraft(dollarsString(amountCents))}
-                onChange={(event) => {
-                  setDraft(event.target.value)
-                  const parsed = parseDollarsToCents(event.target.value)
-                  // Raw while typing: clamping mid-keystroke fights anyone
-                  // entering "100" one digit at a time.
-                  if (parsed !== null) setAmountCents(parsed)
-                }}
-                onBlur={() => {
-                  setDraft(null)
-                  commitAmount(amountCents)
-                }}
+                value={draft}
+                onChange={event => setDraft(event.target.value)}
               />
             </div>
 
@@ -263,7 +239,7 @@ export function TopUpModal({ plot, centsToBeat, onClose }: TopUpModalProps) {
               variant="primary"
               size="lg"
               block
-              disabled={submitting}
+              disabled={submitting || amountError !== null}
               onClick={() => void submit()}
             >
               {submitting ? (
@@ -284,7 +260,7 @@ export function TopUpModal({ plot, centsToBeat, onClose }: TopUpModalProps) {
             </WorldButton>
 
             <p className="mt-2 text-center text-[11px] leading-tight text-muted-foreground">
-              Charged once on Stripe. No prize, no payout, no refund.
+              Charged once on Stripe. Non-refundable. Rank may change.
             </p>
 
             <div className="mt-2 text-center">

@@ -22,7 +22,7 @@
  * the imported layer off does not get it back because three plots sold.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { GlobePin } from '../../../lib/worldApi'
 import { sortBatchesChronologically } from '../globe/batchOrder'
 
@@ -63,10 +63,10 @@ export interface WorldFacets {
   hiringCount: number
 }
 
-/** Paid plots in a decoded globe feed. `kind` is the only thing that says so. */
+/** Founding plots are complimentary, even though they share the plot layer. */
 export function countPaidPlots(pins: readonly GlobePin[]): number {
   let n = 0
-  for (const pin of pins) if (pin.kind === 'plot') n += 1
+  for (const pin of pins) if (pin.kind === 'plot' && !pin.founding) n += 1
   return n
 }
 
@@ -183,6 +183,7 @@ function writeStoredChoice(on: boolean): void {
 export interface WorldLayers {
   /** Paid plots in the feed. Also the input to the cold-start rule. */
   paidCount: number
+  foundingCount: number
   /** Imported pins in the feed, before filtering. */
   seedCount: number
   /** Imported pins that survive the current selection. */
@@ -218,20 +219,16 @@ export interface WorldLayers {
  * see companies, and a control that silently no-ops is worse than one that is
  * disabled.
  */
-export function useWorldLayers(pins: GlobePin[]): WorldLayers {
+export function useWorldLayers(pins: GlobePin[], shared = false): WorldLayers {
   const [choice, setChoice] = useState<boolean | null>(readStoredChoice)
   const [filters, setFilters] = useState<WorldFilters>(EMPTY_FILTERS)
 
   const paidCount = useMemo(() => countPaidPlots(pins), [pins])
-  const seedCount = pins.length - paidCount
+  const foundingCount = useMemo(() => pins.filter(p => p.kind === 'plot' && p.founding).length, [pins])
+  const seedCount = pins.length - paidCount - foundingCount
 
   const companiesDefaultOn = paidCount < YC_LAYER_AUTO_THRESHOLD
-  const companiesOn = choice ?? companiesDefaultOn
-
-  // Read inside the facet setters without making them depend on the live value
-  // (which would rebuild every handler on every toggle).
-  const companiesOnRef = useRef(companiesOn)
-  companiesOnRef.current = companiesOn
+  const companiesOn = shared || (choice ?? companiesDefaultOn)
 
   const setCompaniesOn = useCallback((on: boolean) => {
     setChoice(on)
@@ -240,8 +237,8 @@ export function useWorldLayers(pins: GlobePin[]): WorldLayers {
 
   /** Any facet interaction implies "and show me the layer it filters". */
   const ensureCompaniesOn = useCallback(() => {
-    if (!companiesOnRef.current) setCompaniesOn(true)
-  }, [setCompaniesOn])
+    if (!companiesOn) setCompaniesOn(true)
+  }, [companiesOn, setCompaniesOn])
 
   const toggleBatch = useCallback(
     (value: string) => {
@@ -297,6 +294,7 @@ export function useWorldLayers(pins: GlobePin[]): WorldLayers {
 
   return {
     paidCount,
+    foundingCount,
     seedCount,
     matchedSeedCount,
     companiesOn,

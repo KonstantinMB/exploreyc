@@ -58,14 +58,30 @@ export type PromotionTierId = '7d' | '30d'
 export interface PromotionTier {
   id: PromotionTierId
   label: string
+  description: string
+  cadence: string
   days: number
   price_cents: number
 }
 
 /** Self-serve featured-placement tiers (launch pricing). */
 export const PROMOTION_TIERS: PromotionTier[] = [
-  { id: '7d', label: '7 days', days: 7, price_cents: 1900 },
-  { id: '30d', label: '30 days', days: 30, price_cents: 4900 },
+  {
+    id: '7d',
+    label: 'Featured · 7 days',
+    description: 'Prominent country placement for 7 days',
+    cadence: 'week',
+    days: 7,
+    price_cents: 1900,
+  },
+  {
+    id: '30d',
+    label: 'Featured Plus · 30 days',
+    description: 'Extended featured visibility for 30 days',
+    cadence: 'month',
+    days: 30,
+    price_cents: 4900,
+  },
 ]
 
 /** Max concurrently active featured promotions per country (global scope counts separately). */

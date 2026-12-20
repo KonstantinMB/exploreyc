@@ -44,7 +44,8 @@ import { Eye, Users } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { useAudience } from '../../../hooks/useSitePresence'
 import { type AudienceResponse } from '../../../lib/worldApi'
-import { InfoTip, WORLD_OVERLAY_PILL } from '../ui'
+import { InfoTip } from '../ui'
+import { WORLD_OVERLAY_PILL } from '../styles'
 
 /**
  * One shared audience read for the whole app.
@@ -57,6 +58,7 @@ import { InfoTip, WORLD_OVERLAY_PILL } from '../ui'
  * Kept as a named export under the old name because it is the World's vocabulary
  * for "give me the audience numbers"; `useAudience` is the same hook.
  */
+// eslint-disable-next-line react-refresh/only-export-components -- shared hook alias for World consumers
 export const useWorldAudience = useAudience
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -64,6 +66,7 @@ export const useWorldAudience = useAudience
    ──────────────────────────────────────────────────────────────────────────── */
 
 /** Grouped integer — "2,329". Exported so every audience surface counts alike. */
+// eslint-disable-next-line react-refresh/only-export-components -- shared formatting helper imported by LiveTrafficBadge
 export function count(n: number): string {
   return n.toLocaleString('en-US')
 }
@@ -73,6 +76,7 @@ export function count(n: number): string {
  * capped — in which case the count is a floor and saying it flat would be
  * claiming a total we do not have.
  */
+// eslint-disable-next-line react-refresh/only-export-components -- shared formatting helper imported by LiveTrafficBadge
 export function countriesLabel(data: AudienceResponse): string | null {
   if (data.countries_count == null || data.countries_count <= 0) return null
   return `${count(data.countries_count)}${data.countries_capped ? '+' : ''} countries`
@@ -182,11 +186,11 @@ export function WatchingNow({ className, pill = false }: WatchingNowProps) {
         />
       </span>
       {alone ? (
-        <span className="text-muted-foreground">Just you here right now</span>
+        <span className="text-muted-foreground">1 on ExploreYC now</span>
       ) : (
         <>
           <span className="world-num font-bold text-foreground">{count(n)}</span>
-          <span className="-ml-1 text-muted-foreground">viewing now</span>
+          <span className="-ml-1 text-muted-foreground">on ExploreYC now</span>
         </>
       )}
     </p>
@@ -263,7 +267,7 @@ export function AudienceReach({
       />
       {tone === 'pitch' ? (
         <span className="text-muted-foreground">
-          Your logo, in front of{' '}
+          Site-wide audience ·{' '}
           <span className="world-num font-bold text-foreground">{visitors} visitors</span>
           {countries ? (
             <>
@@ -275,8 +279,8 @@ export function AudienceReach({
         </span>
       ) : (
         <span className="text-muted-foreground">
-          <span className="world-num font-bold text-foreground">{visitors}</span> visitors
-          in the last {days} days
+          <span className="world-num font-bold text-foreground">{visitors}</span> site visitors
+          in {days} days
           {countries ? (
             <>
               <span aria-hidden className="mx-1.5">

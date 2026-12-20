@@ -47,12 +47,13 @@ export function paymentToTakeFirst(centsToBeat: number | null, existingCents = 0
   return Math.max(MIN_STAKE_CENTS, centsToBeat - existingCents)
 }
 
-/** "12", "12.5", "$1,234.56" → cents, or null when not a parsable amount. */
+/** Accept a decimal comma on mobile. Never silently drop punctuation or change the amount. */
 export function parseDollarsToCents(raw: string): number | null {
-  const cleaned = raw.replace(/[$,\s]/g, '')
-  if (cleaned === '' || !/^\d+(\.\d{0,2})?$/.test(cleaned)) return null
-  const [dollars, cents = ''] = cleaned.split('.')
-  return Number(dollars) * 100 + Number((cents + '00').slice(0, 2))
+  const cleaned = raw.trim().replace(/^\$\s*/, '')
+  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(cleaned)
+  if (!match) return null
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
+  return Number.isSafeInteger(cents) ? cents : null
 }
 
 /** Whole dollars for an input, without a trailing ".00" nobody typed. */

@@ -13,7 +13,7 @@
  *
  *   1. one line — a product URL or a social profile (see ./identity.ts, which
  *      turns it into the `name` and `url` the checkout endpoint wants), and
- *   2. an amount, defaulted to the number that takes #1 in this country.
+ *   2. an amount, defaulted to the minimum payment.
  *
  * The coordinate is derived (see ./derivePoint.ts) and confirmed against the
  * same server geography checkout will use, so a country-level purchase can
@@ -57,16 +57,15 @@ import { ArrowRight, Crown, Flag, Loader2, MapPin } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import worldApi, { type WorldCheckoutRequest } from '../../../lib/worldApi'
 import { useDevAuth } from '../../../contexts/DevAuthContext'
+import { useFreePlots } from '../useFreePlots'
 import { FREE_PLOT_LIMIT, MIN_STAKE_CENTS, formatDollars } from '../constants'
-import { InfoTip, Money, WorldButton, worldButtonClass } from '../ui'
+import { InfoTip, Money, WorldButton } from '../ui'
 import { AudienceReach } from '../audience/WorldAudience'
 import { isoFlag } from '../boards/format'
-import { INPUT, SECTION_LABEL, TABULAR } from '../styles'
+import { INPUT, SECTION_LABEL, TABULAR, worldButtonClass } from '../styles'
 import {
-  MAX_STAKE_CENTS,
   dollarsString,
   parseDollarsToCents,
-  paymentToTakeFirst,
   validateAmountCents,
 } from './amount'
 import { AuthStep } from './AuthStep'
@@ -125,32 +124,13 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
   // rendered — a promotion that flashes in after the card has settled is worse
   // than one that arrives a beat late, and an optimistic "20 left" that turns
   // out to be 0 is a promise we did not keep.
-  const freeSlotsQuery = useQuery({
-    queryKey: ['world', 'free-slots'],
-    queryFn: () => worldApi.getFreeSlots().then((r) => r.data),
-    staleTime: 15_000,
-  })
-  const freeRemaining = freeSlotsQuery.data?.remaining ?? 0
+  const { slots: freeSlotsQuery, remaining: freeRemaining } = useFreePlots()
   const freeLimit = freeSlotsQuery.data?.limit ?? FREE_PLOT_LIMIT
   const offerFree = freeRemaining > 0
 
-  // ---- the amount ---------------------------------------------------------
-  // Defaulted to the payment that takes #1 here, floored at $5. That is the
-  // number the reference pre-fills, and it is the number that makes the offer
-  // legible: the buyer sees what winning costs before they see a field.
-
-  const suggested = paymentToTakeFirst(centsToBeat, 0) ?? MIN_STAKE_CENTS
-  const [amountCents, setAmountCents] = useState(suggested)
-  const [draft, setDraft] = useState<string | null>(null)
-  const touched = useRef(false)
-
-  // `cents_to_beat` often lands a moment after this card opens (the board query
-  // is still in flight). Adopt it — but only while the buyer has not typed, or
-  // we would overwrite an amount they chose on purpose.
-  useEffect(() => {
-    if (touched.current) return
-    setAmountCents(suggested)
-  }, [suggested])
+  // Start at the advertised price, even when the country already has a large promotion.
+  const [draft, setDraft] = useState(() => dollarsString(MIN_STAKE_CENTS))
+  const amountCents = parseDollarsToCents(draft) ?? NaN
 
   // ---- where this plot goes -----------------------------------------------
   // The country's own record carries the centroid and the plot count. The
@@ -185,7 +165,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
   // ---- validity ------------------------------------------------------------
 
   const identity = useMemo(() => parseIdentity(kind, link), [kind, link])
-  const amountError = validateAmountCents(amountCents)
+  const amountError = Number.isNaN(amountCents) ? 'Enter a dollar amount with up to two decimals.' : validateAmountCents(amountCents)
   const takesFirst = centsToBeat !== null && amountCents >= centsToBeat
 
   // Logging in removes the auth step from under the buyer — put them back on
@@ -193,15 +173,6 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
   useEffect(() => {
     if (user && step === 'auth') setStep('form')
   }, [user, step])
-
-  const commitAmount = (cents: number) => {
-    touched.current = true
-    setAmountCents(
-      Number.isFinite(cents)
-        ? Math.min(MAX_STAKE_CENTS, Math.max(0, Math.round(cents)))
-        : MIN_STAKE_CENTS,
-    )
-  }
 
   // ---- the free claim ------------------------------------------------------
   //
@@ -250,7 +221,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
   // ---- checkout ------------------------------------------------------------
 
   const submit = async () => {
-    if (submitting) return
+    if (submitting || claimingFree) return
     setCheckoutError(null)
 
     if (!identity.ok) {
@@ -279,7 +250,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
     }
     if (!resolved || !resolved.confirmed) {
       setCheckoutError(
-        `We could not place a plot inside ${countryName} automatically. Try again in a moment, or stake on another country.`,
+        `We could not place a plot inside ${countryName} automatically. Try again in a moment, or choose another country.`,
       )
       setSubmitting(false)
       return
@@ -343,7 +314,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
           }}
           tabIndex={-1}
           className={
-            'world-root fixed inset-x-0 bottom-0 z-[1001] flex max-h-[92svh] flex-col ' +
+            'world-root fixed inset-x-0 bottom-0 z-[1001] flex max-h-[92dvh] flex-col [@media(max-height:500px)]:block [@media(max-height:500px)]:overflow-y-auto ' +
             'rounded-t-sm border-t border-border shadow-lg focus:outline-none ' +
             'pb-[env(safe-area-inset-bottom)] ' +
             'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md ' +
@@ -354,7 +325,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
         >
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
             <DialogPrimitive.Title className="font-mono text-xl font-bold leading-tight">
-              Stake on{' '}
+              List in{' '}
               <span aria-hidden className="mr-0.5">
                 {flag}
               </span>
@@ -375,7 +346,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                   className="mt-3"
                   onClick={() => setStep('form')}
                 >
-                  Back to your stake
+                  Back to your listing
                 </WorldButton>
               </>
             ) : (
@@ -410,15 +381,8 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-snug text-muted-foreground">
-                      The first {freeLimit} startups get a plot on the globe without paying.{' '}
-                      <InfoTip label="What a founding plot is and is not">
-                        A founding plot is a real listing with a stake of <strong>$0</strong>. It
-                        shows on the globe and counts on the <strong>planted</strong> board, which
-                        ranks by how many plots a country has. It is deliberately absent from the
-                        money boards, so {formatDollars(MIN_STAKE_CENTS)} still takes #1 — a free
-                        plot never outranks somebody who paid. Every one is labelled “Founding
-                        plot” wherever it appears.
-                      </InfoTip>
+                      One listing per account, including your logo and link. Free listings appear on
+                      the map and count toward country totals by listing count, with no paid ranking.
                     </p>
                   </div>
                 ) : null}
@@ -435,11 +399,10 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                     Without it, the card is unchanged. */}
                 {offerFree ? null : (
                   <p className="mt-1.5 text-sm leading-snug text-muted-foreground">
-                    Your rank in {name} is your{' '}
-                    <strong className="text-foreground">total stake</strong> there.{' '}
+                    Paid listings in {name} rank by{' '}
+                    <strong className="text-foreground">total spend</strong>.{' '}
                     <InfoTip label={`How rank works in ${name}`}>
-                      Ranks are cumulative. Top up later and you only pay the difference — the
-                      stake you already hold still counts. No prize, no payout, no refund.
+                      Top-ups add to your previous payments. Your position can change as other listings update.
                     </InfoTip>
                   </p>
                 )}
@@ -452,7 +415,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                 <div
                   role="group"
                   aria-label="What to put on the plot"
-                  className="mt-5 grid grid-cols-2 gap-1.5 rounded-sm border border-border p-1"
+                  className="mt-3 grid grid-cols-2 gap-1.5 rounded-sm border border-border p-1"
                 >
                   {(['product', 'social'] as const).map((option) => (
                     <button
@@ -525,17 +488,16 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                         on day one can still buy it, immediately, below. */}
                     <div className="mt-5 flex items-center gap-3" aria-hidden="true">
                       <span className="h-px flex-1 bg-border" />
-                      <span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        or stake to rank now
+                      <span className="font-mono text-xs text-muted-foreground">
+                        or choose paid placement
                       </span>
                       <span className="h-px flex-1 bg-border" />
                     </div>
                     <p className="mt-3 text-sm leading-snug text-muted-foreground">
-                      Your rank in {name} is your{' '}
-                      <strong className="text-foreground">total stake</strong> there.{' '}
+                      Paid listings in {name} rank by{' '}
+                      <strong className="text-foreground">total spend</strong>.{' '}
                       <InfoTip label={`How rank works in ${name}`}>
-                        Ranks are cumulative. Top up later and you only pay the difference — the
-                        stake you already hold still counts. No prize, no payout, no refund.
+                        Top-ups add to your previous payments. Your position can change as other listings update.
                       </InfoTip>
                     </p>
                   </>
@@ -543,10 +505,9 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
 
                 {/* ---- the amount ----------------------------------------- */}
                 <div className="mt-5 flex items-center gap-1.5">
-                  <span className={SECTION_LABEL}>Your stake</span>
-                  <InfoTip label="What the stake buys" align="start">
-                    A one-off payment. It sets your rank in {name} and puts your logo on the globe
-                    — it is an ad buy, not a bet. No prize, no payout, no refund.
+                  <span className={SECTION_LABEL}>One-time payment (USD)</span>
+                  <InfoTip label="How payment works" align="start">
+                    Payment covers your listing in {name}. Rank and views are not guaranteed.
                   </InfoTip>
                 </div>
 
@@ -566,27 +527,13 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                     id={amountId}
                     inputMode="decimal"
                     autoComplete="off"
-                    aria-label={`Your stake in ${name}, in dollars`}
+                    aria-label={`Visibility budget in ${name}, in dollars`}
                     aria-describedby={readoutId}
                     aria-invalid={amountError !== null}
                     className="min-h-[2.5rem] w-full min-w-0 bg-transparent text-lg font-bold text-foreground outline-none"
                     style={TABULAR}
-                    value={draft ?? dollarsString(amountCents)}
-                    onFocus={() => setDraft(dollarsString(amountCents))}
-                    onChange={(event) => {
-                      setDraft(event.target.value)
-                      const parsed = parseDollarsToCents(event.target.value)
-                      // Raw while typing: clamping mid-keystroke fights anyone
-                      // entering "100" one digit at a time.
-                      if (parsed !== null) {
-                        touched.current = true
-                        setAmountCents(parsed)
-                      }
-                    }}
-                    onBlur={() => {
-                      setDraft(null)
-                      commitAmount(amountCents)
-                    }}
+                    value={draft}
+                    onChange={event => setDraft(event.target.value)}
                   />
                 </div>
 
@@ -610,7 +557,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                       <>
                         <Crown aria-hidden className="h-4 w-4 shrink-0 text-[#FB651E]" />
                         <span>
-                          <Money cents={amountCents} className="text-[#FB651E]" /> takes #1 in {name}
+                          <Money cents={amountCents} className="text-[#FB651E]" /> would currently rank #1 in {name}
                         </span>
                       </>
                     ) : centsToBeat === null ? (
@@ -625,7 +572,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                       <span className="text-muted-foreground">
                         <Money cents={amountCents} className="text-foreground" /> puts you on the
                         board in {name} ·{' '}
-                        <Money cents={centsToBeat} className="text-[#FB651E]" /> takes #1
+                        <Money cents={centsToBeat} className="text-[#FB651E]" /> currently ranks #1
                       </span>
                     )}
                   </p>
@@ -650,9 +597,9 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                     {pointQuery.isPending ? (
                       <>Finding you a spot in {name}…</>
                     ) : point?.confirmed ? (
-                      <>We will plant it inside {name} for you.</>
+                      <>We’ll assign your location within {name}.</>
                     ) : (
-                      <>We could not place a spot in {name} automatically yet.</>
+                      <>We’re still checking a location in {name}.</>
                     )}
                   </span>
                 </p>
@@ -705,7 +652,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                       refund line: nothing is charged, so promising not to
                       refund it would be theatre. */}
                   <p className="mt-2 text-center text-[11px] leading-tight text-muted-foreground">
-                    No card. Carries a $0 stake and is labelled “Founding plot”.
+                    No card required. Labelled “Founding plot”.
                   </p>
                 </>
               ) : null}
@@ -717,7 +664,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
                 size="lg"
                 block
                 className={offerFree ? 'mt-3' : undefined}
-                disabled={submitting || claimingFree}
+                disabled={submitting || claimingFree || amountError !== null}
                 onClick={() => void submit()}
               >
                 {submitting ? (
@@ -740,7 +687,7 @@ export function StakeModal({ iso, countryName, centsToBeat, onClose }: StakeModa
               {/* ONE line of fine print. The no-prize sentence is byte-for-byte
                   the one every other World surface carries. */}
               <p className="mt-2 text-center text-[11px] leading-tight text-muted-foreground">
-                Charged once on Stripe. No prize, no payout, no refund.
+                One-time Stripe payment. Non-refundable. Rank may change.
               </p>
 
               <div className="mt-2 text-center">

@@ -237,13 +237,14 @@ const TOOLTIP_FONT =
  */
 function PinTooltipBody({ pin }: { pin: GlobePin }) {
   if (pin.kind === 'seed') {
-    return <>Unclaimed &mdash; nothing staked here yet</>
+    return <>{pin.location || 'Directory listing'}{pin.is_hiring && ' · Hiring'}</>
   }
+  if (pin.founding) return <>Founding plot</>
   const band = stakeBand(pin.tier, pin.kind)
   if (band === null) {
     return (
       <>
-        Staked{' '}
+        Paid placement{' '}
         <span style={{ fontFamily: TOOLTIP_FONT, fontWeight: 600 }}>
           unknown
         </span>
@@ -252,7 +253,7 @@ function PinTooltipBody({ pin }: { pin: GlobePin }) {
   }
   return (
     <>
-      Staked{' '}
+      Paid placement{' '}
       <span
         style={{
           fontFamily: TOOLTIP_FONT,

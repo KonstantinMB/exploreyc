@@ -24,10 +24,7 @@ export function CountUp({
   useEffect(() => {
     const from = prev.current
     prev.current = value
-    if (reduced || from === value) {
-      setDisplay(value)
-      return
-    }
+    if (reduced || from === value) return
     let raf = 0
     const start = performance.now()
     const tick = (t: number) => {
@@ -40,9 +37,10 @@ export function CountUp({
     return () => cancelAnimationFrame(raf)
   }, [value, reduced, duration])
 
+  const shown = reduced ? value : display
   return (
     <span className={className}>
-      {format ? format(display) : display.toLocaleString('en-US')}
+      {format ? format(shown) : shown.toLocaleString('en-US')}
     </span>
   )
 }

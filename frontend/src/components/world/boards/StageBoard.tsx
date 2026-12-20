@@ -67,20 +67,20 @@ export function StageBoard({ onSelectCountry, className }: StageBoardProps) {
   return (
     <WorldCard
       as="section"
-      aria-label="Top countries by total staked"
+      aria-label="Top countries by visibility spend"
       flat
       className={cn('flex-col overflow-hidden', WORLD_OVERLAY_SURFACE, className)}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-2">
         <h2 className="inline-flex items-center gap-1.5 font-mono text-xs font-bold">
           <Trophy className="h-3.5 w-3.5 text-[#FB651E]" aria-hidden />
-          Who is winning the world
+          Top countries by visibility spend
         </h2>
         {/* A real in-page anchor: it moves keyboard FOCUS to the full board as
             well as the viewport. */}
         <a
           href="#board"
-          className={`${WORLD_FOCUS_CLASS} rounded-sm font-mono text-[10px] uppercase tracking-wide text-muted-foreground transition-colors hover:text-[#FB651E] motion-reduce:transition-none`}
+          className={`${WORLD_FOCUS_CLASS} rounded-sm font-mono text-xs text-muted-foreground transition-colors hover:text-[#FB651E] motion-reduce:transition-none`}
         >
           Full board
         </a>
@@ -98,9 +98,8 @@ export function StageBoard({ onSelectCountry, className }: StageBoardProps) {
         // Invite, don't report. The price is the real floor the server
         // enforces, not a rounded promise.
         <p className="px-3.5 py-4 text-xs leading-snug text-foreground">
-          Nobody has staked a cent anywhere yet.{' '}
-          <Money cents={MIN_STAKE_CENTS} className="text-[#FB651E]" /> takes #1 in any country on
-          Earth.
+          Be the first startup featured on the map. Paid placements start at{' '}
+          <Money cents={MIN_STAKE_CENTS} className="text-[#FB651E]" />.
         </p>
       ) : (
         <ol className="flex flex-col">

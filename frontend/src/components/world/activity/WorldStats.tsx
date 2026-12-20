@@ -20,7 +20,8 @@ import { Globe2 } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import worldApi from '../../../lib/worldApi'
 import { formatDollars } from '../constants'
-import { InfoTip, WORLD_OVERLAY_PILL } from '../ui'
+import { InfoTip } from '../ui'
+import { WORLD_OVERLAY_PILL } from '../styles'
 
 /** The server's own page size for the country board (backend/database.py). */
 const BOARD_LIMIT = 100
@@ -61,10 +62,10 @@ export function WorldStats({ className }: { className?: string }) {
           {formatDollars(total)}
           {plus}
         </span>{' '}
-        <span className="text-muted-foreground">in bids</span>
+        <span className="text-muted-foreground">total spend</span>
       </p>
       <InfoTip label="Where these numbers come from" align="end">
-        Countries with at least one plot in them, and everything staked across
+        Countries with at least one listing in them, and total visibility spend across
         {capped ? ' the top 100 of them' : ' all of them'}. Updated every minute.
       </InfoTip>
     </div>

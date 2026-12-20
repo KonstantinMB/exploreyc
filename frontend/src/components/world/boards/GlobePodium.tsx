@@ -41,7 +41,7 @@ export function GlobePodium({ className }: { className?: string }) {
     to: row.plot_id ? `/world/p/${row.plot_id}` : `/world/c/${row.iso}`,
     name: row.plot_id ? row.name : countryDisplayName(row.iso, row.name),
     value: formatDollars(row.total_cents),
-    valueLabel: 'Staked',
+    valueLabel: 'Visibility spend',
     flag: row.plot_id ? undefined : isoFlag(row.iso),
     logoUrl: row.logo_url,
   }))
@@ -55,11 +55,11 @@ export function GlobePodium({ className }: { className?: string }) {
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold">
           <Trophy className="h-3.5 w-3.5 text-[#FB651E]" aria-hidden />
-          Top of the world
+          Top countries
         </span>
         <Link
           to="#board"
-          className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground transition-colors hover:text-[#FB651E]"
+          className="font-mono text-xs text-muted-foreground transition-colors hover:text-[#FB651E]"
         >
           Full board
         </Link>

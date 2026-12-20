@@ -63,6 +63,7 @@ export function CountryPicker({ onSelect, inputRef, className }: CountryPickerPr
 
   const results = useMemo(() => {
     if (query.trim() === '') {
+      if (!claimed.length) return ['US', 'GB', 'DE', 'IN', 'CA', 'BR'].map(iso => ({ iso, name: nameFor(iso) }))
       return claimed.slice(0, RESTING_ROWS).map((row) => ({
         iso: (row.iso ?? '').toUpperCase(),
         name: countryDisplayName(row.iso, row.name),
@@ -81,13 +82,12 @@ export function CountryPicker({ onSelect, inputRef, className }: CountryPickerPr
       className={cn('flex min-h-0 flex-col overflow-hidden', WORLD_OVERLAY_SURFACE, className)}
     >
       <div className="border-b border-border px-3.5 py-3">
-        <p className="mb-2 flex items-center justify-between gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Pick a country
+        <div className="mb-2 flex items-center justify-between gap-1.5">
+          <h3 className="font-mono text-xs font-semibold text-foreground">Pick a country</h3>
           <InfoTip label="How claiming works" align="end">
-            Click a country on the globe or pick one here, then stake on it. Whoever has the most
-            staked in a country is #1 there.
+            Select a country to preview listings and add your startup. Paid rankings reflect total advertising spend.
           </InfoTip>
-        </p>
+        </div>
         <div className="relative">
           <Search
             aria-hidden
@@ -100,9 +100,9 @@ export function CountryPicker({ onSelect, inputRef, className }: CountryPickerPr
             onChange={(event) => setQuery(event.target.value)}
             // A real country, not the word "Search". The placeholder is the
             // example; there is no instructional sentence under this field.
-            placeholder="kenya"
+            placeholder="Search by country name or code"
             aria-label="Search countries"
-            className={cn(INPUT, 'min-h-[2.25rem] py-1.5 pl-8 text-xs')}
+            className={cn(INPUT, 'min-h-[2.75rem] py-1.5 pl-8 text-base sm:text-sm')}
           />
         </div>
       </div>
@@ -117,7 +117,7 @@ export function CountryPicker({ onSelect, inputRef, className }: CountryPickerPr
             ) : (
               // A genuinely empty planet. Say so, and point at the search that
               // still works — never an empty box with no way out of it.
-              <>Nothing claimed anywhere yet. Search for a country and take the first one.</>
+              <>Search above to choose your country.</>
             )}
           </p>
         ) : (
@@ -151,7 +151,7 @@ export function CountryPicker({ onSelect, inputRef, className }: CountryPickerPr
                       </span>
                     ) : (
                       <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                        unclaimed
+                        Select →
                       </span>
                     )}
                   </button>

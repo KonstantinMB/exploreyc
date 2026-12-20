@@ -1,5 +1,5 @@
 // /world/p/:id — plot permalink (share target). Owner sees manage controls.
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -24,9 +24,9 @@ import {
   WorldHeading,
   WorldLogo,
   WorldRowButton,
-  worldButtonClass,
   WORLD_FOCUS_CLASS,
 } from '../../components/world/ui'
+import { worldButtonClass } from '../../components/world/styles'
 import CountUp from '../../components/world/boards/CountUp'
 import { isoFlag, shortDate } from '../../components/world/boards/format'
 import { formatDollars, PROMOTION_TIERS } from '../../components/world/constants'
@@ -305,22 +305,40 @@ function PromotePanel({ plot }: { plot: WorldPlot }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {PROMOTION_TIERS.map((tier) => (
-          <WorldButton
+          <div
             key={tier.id}
-            variant="secondary"
-            disabled={mutation.isPending}
-            onClick={() => {
-              setError(null)
-              mutation.mutate(tier.id)
-            }}
+            className="flex flex-col justify-between gap-3 rounded-sm border border-border bg-background/60 p-3.5"
           >
-            <Megaphone className="h-4 w-4 text-[#FB651E]" aria-hidden />
-            {tier.label} — {formatDollars(tier.price_cents)}
-          </WorldButton>
+            <div>
+              <p className="font-mono text-sm font-bold text-foreground">
+                {tier.label} — {formatDollars(tier.price_cents)}/{tier.cadence}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{tier.description}</p>
+            </div>
+            <WorldButton
+              variant="secondary"
+              block
+              disabled={mutation.isPending}
+              onClick={() => {
+                setError(null)
+                mutation.mutate(tier.id)
+              }}
+            >
+              <Megaphone className="h-4 w-4 text-[#FB651E]" aria-hidden />
+              {tier.label} — {formatDollars(tier.price_cents)}/{tier.cadence}
+            </WorldButton>
+          </div>
         ))}
       </div>
+      <p className="text-xs text-muted-foreground">
+        Looking for Country Sponsor ($99/mo) or Global Sponsor ($249/mo)?{' '}
+        <Link to="/advertise" className="world-link">
+          See sponsorship options
+        </Link>
+        .
+      </p>
       {error && (
         // With one hue in the system, an error can't be "the red one". It gets
         // a distinct shape instead — a tinted, accent-bordered box — plus
@@ -348,6 +366,15 @@ export default function WorldPlotPage() {
     enabled: id.length > 0,
   })
   const plot = plotQuery.data
+  const trackedViewPlotId = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!plot?.id || trackedViewPlotId.current === plot.id) return
+    const numericId = Number(plot.id)
+    if (!Number.isFinite(numericId)) return
+    trackedViewPlotId.current = plot.id
+    worldApi.trackPlot(numericId, 'view').catch(() => {})
+  }, [plot?.id])
 
   // Country-scoped richest board: this plot's in-country rank + cents_to_beat.
   const countryBoard = useQuery({
@@ -423,8 +450,8 @@ export default function WorldPlotPage() {
           name="description"
           content={
             plot.founding
-              ? `${plot.name} holds a founding plot in ${plot.country_name} on ExploreYC World.`
-              : `${plot.name} holds a plot in ${plot.country_name} with ${formatDollars(plot.total_cents)} staked on ExploreYC World.`
+              ? `${plot.name} holds a founding listing in ${plot.country_name} on ExploreYC World.`
+              : `${plot.name} is promoted in ${plot.country_name} with ${formatDollars(plot.total_cents)} in visibility spend on ExploreYC World.`
           }
         />
         <meta property="og:title" content={`${plot.name} — ExploreYC World`} />
@@ -432,8 +459,8 @@ export default function WorldPlotPage() {
           property="og:description"
           content={
             plot.founding
-              ? `A founding plot in ${plot.country_name}.`
-              : `${formatDollars(plot.total_cents)} staked in ${plot.country_name}.`
+              ? `A founding listing in ${plot.country_name}.`
+              : `${formatDollars(plot.total_cents)} visibility spend in ${plot.country_name}.`
           }
         />
         <meta property="og:image" content={ogImage} />
@@ -483,7 +510,7 @@ export default function WorldPlotPage() {
               <RankChip label={plot.country_name} rank={countryRank} />
               {plot.city_name && <RankChip label={plot.city_name} rank={cityRank} />}
               <span className="inline-flex items-center gap-2 rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs">
-                <span className="text-muted-foreground">Staked</span>
+                <span className="text-muted-foreground">Visibility spend</span>
                 <CountUp
                   value={plot.total_cents}
                   format={formatDollars}
@@ -562,6 +589,12 @@ export default function WorldPlotPage() {
                     href={plot.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => {
+                      const numericId = Number(plot.id)
+                      if (Number.isFinite(numericId)) {
+                        worldApi.trackPlot(numericId, 'click').catch(() => {})
+                      }
+                    }}
                     className="world-link inline-flex max-w-full items-center gap-1"
                   >
                     <span className="truncate">{plot.url}</span>
@@ -604,54 +637,85 @@ export default function WorldPlotPage() {
                 to={`/world/c/${plot.country_iso}`}
                 className={worldButtonClass('primary', 'lg')}
               >
-                Claim your own plot in {plot.country_name} — from $5
+                Feature your startup in {plot.country_name} — from $5
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </Link>
               <p className="text-[11px] text-muted-foreground">
-                No prize, no payout, no refund.
+                One-time Stripe payment. Non-refundable. Country ranking depends on total spend.
               </p>
             </div>
           </WorldCard>
         )}
 
-        {isMine && (
-          <div className="flex flex-col gap-4">
-            <WorldHeading level={2} className="mt-2">
-              Your plot, your move
-            </WorldHeading>
+        {isMine && (() => {
+          const views = plot.views_count ?? 0
+          const clicks = plot.outbound_clicks ?? 0
+          const ctr = views > 0 ? `${((clicks / views) * 100).toFixed(1)}%` : '—'
+          return (
+            <div className="flex flex-col gap-4">
+              <WorldHeading level={2} className="mt-2">
+                Manage your listing
+              </WorldHeading>
 
-            <OwnerSection
-              title="Add stake"
-              description={<>Climb the boards by topping up. {toBeatLine}</>}
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                <WorldButton size="lg" onClick={() => setTopUpOpen(true)}>
-                  Top up stake
-                </WorldButton>
-                <p className="text-[11px] text-muted-foreground">
-                  No prize, no payout, no refund.
-                </p>
-              </div>
-            </OwnerSection>
+              <OwnerSection
+                title="Placement performance"
+                description="Metrics count visits to this listing page and clicks on your outbound website link."
+              >
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-sm border border-border bg-background/60 p-3">
+                    <p className="text-xs text-muted-foreground">Profile views</p>
+                    <p className="world-num mt-1 font-mono text-xl font-bold text-foreground">
+                      {views.toLocaleString('en-US')}
+                    </p>
+                  </div>
+                  <div className="rounded-sm border border-border bg-background/60 p-3">
+                    <p className="text-xs text-muted-foreground">Outbound clicks</p>
+                    <p className="world-num mt-1 font-mono text-xl font-bold text-foreground">
+                      {clicks.toLocaleString('en-US')}
+                    </p>
+                  </div>
+                  <div className="rounded-sm border border-border bg-background/60 p-3">
+                    <p className="text-xs text-muted-foreground">CTR</p>
+                    <p className="world-num mt-1 font-mono text-xl font-bold text-[#FB651E]">
+                      {ctr}
+                    </p>
+                  </div>
+                </div>
+              </OwnerSection>
 
-            <OwnerSection
-              title="Edit details"
-              description="Your logo, what you do, and who is behind it. Every edit is re-checked by moderation before it goes live."
-            >
-              <div className="mb-5">
-                <LogoUpload plot={plot} onSaved={invalidatePlot} />
-              </div>
-              <PlotEditForm key={plot.updated_at} plot={plot} onSaved={invalidatePlot} />
-            </OwnerSection>
+              <OwnerSection
+                title="Boost placement"
+                description={<>Increase your country visibility spend to rank higher. {toBeatLine}</>}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <WorldButton size="lg" onClick={() => setTopUpOpen(true)}>
+                    Boost visibility
+                  </WorldButton>
+                  <p className="text-[11px] text-muted-foreground">
+                    One-time Stripe payment. Non-refundable. Country ranking depends on total spend.
+                  </p>
+                </div>
+              </OwnerSection>
 
-            <OwnerSection
-              title="Promote"
-              description="An orange beacon on the globe, a slot in the Featured rail, and a visible “Promoted” label — paid placement is always labelled as paid."
-            >
-              <PromotePanel plot={plot} />
-            </OwnerSection>
-          </div>
-        )}
+              <OwnerSection
+                title="Edit details"
+                description="Your logo, what you do, and who is behind it. Every edit is re-checked by moderation before it goes live."
+              >
+                <div className="mb-5">
+                  <LogoUpload plot={plot} onSaved={invalidatePlot} />
+                </div>
+                <PlotEditForm key={plot.updated_at} plot={plot} onSaved={invalidatePlot} />
+              </OwnerSection>
+
+              <OwnerSection
+                title="Promote"
+                description="An orange beacon on the globe, a slot in the Featured rail, and a visible “Promoted” label — paid placement is always labelled as paid."
+              >
+                <PromotePanel plot={plot} />
+              </OwnerSection>
+            </div>
+          )
+        })()}
       </div>
 
       {/* TOP-UP. One number, then Stripe. This used to be the entire claim
