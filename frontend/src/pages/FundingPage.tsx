@@ -88,7 +88,7 @@ export function FundingPage() {
     }).filter(y => y > 0);
     const uniqueYears = Array.from(new Set(years)).sort();
     return uniqueYears;
-  }, [network?.companies]);
+  }, [network]);
 
   const handleCompanyClick = useCallback((companyId: number) => {
     setSelectedCompanyId(companyId);

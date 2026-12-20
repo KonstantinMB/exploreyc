@@ -17,7 +17,7 @@ interface CompanyOverviewBlogProps {
  */
 function transformDescription(rawText: string): string {
   // Remove markdown formatting
-  let cleaned = rawText
+  const cleaned = rawText
     .replace(/\*\*(.+?)\*\*/g, '$1') // Bold
     .replace(/\*(.+?)\*/g, '$1') // Italic
     .trim();

@@ -21,12 +21,9 @@ const prefersReduced = () =>
 /** Ease-out count-up for a number, kicked off once its container scrolls into view. */
 function useCountUp(target: number, active: boolean, duration = 1100): number {
   const [val, setVal] = useState(0);
+  const immediate = !active || prefersReduced() || !target;
   useEffect(() => {
-    if (!active) return;
-    if (prefersReduced() || !target) {
-      setVal(target);
-      return;
-    }
+    if (immediate) return;
     let raf = 0;
     let startTs = 0;
     const step = (ts: number) => {
@@ -37,8 +34,8 @@ function useCountUp(target: number, active: boolean, duration = 1100): number {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [target, active, duration]);
-  return val;
+  }, [target, immediate, duration]);
+  return immediate ? (active ? target : 0) : val;
 }
 
 function AnimatedFunding({ usd, active, className = '' }: { usd: number; active: boolean; className?: string }) {

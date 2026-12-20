@@ -8,6 +8,41 @@ import { ResultsCard } from '../components/gamification/ResultsCard';
 import { MatchedCompanies } from '../components/gamification/MatchedCompanies';
 import axios from 'axios';
 
+interface SimilarPredictedCompany {
+  id: string;
+  name: string;
+  slug?: string;
+  batch?: string;
+  team_size?: number;
+  logo_url?: string;
+  small_logo_url?: string;
+  website?: string;
+  similarity?: number;
+  funding_total_usd?: number;
+  valuation_usd?: number;
+}
+
+interface PredictionAchievement {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  xp_reward?: number;
+}
+
+interface PredictionFormData {
+  idea_description: string;
+  industry: string;
+  market_type: string;
+  location?: string;
+  founder_info?: {
+    count?: number;
+    expertise?: string[];
+    has_repeat_founder?: boolean;
+    has_complementary_skills?: boolean;
+  };
+}
+
 interface PredictionResult {
   prediction_id: string;
   idea_score: number;
@@ -16,9 +51,9 @@ interface PredictionResult {
   combined_score: number;
   percentile: number;
   tier: string;
-  similar_companies: any[];
-  achievements: any[];
-  challenges: any[];
+  similar_companies: SimilarPredictedCompany[];
+  achievements: PredictionAchievement[];
+  challenges: Array<Record<string, unknown>>;
   leaderboard_position: number;
 }
 
@@ -27,7 +62,7 @@ function SuccessPredictorContent() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handlePredictionSubmit = async (data: any) => {
+  const handlePredictionSubmit = async (data: PredictionFormData) => {
     setIsLoading(true);
     setError(null);
 
@@ -49,8 +84,12 @@ function SuccessPredictorContent() {
       setTimeout(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }, 100);
-    } catch (err: any) {
-      const message = err.response?.data?.detail || err.message || 'Failed to get prediction';
+    } catch (err: unknown) {
+      const axiosErr = axios.isAxiosError<{ detail?: string }>(err) ? err : null;
+      const message =
+        axiosErr?.response?.data?.detail ||
+        (err instanceof Error ? err.message : null) ||
+        'Failed to get prediction';
       setError(message);
       console.error('Prediction error:', err);
     } finally {

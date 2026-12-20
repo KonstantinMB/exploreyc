@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
 import { KeyRound, AlertCircle, Loader2 } from 'lucide-react'
+import axios from 'axios'
 import { HackerCard } from '../components/ui/hacker-card'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -24,8 +25,9 @@ export function SignupPage() {
     try {
       await signup(email, password, company)
       navigate('/dashboard')
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Signup failed. Please try again.')
+    } catch (err: unknown) {
+      const detail = axios.isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail : undefined
+      setError(detail || 'Signup failed. Please try again.')
     } finally {
       setLoading(false)
     }

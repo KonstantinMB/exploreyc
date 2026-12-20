@@ -14,13 +14,12 @@ const DevAuthContext = createContext<DevAuthValue | undefined>(undefined)
 
 export function DevAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ApiUser | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(DEV_TOKEN_KEY)))
 
   // Hydrate from an existing session token on mount
   useEffect(() => {
     const token = localStorage.getItem(DEV_TOKEN_KEY)
     if (!token) {
-      setLoading(false)
       return
     }
     apiClient
@@ -60,6 +59,7 @@ export function DevAuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useDevAuth() {
   const ctx = useContext(DevAuthContext)
   if (!ctx) throw new Error('useDevAuth must be used within DevAuthProvider')

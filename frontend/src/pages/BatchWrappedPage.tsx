@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import html2canvas from 'html2canvas';
+import axios from 'axios';
 import { BatchWrapped } from '../components/BatchWrapped';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { api } from '../lib/api';
@@ -50,12 +51,13 @@ export function BatchWrappedPage() {
         );
 
         setStats(response.data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching batch wrapped stats:', err);
-        if (err.response?.status === 404) {
+        const axiosErr = axios.isAxiosError<{ detail?: string }>(err) ? err : null;
+        if (axiosErr?.response?.status === 404) {
           setError(`Batch "${batch}" not found or has no companies`);
         } else {
-          setError(err.response?.data?.detail || 'Failed to load batch wrapped stats');
+          setError(axiosErr?.response?.data?.detail || 'Failed to load batch wrapped stats');
         }
       } finally {
         setLoading(false);

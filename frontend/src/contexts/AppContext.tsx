@@ -1,8 +1,8 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { apiClient } from '../lib/api';
 import type { Company, Stats } from '../lib/api';
-import { usePrefetchHiringJobs } from '../hooks/usePrefetchHiringJobs';
+import { useLocation } from 'react-router-dom';
 
 const MAP_CACHE_KEY = 'yc-map-companies';
 const MAP_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
@@ -97,7 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearComparison = () => setComparisonCompanies([]);
 
-  const loadData = async (retryCount = 0) => {
+  const loadData = useCallback(async (retryCount = 0): Promise<void> => {
     const MAX_RETRIES = 3;
     const RETRY_DELAY_MS = 1500;
 
@@ -144,14 +144,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadData();
   }, []);
 
-  // Prefetch all hiring jobs on app startup
-  usePrefetchHiringJobs();
+  const { pathname } = useLocation();
+  const needsBootstrap = !/^\/(world|terminal|mcp|api-docs|pricing|advertise|signup|login|dashboard)(\/|$)/.test(pathname);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!needsBootstrap || started.current) return;
+    started.current = true;
+    void loadData();
+  }, [needsBootstrap, loadData]);
 
   const refreshData = async () => {
     await loadData();
@@ -199,6 +201,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useApp() {
   const context = useContext(AppContext);
   if (context === undefined) {

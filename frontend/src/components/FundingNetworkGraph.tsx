@@ -56,7 +56,7 @@ interface FundingNetworkGraphProps {
 }
 
 // Custom Company Node Component
-function CompanyNodeComponent({ data }: { data: any }) {
+function CompanyNodeComponent({ data }: { data: CompanyNode & { selected?: boolean } }) {
   const getFundingStageColor = (stage?: string) => {
     if (!stage) return '#94a3b8'; // gray
     const stageLower = stage.toLowerCase();
@@ -188,7 +188,7 @@ function SectorLabelNode({ data }: { data: { label: string } }) {
 }
 
 // Custom Investor Node Component
-function InvestorNodeComponent({ data }: { data: any }) {
+function InvestorNodeComponent({ data }: { data: InvestorNode & { selected?: boolean } }) {
   const size = 40 + Math.min(data.portfolio_count * 2, 40); // Size based on portfolio
 
   return (
@@ -231,7 +231,6 @@ export function FundingNetworkGraph({
   onCompanyClick,
   onInvestorClick,
   filterDate,
-  layout: _layout = 'force',
 }: FundingNetworkGraphProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);

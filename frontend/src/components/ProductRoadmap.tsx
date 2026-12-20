@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
@@ -23,6 +23,7 @@ import {
   Network,
   Sparkles,
   BarChart3,
+  type LucideIcon,
 } from 'lucide-react';
 
 export interface RoadmapFeature {
@@ -34,7 +35,7 @@ export interface RoadmapFeature {
   priority: 'high' | 'medium' | 'low';
   eta?: string;
   impact: string;
-  icon: any;
+  icon: LucideIcon;
 }
 
 const ROADMAP_FEATURES: RoadmapFeature[] = [
@@ -209,7 +210,7 @@ export function ProductRoadmap() {
   const [contactModalOpen, setContactModalOpen] = useState(false);
 
   // Get user identifier (IP hash or session ID)
-  const getUserIdentifier = () => {
+  const [userIdentifier] = useState(() => {
     let userId = localStorage.getItem('roadmap-user-id');
     if (!userId) {
       // Generate a random user ID (in production, use IP hash from server)
@@ -217,9 +218,7 @@ export function ProductRoadmap() {
       localStorage.setItem('roadmap-user-id', userId);
     }
     return userId;
-  };
-
-  const userIdentifier = getUserIdentifier();
+  });
 
   // Fetch vote counts from API
   const { data: votesData } = useQuery({
@@ -242,7 +241,7 @@ export function ProductRoadmap() {
   });
 
   const votes = votesData || {};
-  const userVotes = userVotesData || new Set<string>();
+  const userVotes = useMemo(() => userVotesData ?? new Set<string>(), [userVotesData]);
 
   // Track which feature is being mutated (prevents double-clicks and wrong-feature perception)
   const [pendingFeatureId, setPendingFeatureId] = useState<string | null>(null);

@@ -11,7 +11,7 @@ import { DotPattern } from '../components/ui/dot-pattern';
 import { GridPattern } from '../components/ui/grid-pattern';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
-import type { HiringFilters, JobWithCompany } from '../types/hiring';
+import type { Company, HiringFilters, Job, JobWithCompany } from '../types/hiring';
 
 export function HiringBoardPage() {
   const [filters, setFilters] = useState<HiringFilters>({
@@ -52,15 +52,15 @@ export function HiringBoardPage() {
   const filteredAndSortedJobs = useMemo(() => {
     if (!hiringData?.jobs || !hiringData?.companies) return [];
 
-    const jobsWithCompany = hiringData.jobs
-      .map((job: any) => {
-        const company = hiringData.companies.find((c: any) => c.id === job.company_id);
+    const jobsWithCompany = (hiringData.jobs as Job[])
+      .map((job) => {
+        const company = (hiringData.companies as Company[]).find((c) => c.id === job.company_id);
         return company ? { ...job, company } : null;
       })
-      .filter((j: any) => j !== null) as JobWithCompany[];
+      .filter((j): j is JobWithCompany => j !== null);
 
     // Apply filters
-    let filtered = jobsWithCompany.filter((job) => {
+    const filtered = jobsWithCompany.filter((job) => {
       // Role filter
       if (filters.roles.length > 0 && !filters.roles.includes(job.pretty_role)) {
         return false;
@@ -116,10 +116,11 @@ export function HiringBoardPage() {
     // Sort
     filtered.sort((a, b) => {
       switch (sortBy) {
-        case 'salary':
+        case 'salary': {
           const avgA = ((a.salary_min || 0) + (a.salary_max || 0)) / 2;
           const avgB = ((b.salary_min || 0) + (b.salary_max || 0)) / 2;
           return avgB - avgA;
+        }
         case 'recent':
           return new Date(b.pretty_updated_at).getTime() - new Date(a.pretty_updated_at).getTime();
         case 'relevant':

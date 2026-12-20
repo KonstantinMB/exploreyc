@@ -11,7 +11,7 @@ interface ResearchItem {
   id: number;
   query: string;
   query_type: string;
-  response_data: any;
+  response_data: Record<string, unknown>;
   view_count: number;
   search_count: number;
   created_at: string;

@@ -8,9 +8,16 @@ interface CompanyResearchProps {
   companyName: string;
 }
 
+interface CompanyResearchData {
+  research?: string;
+  citations?: string[];
+  timestamp: string;
+  model?: string;
+}
+
 export function CompanyResearch({ companyName }: CompanyResearchProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [research, setResearch] = useState<any>(null);
+  const [research, setResearch] = useState<CompanyResearchData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,14 +34,18 @@ export function CompanyResearch({ companyName }: CompanyResearchProps) {
       const apiUrl = import.meta.env.VITE_API_URL || '';
       const baseURL = apiUrl || window.location.origin;
 
-      const response = await axios.post(`${baseURL}/api/research/company`, {
+      const response = await axios.post<CompanyResearchData>(`${baseURL}/api/research/company`, {
         company_name: companyName,
       });
 
       setResearch(response.data);
       setIsExpanded(true);
-    } catch (err: any) {
-      const message = err.response?.data?.detail || err.message || 'Failed to load research';
+    } catch (err: unknown) {
+      const axiosErr = axios.isAxiosError<{ detail?: string }>(err) ? err : null;
+      const message =
+        axiosErr?.response?.data?.detail ||
+        (err instanceof Error ? err.message : null) ||
+        'Failed to load research';
       setError(message);
       console.error('Research error:', err);
     } finally {

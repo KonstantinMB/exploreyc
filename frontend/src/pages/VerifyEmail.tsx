@@ -4,18 +4,12 @@ import { Check, X, Loader2 } from 'lucide-react';
 import { api } from '../lib/api';
 
 export function VerifyEmail() {
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('');
+  const [token] = useState(() => new URLSearchParams(window.location.search).get('token'));
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>(token ? 'loading' : 'error');
+  const [message, setMessage] = useState(token ? '' : 'Invalid verification link');
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
-
-    if (!token) {
-      setStatus('error');
-      setMessage('Invalid verification link');
-      return;
-    }
+    if (!token) return;
 
     api
       .get(`/api/verify-email/${token}`)
@@ -32,7 +26,7 @@ export function VerifyEmail() {
         setStatus('error');
         setMessage(err.response?.data?.detail || 'Verification failed. The link may have expired.');
       });
-  }, []);
+  }, [token]);
 
   return (
     <div className="min-h-screen bg-[#F6F6EF] dark:bg-[#0a0a0a] flex items-center justify-center p-4">

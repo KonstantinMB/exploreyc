@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Download, Search, Loader2 } from 'lucide-react';
+import axios from 'axios';
 import { TradingCard } from '../components/share/TradingCard';
 import { SocialShareButtons } from '../components/share/SocialShareButtons';
 import { useImageExport } from '../hooks/useImageExport';
@@ -47,9 +48,10 @@ export function CompanyCardPage() {
       setError(null);
       const response = await apiClient.getCompanyBySlug(companySlug);
       setCompany(response.data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching company:', err);
-      setError(err.response?.data?.detail || 'Company not found');
+      const detail = axios.isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail : undefined;
+      setError(detail || 'Company not found');
     } finally {
       setLoading(false);
     }
@@ -81,8 +83,9 @@ export function CompanyCardPage() {
           setError('Company not found');
           setCompany(null);
         }
-      } catch (err: any) {
-        setError(err.response?.data?.detail || 'Company not found');
+      } catch (err: unknown) {
+        const detail = axios.isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail : undefined;
+        setError(detail || 'Company not found');
         setCompany(null);
       }
     } finally {

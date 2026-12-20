@@ -100,6 +100,7 @@ export function MergedSourceBadges({
 }
 
 /** Display name for a source key. */
+// eslint-disable-next-line react-refresh/only-export-components
 export function sourceLabel(source?: string): string {
   const key = (source || 'yc').toLowerCase();
   if (key === 'a16z') return 'a16z';

@@ -15,6 +15,50 @@ interface FundingTimelineChartProps {
   companies: Company[];
 }
 
+function FundingTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{
+    payload: {
+      year: number;
+      totalB: number;
+      count: number;
+      avgM: number;
+      cumulativeB: number;
+    };
+  }>;
+}) {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    return (
+      <div className="bg-card border border-border rounded-lg p-4 shadow-lg">
+        <div className="font-bold text-base mb-2 font-mono">{data.year}</div>
+        <div className="space-y-1.5 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Raised this year:</span>
+            <span className="font-bold text-emerald-500">${data.totalB.toFixed(2)}B</span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Companies:</span>
+            <span className="font-semibold">{data.count}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Avg per company:</span>
+            <span className="font-semibold">${data.avgM.toFixed(1)}M</span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Total to date:</span>
+            <span className="font-bold text-[#FB651E]">${data.cumulativeB.toFixed(2)}B</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
 export function FundingTimelineChart({ companies }: FundingTimelineChartProps) {
   // Parse batch to get year
   const parseBatchYear = (batch: string): number => {
@@ -59,48 +103,20 @@ export function FundingTimelineChart({ companies }: FundingTimelineChartProps) {
       }))
       .sort((a, b) => a.year - b.year);
 
-    // Calculate cumulative
-    let cumulative = 0;
-    return data.map((item) => {
-      cumulative += item.total;
-      return {
+    // Calculate cumulative without mutating closed-over variables
+    return data.reduce<
+      Array<(typeof data)[number] & { cumulative: number; cumulativeB: number }>
+    >((acc, item) => {
+      const prevCumulative = acc.length > 0 ? acc[acc.length - 1].cumulative : 0;
+      const cumulative = prevCumulative + item.total;
+      acc.push({
         ...item,
         cumulative,
         cumulativeB: cumulative / 1_000_000_000,
-      };
-    });
+      });
+      return acc;
+    }, []);
   }, [companies]);
-
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-card border border-border rounded-lg p-4 shadow-lg">
-          <div className="font-bold text-base mb-2 font-mono">{data.year}</div>
-          <div className="space-y-1.5 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Raised this year:</span>
-              <span className="font-bold text-emerald-500">${data.totalB.toFixed(2)}B</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Companies:</span>
-              <span className="font-semibold">{data.count}</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Avg per company:</span>
-              <span className="font-semibold">${data.avgM.toFixed(1)}M</span>
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Total to date:</span>
-              <span className="font-bold text-[#FB651E]">${data.cumulativeB.toFixed(2)}B</span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
 
   if (timelineData.length === 0) {
     return (
@@ -166,7 +182,7 @@ export function FundingTimelineChart({ companies }: FundingTimelineChartProps) {
               axisLine={{ stroke: '#e5e7eb' }}
               tickFormatter={(value) => `$${(value / 1_000_000_000).toFixed(0)}B`}
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#FB651E', strokeWidth: 2 }} />
+            <Tooltip content={<FundingTooltip />} cursor={{ stroke: '#FB651E', strokeWidth: 2 }} />
 
             {/* Annual funding */}
             <Area

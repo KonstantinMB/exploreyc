@@ -135,9 +135,6 @@ export function ApiShowcase() {
   // Drive the typewriter → fetch → stream-response → hold state machine.
   useEffect(() => {
     if (reduced) {
-      // Skip animation: show the full request + response, cycle slowly.
-      setTyped(ex.cmd.length);
-      setLines(ex.response.length);
       const t = window.setTimeout(() => setIdx((i) => (i + 1) % EXAMPLES.length), 6000);
       return () => window.clearTimeout(t);
     }
@@ -181,7 +178,7 @@ export function ApiShowcase() {
     };
   }, [phase, typed, lines, idx, reduced, ex.cmd.length, ex.response.length]);
 
-  const typedCmd = ex.cmd.slice(0, typed);
+  const typedCmd = reduced ? ex.cmd : ex.cmd.slice(0, typed);
   const showResponse = phase === 'responding' || phase === 'hold' || reduced;
   const fetching = phase === 'fetching';
 

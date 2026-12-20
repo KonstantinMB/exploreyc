@@ -12,6 +12,7 @@ import { HackerCard } from '../components/ui/hacker-card';
 import { DotPattern } from '../components/ui/dot-pattern';
 import { GridPattern } from '../components/ui/grid-pattern';
 import type { HiringFilters, JobWithCompany } from '../types/hiring';
+import type { HiringAnalytics } from '../types/hiring-analytics';
 
 export function HiringBoardPagePaginated() {
   const [filters, setFilters] = useState<HiringFilters>({
@@ -45,7 +46,7 @@ export function HiringBoardPagePaginated() {
     queryFn: async () => {
       const response = await fetch('/api/hiring/analytics');
       if (!response.ok) throw new Error('Failed to fetch analytics');
-      return response.json();
+      return response.json() as Promise<HiringAnalytics>;
     },
     staleTime: 1000 * 60 * 60,
   });
@@ -154,7 +155,7 @@ export function HiringBoardPagePaginated() {
                   </div>
                   <p className="text-xs text-muted-foreground font-mono mb-3">Companies with most openings</p>
                   <div className="space-y-2">
-                    {analytics.topHiringCompanies.slice(0, 3).map((company: any) => (
+                    {analytics.topHiringCompanies.slice(0, 3).map((company) => (
                       <Link key={company.id} to={`/company/${company.slug}`} className="text-xs border-b border-muted/20 pb-2 last:border-0 block hover:opacity-80 transition">
                         <p className="font-semibold text-[#FB651E] truncate hover:underline">{company.name}</p>
                         <p className="text-muted-foreground">{company.jobCount} positions</p>
