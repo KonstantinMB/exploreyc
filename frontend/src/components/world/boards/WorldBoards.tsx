@@ -27,6 +27,7 @@ import {
   Rank,
   WorldButton,
   WorldCard,
+  WorldChip,
   WorldHeading,
   WorldLogo,
   WorldRowButton,
@@ -62,9 +63,12 @@ function useRankMoves(rows: { id: string; rank: number }[] | undefined) {
     }
     prev.current = new Map(rows.map((r) => [r.id, r.rank]))
     if (Object.keys(next).length > 0) {
-      setMoves((m) => ({ ...m, ...next }))
-      const t = setTimeout(() => setMoves({}), 5_000)
-      return () => clearTimeout(t)
+      const start = setTimeout(() => setMoves((m) => ({ ...m, ...next })), 0)
+      const clear = setTimeout(() => setMoves({}), 5_000)
+      return () => {
+        clearTimeout(start)
+        clearTimeout(clear)
+      }
     }
   }, [rows])
 
@@ -313,14 +317,14 @@ function CountryBoardList({
   const keyed = rows?.map((r) => ({ id: r.plot_id ?? r.iso, rank: r.rank })) ?? undefined
   const moves = useRankMoves(keyed)
 
-  if (isLoading) return <BoardNote role="status">Counting the money…</BoardNote>
+  if (isLoading) return <BoardNote role="status">Loading rankings…</BoardNote>
   if (isError || !data) return <BoardNote role="alert">Board unavailable — retrying.</BoardNote>
   if (data.rows.length === 0) {
     // Invite, don't report. An empty board is the cheapest #1 anyone will ever
     // get, and the price is real — MIN_STAKE_CENTS, not a rounded promise.
     return (
       <BoardNote>
-        Nobody has staked a cent here yet. {formatDollars(MIN_STAKE_CENTS)} takes #1.
+        Listings appear here as activity begins. Paid placement starts at {formatDollars(MIN_STAKE_CENTS)}.
       </BoardNote>
     )
   }
@@ -345,9 +349,13 @@ function CountryBoardList({
               ? 'unknown'
               : `+${formatDollars(row.delta_cents)}`
             : formatDollars(row.total_cents),
-        valueLabel: kind === 'rising' ? 'Last 24 hours' : 'Total staked',
+        valueLabel: kind === 'rising' ? 'Last 24 hours' : 'Total spend',
         flag: row.plot_id ? undefined : isoFlag(row.iso),
         logoUrl: row.logo_url,
+        // Only ever true on `planted`: the money boards exclude unstaked rows
+        // server-side, so a founding plot cannot reach a podium that ranks
+        // money. On `planted` it very much can, and must say what it is.
+        founding: row.founding,
       }))
     : []
   const listRows = showPodium ? data.rows.slice(3) : data.rows
@@ -396,7 +404,21 @@ function CountryBoardList({
                       )}
                     </>
                   }
-                  title={label}
+                  title={
+                    // A founding plot reaches this list only through `planted`,
+                    // which ranks participation rather than money — the server
+                    // keeps unstaked rows off `richest` and `rising` entirely.
+                    // It still gets the chip here, because a row on ANY board
+                    // that shows $0 has to say why.
+                    row.founding ? (
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{label}</span>
+                        <WorldChip tone="founding" className="flex-none" />
+                      </span>
+                    ) : (
+                      label
+                    )
+                  }
                   trailing={<RowValue kind={kind} row={row} />}
                 />
               </motion.li>
@@ -459,7 +481,7 @@ function FoundersBoardList({ kind, maxPx }: { kind: FoundersBoardKind; maxPx: nu
   if (isLoading) return <BoardNote role="status">Rounding up the founders…</BoardNote>
   if (isError || !data) return <BoardNote role="alert">Board unavailable — retrying.</BoardNote>
   if (data.rows.length === 0) {
-    return <BoardNote>Nobody is on this board yet. Plant something and it is yours.</BoardNote>
+    return <BoardNote>Founder rankings will appear when listings include founder details.</BoardNote>
   }
 
   // Same podium as the countries board and as /founders/leaderboard — the top
@@ -473,8 +495,9 @@ function FoundersBoardList({ kind, maxPx }: { kind: FoundersBoardKind; maxPx: nu
         name: row.founder_name || row.name,
         caption: row.name,
         value: kind === 'pioneers' ? shortDate(row.created_at) : formatDollars(row.total_cents),
-        valueLabel: kind === 'pioneers' ? 'Planted' : 'Total staked',
+        valueLabel: kind === 'pioneers' ? 'Planted' : 'Total spend',
         logoUrl: row.logo_url,
+        founding: row.founding,
       }))
     : []
   const listRows = showPodium ? data.rows.slice(3) : data.rows
@@ -496,7 +519,16 @@ function FoundersBoardList({ kind, maxPx }: { kind: FoundersBoardKind; maxPx: nu
                   <WorldLogo src={row.logo_url} name={row.name} size={24} />
                 </>
               }
-              title={row.founder_name || row.name}
+              title={
+                row.founding ? (
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate">{row.founder_name || row.name}</span>
+                    <WorldChip tone="founding" className="flex-none" />
+                  </span>
+                ) : (
+                  row.founder_name || row.name
+                )
+              }
               subtitle={row.name}
               trailing={
                 kind === 'pioneers' ? (
@@ -523,8 +555,8 @@ function FoundersBoardList({ kind, maxPx }: { kind: FoundersBoardKind; maxPx: nu
 }
 
 const COUNTRY_TABS = [
-  { id: 'richest', label: 'Richest', icon: DollarSign },
-  { id: 'planted', label: 'Planted', icon: Sprout },
+  { id: 'richest', label: 'Top promoted', icon: DollarSign },
+  { id: 'planted', label: 'Listings', icon: Sprout },
   // "Rising", not "Rising 24h": the window is spelled out in the note under the
   // board itself, and the shorter label is what lets all three country tabs sit
   // on one line in the 368px globe rail.
@@ -532,7 +564,7 @@ const COUNTRY_TABS = [
 ] as const
 
 const FOUNDER_TABS = [
-  { id: 'staked', label: 'Staked', icon: Users },
+  { id: 'staked', label: 'Spend', icon: Users },
   { id: 'pioneers', label: 'Pioneers', icon: Clock },
 ] as const
 
@@ -563,7 +595,7 @@ function TabRow({
         // "tab 1 of 5" reading a tablist is supposed to give.
         <span
           aria-hidden="true"
-          className="mb-1 block font-mono text-[10px] uppercase tracking-wide text-muted-foreground"
+          className="mb-1 block font-mono text-xs font-medium text-muted-foreground"
         >
           {label}
         </span>

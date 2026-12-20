@@ -394,8 +394,8 @@ function createLogoPool(
         pin.promoted
           ? `${pin.name} — Promoted`
           : pin.kind === 'seed'
-            ? `${pin.name} — unclaimed`
-            : pin.name,
+            ? pin.name
+            : `${pin.name} — ${pin.founding ? 'Founding plot' : 'Paid listing'}`,
       )
       letter.textContent = logoLetter(pin.name)
       letter.style.fontSize = `${Math.round(px * 0.42)}px`

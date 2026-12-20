@@ -28,7 +28,7 @@ export function AllBatchesPage() {
   // Get all batches sorted chronologically
   const sortedBatches = useMemo(() => {
     return stats?.by_batch ? getSortedBatches(stats.by_batch) : [];
-  }, [stats?.by_batch]);
+  }, [stats]);
 
   // Calculate batch statistics
   const batchStats = useMemo(() => {
@@ -73,7 +73,7 @@ export function AllBatchesPage() {
       .sort(([, a], [, b]) => b - a)
       .slice(0, 8)
       .map(([industry, count]) => ({ industry, count }));
-  }, [stats?.by_industry]);
+  }, [stats]);
 
   const maxIndustryValue = Math.max(...industryTrends.map(i => i.count), 1);
 
@@ -84,7 +84,7 @@ export function AllBatchesPage() {
       .sort(([, a], [, b]) => b - a)
       .slice(0, 8)
       .map(([country, count]) => ({ country, count }));
-  }, [stats?.by_country]);
+  }, [stats]);
 
   const maxCountryValue = Math.max(...countryTrends.map(c => c.count), 1);
 

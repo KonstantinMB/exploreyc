@@ -134,7 +134,7 @@ export function TopStakers({ entries, pending = false, className }: TopStakersPr
         // <Money>'s own classes would fight it. "unknown" is a word, not a
         // number, exactly as <Money cents={null}> would print.
         value: e.cents == null ? 'unknown' : formatDollars(e.cents),
-        valueLabel: 'Total staked',
+        valueLabel: 'Total spend',
         logoUrl: e.logoUrl,
       }))
     : []
@@ -151,17 +151,17 @@ export function TopStakers({ entries, pending = false, className }: TopStakersPr
     <WorldCard
       as="section"
       flat
-      aria-label="Biggest stakes on the globe"
+      aria-label="Top promoted startups on the globe"
       className={cn('flex min-h-0 flex-col overflow-hidden', WORLD_OVERLAY_SURFACE, className)}
     >
       <div className="flex items-center justify-between gap-2 border-b border-border px-3.5 py-2">
         <h3 className="inline-flex items-center gap-1.5 font-mono text-xs font-bold">
           <Trophy className="h-3.5 w-3.5 text-[#FB651E]" aria-hidden />
-          Biggest stakes on Earth
+          Top promoted startups
         </h3>
         <Link
           to="/world"
-          className={`${WORLD_FOCUS_CLASS} rounded-sm font-mono text-[10px] uppercase tracking-wide text-muted-foreground transition-colors hover:text-[#FB651E] motion-reduce:transition-none`}
+          className={`${WORLD_FOCUS_CLASS} rounded-sm font-mono text-xs text-muted-foreground transition-colors hover:text-[#FB651E] motion-reduce:transition-none`}
         >
           Full board
         </Link>
@@ -176,12 +176,11 @@ export function TopStakers({ entries, pending = false, className }: TopStakersPr
            not a rounded promise — and there is no fake row anywhere near it. */
         <div className="px-3.5 py-4">
           <p className="font-mono text-sm font-bold leading-snug">
-            No logos on the globe yet.
+            No promoted startups on the globe yet.
           </p>
           <p className="mt-1.5 font-mono text-xs leading-snug text-muted-foreground">
-            Nobody has staked a cent anywhere on Earth.{' '}
-            <Money cents={MIN_STAKE_CENTS} className="text-[color:var(--w-accent-ink)]" /> takes #1 — and holds it
-            until somebody outstakes you.
+            Be the first startup featured on the globe. Paid placements start at{' '}
+            <Money cents={MIN_STAKE_CENTS} className="text-[color:var(--w-accent-ink)]" />.
           </p>
           <Link
             to="/world"
@@ -227,7 +226,7 @@ export function TopStakers({ entries, pending = false, className }: TopStakersPr
 
       {toBeat != null ? (
         <p className="border-t border-border px-3.5 py-1.5 font-mono text-[11px] text-muted-foreground">
-          <Money cents={toBeat} className="text-[color:var(--w-accent-ink)]" /> takes #1 in the world
+          <Money cents={toBeat} className="text-[color:var(--w-accent-ink)]" /> takes #1 worldwide
         </p>
       ) : null}
     </WorldCard>

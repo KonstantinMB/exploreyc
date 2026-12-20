@@ -28,9 +28,9 @@ import {
   WorldCard,
   WorldChip,
   WORLD_FOCUS_CLASS,
-  WORLD_OVERLAY_PILL,
   WORLD_OVERLAY_SURFACE,
 } from '../ui'
+import { WORLD_OVERLAY_PILL } from '../styles'
 import { cn } from '../../../lib/utils'
 import { GLOBE_REGIONS, focusRegion, type GlobeFocusPoint, type HubTour } from './tour'
 

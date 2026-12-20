@@ -4,6 +4,31 @@ interface IndustryBreakdownChartProps {
   data: Record<string, number>
 }
 
+function IndustryTooltip({
+  active,
+  payload,
+  totalCount,
+}: {
+  active?: boolean
+  payload?: Array<{ payload: { industry: string; count: number; displayName: string } }>
+  totalCount: number
+}) {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload
+    const percentage = totalCount > 0 ? ((data.count / totalCount) * 100).toFixed(1) : '0.0'
+
+    return (
+      <div className="bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg">
+        <p className="font-semibold text-sm">{data.industry}</p>
+        <p className="text-sm text-muted-foreground">
+          {data.count} {data.count === 1 ? 'company' : 'companies'} ({percentage}%)
+        </p>
+      </div>
+    )
+  }
+  return null
+}
+
 export function IndustryBreakdownChart({ data }: IndustryBreakdownChartProps) {
   // Transform data for Recharts
   const chartData = Object.entries(data)
@@ -28,23 +53,7 @@ export function IndustryBreakdownChart({ data }: IndustryBreakdownChartProps) {
     '#B04515', // Very dark
   ]
 
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload
-      const percentage = ((data.count / chartData.reduce((sum, item) => sum + item.count, 0)) * 100).toFixed(1)
-
-      return (
-        <div className="bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg">
-          <p className="font-semibold text-sm">{data.industry}</p>
-          <p className="text-sm text-muted-foreground">
-            {data.count} {data.count === 1 ? 'company' : 'companies'} ({percentage}%)
-          </p>
-        </div>
-      )
-    }
-    return null
-  }
+  const totalCount = chartData.reduce((sum, item) => sum + item.count, 0)
 
   if (!chartData || chartData.length === 0) {
     return (
@@ -85,7 +94,7 @@ export function IndustryBreakdownChart({ data }: IndustryBreakdownChartProps) {
           axisLine={false}
           tickLine={false}
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(251, 101, 30, 0.1)' }} />
+        <Tooltip content={<IndustryTooltip totalCount={totalCount} />} cursor={{ fill: 'rgba(251, 101, 30, 0.1)' }} />
         <Bar
           dataKey="count"
           radius={[0, 4, 4, 0]}

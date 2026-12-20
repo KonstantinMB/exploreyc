@@ -32,6 +32,11 @@ function matchClass(score: number): string {
   return 'text-amber-500 border-amber-500/40 bg-amber-500/10'
 }
 
+function SortIcon({ col, sortKey, sortDir }: { col: SortKey; sortKey: SortKey; sortDir: SortDir }) {
+  if (col !== sortKey) return <ArrowUpDown className="h-3 w-3 opacity-40" />
+  return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+}
+
 export function SimilarCompaniesTable({ companies }: { companies: SimilarCompany[] }) {
   const [query, setQuery] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('match')
@@ -78,11 +83,6 @@ export function SimilarCompaniesTable({ companies }: { companies: SimilarCompany
     }
   }
 
-  function SortIcon({ col }: { col: SortKey }) {
-    if (col !== sortKey) return <ArrowUpDown className="h-3 w-3 opacity-40" />
-    return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-  }
-
   const th =
     'px-3 py-2.5 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'
   const sortableTh = `${th} cursor-pointer select-none hover:text-[#FB651E] transition-colors`
@@ -111,17 +111,17 @@ export function SimilarCompaniesTable({ companies }: { companies: SimilarCompany
             <tr className="border-b border-border bg-background/40">
               <th className={`${th} w-10 text-center`}>#</th>
               <th className={sortableTh} onClick={() => toggleSort('name')}>
-                <span className="inline-flex items-center gap-1">Company <SortIcon col="name" /></span>
+                <span className="inline-flex items-center gap-1">Company <SortIcon col="name" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th className={`${sortableTh} text-right`} onClick={() => toggleSort('match')}>
-                <span className="inline-flex items-center gap-1">Match <SortIcon col="match" /></span>
+                <span className="inline-flex items-center gap-1">Match <SortIcon col="match" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th className={`${sortableTh} hidden md:table-cell`} onClick={() => toggleSort('batch')}>
-                <span className="inline-flex items-center gap-1">Batch <SortIcon col="batch" /></span>
+                <span className="inline-flex items-center gap-1">Batch <SortIcon col="batch" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th className={`${th} hidden lg:table-cell`}>Industry</th>
               <th className={`${sortableTh} hidden lg:table-cell text-right`} onClick={() => toggleSort('team')}>
-                <span className="inline-flex items-center gap-1">Team <SortIcon col="team" /></span>
+                <span className="inline-flex items-center gap-1">Team <SortIcon col="team" sortKey={sortKey} sortDir={sortDir} /></span>
               </th>
               <th className={`${th} hidden xl:table-cell`}>Location</th>
               <th className={`${th} text-right`}>Actions</th>

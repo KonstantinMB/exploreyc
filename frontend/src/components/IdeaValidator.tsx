@@ -6,6 +6,7 @@ import { Button } from './ui/button'
 import { Badge } from './ui/badge'
 import { Alert, AlertDescription } from './ui/alert'
 import { Lightbulb, Search, CheckCircle, AlertCircle, XCircle, TrendingUp, Users } from 'lucide-react'
+import type { AxiosError } from 'axios'
 import { apiClient } from '../lib/api'
 import type { ValidationResult, SimilarCompany } from '../lib/api'
 import { ValidatorCompanyCard } from './ValidatorCompanyCard'
@@ -34,9 +35,10 @@ export function IdeaValidator() {
     try {
       const response = await apiClient.validateIdea(trimmedIdea)
       setResult(response.data)
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Validation error:', err)
-      setError(err.response?.data?.detail || 'Failed to validate idea. Please try again.')
+      const detail = (err as AxiosError<{ detail?: string }>)?.response?.data?.detail
+      setError(detail || 'Failed to validate idea. Please try again.')
     } finally {
       setLoading(false)
     }

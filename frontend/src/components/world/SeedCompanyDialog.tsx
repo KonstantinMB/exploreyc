@@ -98,7 +98,7 @@ export function SeedCompanyDialog({ pin, onClaimCountry, onClose }: SeedCompanyD
           }
         >
           <div className="flex items-start gap-3 p-5 pb-3">
-            <WorldLogo src={company?.small_logo_thumb_url} name={pin?.name ?? '?'} size={48} />
+            <WorldLogo src={company?.small_logo_thumb_url ?? pin?.logo_url} name={pin?.name ?? '?'} size={48} />
             <div className="min-w-0 flex-1">
               <DialogPrimitive.Title className="font-mono text-base font-bold sm:text-lg min-w-0">
                 {pin?.name ?? 'Unclaimed spot'}
@@ -107,7 +107,7 @@ export function SeedCompanyDialog({ pin, onClaimCountry, onClose }: SeedCompanyD
                   staked here, so there is no figure to show and none is
                   invented. */}
               <DialogPrimitive.Description className="mt-0.5 text-sm text-muted-foreground">
-                On the globe, unclaimed. Nobody has staked a thing.
+                {pin?.location || 'ExploreYC directory'}
               </DialogPrimitive.Description>
             </div>
           </div>
@@ -136,10 +136,9 @@ export function SeedCompanyDialog({ pin, onClaimCountry, onClose }: SeedCompanyD
                   {company.is_hiring ? <WorldChip tone="accent">Hiring</WorldChip> : null}
                 </div>
               </>
-            ) : companyQuery.isError ? (
+            ) : !slug || companyQuery.isError ? (
               <p role="status" className="text-sm text-muted-foreground">
-                Could not load this company&apos;s profile right now — the spot is still
-                claimable.
+                Company details are currently unavailable.
               </p>
             ) : (
               <p role="status" className="text-sm text-muted-foreground">
@@ -171,16 +170,16 @@ export function SeedCompanyDialog({ pin, onClaimCountry, onClose }: SeedCompanyD
               disabled={iso == null}
               onClick={() => iso && onClaimCountry(iso)}
             >
-              {countryName ? <>Stake on {countryName} — from $5</> : <>Stake on this country — from $5</>}
+              {countryName ? <>Explore {countryName}</> : <>Explore country</>}
               <ChevronRight className="h-[1.125rem] w-[1.125rem]" aria-hidden />
             </WorldButton>
             <div className="flex items-center justify-between gap-3">
               <p className="text-[11px] leading-tight text-muted-foreground">
-                No prize, no payout, no refund.
+                See listings or add your startup.
               </p>
               <DialogPrimitive.Close asChild>
                 <WorldButton variant="ghost" size="sm">
-                  Not this one
+                  Close
                 </WorldButton>
               </DialogPrimitive.Close>
             </div>

@@ -104,7 +104,7 @@ export function ActivityPanel({
         />
         <h2 className="font-mono text-xs font-bold">{label}</h2>
         <InfoTip label="What this feed shows" align="start" className="ml-auto">
-          Every stake, top-up and promotion on the globe, newest first. It refreshes on its own
+          Every paid listing, top-up and promotion on the globe, newest first. It refreshes on its own
           every 15 seconds.
         </InfoTip>
       </div>
@@ -121,7 +121,7 @@ export function ActivityPanel({
         // empty feed still shows what a busy one looks like.
         <div className="px-3.5 py-3.5">
           <p className="mb-2.5 text-xs leading-snug text-foreground">
-            Nothing yet. The first stake shows up here.
+            New paid placements appear here.
           </p>
           <div
             aria-hidden="true"
@@ -134,7 +134,7 @@ export function ActivityPanel({
               <span className="block truncate font-mono text-xs font-semibold">
                 yourstartup.com
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+              <span className="font-mono text-[11px] text-muted-foreground">
                 Example
               </span>
             </span>

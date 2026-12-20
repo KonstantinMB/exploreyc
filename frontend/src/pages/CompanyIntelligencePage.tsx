@@ -46,7 +46,7 @@ export function CompanyIntelligencePage() {
       // Trigger search programmatically
       performSearch(decodeURIComponent(qParam));
     }
-  }, [searchParams]);
+  }, [searchParams, hasSearched]);
 
   const performSearch = async (companyName: string) => {
     if (!companyName.trim()) {
@@ -80,8 +80,12 @@ export function CompanyIntelligencePage() {
         setResult(null);
         setParsedIntelligence(null);
       }
-    } catch (err: any) {
-      const message = err.response?.data?.detail || err.message || 'Failed to research company';
+    } catch (err: unknown) {
+      const axiosErr = axios.isAxiosError<{ detail?: string }>(err) ? err : null;
+      const message =
+        axiosErr?.response?.data?.detail ||
+        (err instanceof Error ? err.message : null) ||
+        'Failed to research company';
       setError(message);
       setResult(null);
       console.error('Research error:', err);

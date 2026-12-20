@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ExternalLink, Briefcase, Users, MapPin, TrendingUp, Globe, Building2, DollarSign, Calendar, UserCheck, FileText } from 'lucide-react';
+import { ExternalLink, Briefcase, Users, MapPin, TrendingUp, Globe, Building2, DollarSign, Calendar, UserCheck, FileText, Star, Terminal } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,7 @@ import { Button } from './ui/button';
 import { SourceBadge, MergedSourceBadges, sourceLabel } from './ui/SourceBadge';
 import { CompanyLogo } from './ui/CompanyLogo';
 import type { Company } from '../lib/api';
+import { useWatchlist } from '../lib/terminalWatchlist';
 
 interface CompanyDetailModalProps {
   company: Company | null;
@@ -49,8 +50,11 @@ function formatDate(dateStr: string | null): string {
 }
 
 export function CompanyDetailModal({ company, open, onClose, showViewFullPage }: CompanyDetailModalProps) {
+  const watch = useWatchlist();
   if (!company) return null;
 
+  const isWatched = watch.has(company.id);
+  const watchDisabled = watch.full && !isWatched;
   const tags = company.tags ? JSON.parse(company.tags) : [];
   const industries = company.industries ? JSON.parse(company.industries) : [];
 
@@ -280,6 +284,24 @@ export function CompanyDetailModal({ company, open, onClose, showViewFullPage }:
 
           {/* Actions */}
           <div className="flex flex-wrap gap-3 pt-4 border-t">
+            <Button
+              type="button"
+              variant={isWatched ? 'default' : 'outline'}
+              disabled={watchDisabled}
+              aria-pressed={isWatched}
+              title={watchDisabled ? 'Watchlist is full (12 max)' : isWatched ? 'Remove from Terminal watchlist' : 'Watch in Terminal'}
+              onClick={() => watch.toggle(company)}
+              className={isWatched ? 'bg-[#FB651E] hover:bg-[#E65C00] text-white' : undefined}
+            >
+              <Star className={`h-4 w-4 mr-2 ${isWatched ? 'fill-current' : ''}`} />
+              {watchDisabled ? 'Watchlist Full' : isWatched ? 'Watching in Terminal' : 'Watch in Terminal'}
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/terminal" onClick={onClose}>
+                <Terminal className="h-4 w-4 mr-2" />
+                Open Terminal
+              </Link>
+            </Button>
             {showViewFullPage && company.slug && (
               <Button asChild variant="outline" className="flex-1">
                 <Link to={`/company/${company.slug}`} onClick={onClose}>

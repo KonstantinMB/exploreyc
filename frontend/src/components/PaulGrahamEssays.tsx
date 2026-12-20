@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, Sparkles, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -35,17 +35,15 @@ const POPULAR_ESSAYS: Essay[] = [
 ];
 
 export function PaulGrahamEssays() {
-  const [randomEssay, setRandomEssay] = useState<Essay | null>(null);
   const [allEssays] = useState<Essay[]>(POPULAR_ESSAYS);
+  const [randomEssay, setRandomEssay] = useState<Essay>(
+    () => POPULAR_ESSAYS[Math.floor(Math.random() * POPULAR_ESSAYS.length)]
+  );
 
   const getRandomEssay = () => {
     const random = allEssays[Math.floor(Math.random() * allEssays.length)];
     setRandomEssay(random);
   };
-
-  useEffect(() => {
-    getRandomEssay();
-  }, []);
 
   return (
     <Card className="border-[#FB651E]/20 bg-gradient-to-br from-background to-[#FB651E]/5">

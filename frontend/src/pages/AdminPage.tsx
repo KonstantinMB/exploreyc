@@ -184,7 +184,7 @@ export function AdminPage() {
     onSuccess: () => {
       setEmailTestResult({ type: 'success', message: `✅ Verification email sent to ${testEmailAddress}! Check your inbox.` });
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       setEmailTestResult({ type: 'error', message: `❌ Failed: ${error.message}` });
     }
   });
@@ -836,13 +836,31 @@ function adminFetch(path: string, options: RequestInit = {}) {
 
 const API_PLANS = ['free', 'pro', 'max', 'unlimited'];
 
+interface AdminApiUser {
+  id: number;
+  email: string;
+  company_name?: string | null;
+  plan: string;
+  active_keys: number;
+  status: string;
+}
+
+interface AdminApiKey {
+  id: number;
+  key_prefix: string;
+  name?: string | null;
+  email: string;
+  is_active: boolean;
+  last_used_at?: string | null;
+}
+
 function ApiConsumersSection() {
   const queryClient = useQueryClient();
-  const { data: users } = useQuery({
+  const { data: users } = useQuery<{ users: AdminApiUser[] }>({
     queryKey: ['admin-api-users'],
     queryFn: async () => (await adminFetch('/api/admin/api-users')).json(),
   });
-  const { data: keys } = useQuery({
+  const { data: keys } = useQuery<{ keys: AdminApiKey[] }>({
     queryKey: ['admin-api-keys'],
     queryFn: async () => (await adminFetch('/api/admin/api-keys')).json(),
   });
@@ -877,7 +895,7 @@ function ApiConsumersSection() {
             <tr><th className="pb-2">Email</th><th className="pb-2">Company</th><th className="pb-2">Plan</th><th className="pb-2">Keys</th><th className="pb-2">Status</th></tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {(users?.users || []).map((u: any) => (
+            {(users?.users || []).map((u) => (
               <tr key={u.id}>
                 <td className="py-2">{u.email}</td>
                 <td className="py-2 text-muted-foreground">{u.company_name || '—'}</td>
@@ -907,7 +925,7 @@ function ApiConsumersSection() {
             <tr><th className="pb-2">Key</th><th className="pb-2">Owner</th><th className="pb-2">Active</th><th className="pb-2">Last used</th><th className="pb-2" /></tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {(keys?.keys || []).map((k: any) => (
+            {(keys?.keys || []).map((k) => (
               <tr key={k.id}>
                 <td className="py-2">{k.key_prefix}…{k.name ? ` (${k.name})` : ''}</td>
                 <td className="py-2 text-muted-foreground">{k.email}</td>

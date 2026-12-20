@@ -5,6 +5,27 @@ interface BatchTimelineChartProps {
   data: BatchCount[]
 }
 
+function BatchTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean
+  payload?: Array<{ payload: BatchCount }>
+}) {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload
+    return (
+      <div className="bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg">
+        <p className="font-semibold text-sm">{data.batch}</p>
+        <p className="text-sm text-muted-foreground">
+          {data.count} {data.count === 1 ? 'company' : 'companies'}
+        </p>
+      </div>
+    )
+  }
+  return null
+}
+
 export function BatchTimelineChart({ data }: BatchTimelineChartProps) {
   if (!data || data.length === 0) {
     return (
@@ -44,22 +65,6 @@ export function BatchTimelineChart({ data }: BatchTimelineChartProps) {
   // Take last 15 batches for better readability
   const chartData = sortedData.slice(-15)
 
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload
-      return (
-        <div className="bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg">
-          <p className="font-semibold text-sm">{data.batch}</p>
-          <p className="text-sm text-muted-foreground">
-            {data.count} {data.count === 1 ? 'company' : 'companies'}
-          </p>
-        </div>
-      )
-    }
-    return null
-  }
-
   return (
     <ResponsiveContainer width="100%" height={300}>
       <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -78,7 +83,7 @@ export function BatchTimelineChart({ data }: BatchTimelineChartProps) {
           height={60}
         />
         <YAxis tick={{ fontSize: 12 }} />
-        <Tooltip content={<CustomTooltip />} />
+        <Tooltip content={<BatchTooltip />} />
         <Area
           type="monotone"
           dataKey="count"

@@ -22,6 +22,7 @@
 
 import type { CSSProperties } from 'react'
 import { cn } from '../../lib/utils'
+import { formatDollars } from './constants'
 
 /** The platform face. Form controls need it applied explicitly. */
 export const SANS: CSSProperties = {
@@ -41,9 +42,9 @@ export const LABEL = 'text-sm font-semibold leading-tight text-foreground'
 /** Muted helper text under a control. */
 export const HINT = 'text-xs leading-snug text-muted-foreground font-mono'
 
-/** Small label over a block ("Read this", "Your spot"). */
+/** Small label over a block ("One-time payment (USD)"). */
 export const SECTION_LABEL =
-  'font-mono text-[11px] font-semibold uppercase tracking-wide text-muted-foreground'
+  'font-mono text-xs font-semibold text-muted-foreground'
 
 /**
  * Error text. Accent-coloured (the only hue in the system) and always rendered
@@ -77,3 +78,79 @@ export const PRESSABLE = cn(
   'world-focus cursor-pointer select-none transition-[background-color,border-color,color]',
   'duration-150 ease-out motion-reduce:transition-none',
 )
+
+/**
+ * Gold · silver · bronze. Identical to the `MEDALS` array in
+ * FounderLeaderboardPage — the two podiums have to wear the same metal or the
+ * "same product" illusion breaks on the one screen that compares them.
+ */
+export const MEDALS = ['#FFC93C', '#C7CCD1', '#E08A4B'] as const
+
+export const WORLD_OVERLAY_SURFACE_CLASS =
+  'rounded-sm border border-border/80 bg-card/95 backdrop-blur-md ' +
+  'dark:border-white/10 dark:bg-card/95'
+
+/** …plus the one height and the one padding every floating pill shares. */
+export const WORLD_OVERLAY_PILL = cn(
+  WORLD_OVERLAY_SURFACE_CLASS,
+  'flex min-h-[2.25rem] items-center gap-2 px-3 py-0',
+)
+
+export type WorldButtonVariant = 'primary' | 'secondary' | 'ghost'
+export type WorldButtonSize = 'lg' | 'md' | 'sm'
+
+const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-sm border font-mono font-semibold ' +
+  'text-center [text-wrap:balance] min-w-0 cursor-pointer select-none ' +
+  'transition-colors duration-150 motion-reduce:transition-none ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FB651E] ' +
+  'focus-visible:ring-offset-2 focus-visible:ring-offset-background ' +
+  'disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40'
+
+const BUTTON_VARIANT: Record<WorldButtonVariant, string> = {
+  primary: 'border-[#FB651E] bg-[#FB651E] text-white hover:bg-[#E65C00] hover:border-[#E65C00]',
+  secondary:
+    'border-border bg-background/60 text-foreground hover:border-[#FB651E]/40 hover:text-[#FB651E]',
+  ghost:
+    'border-transparent bg-transparent text-muted-foreground hover:text-[#FB651E] hover:bg-[#FB651E]/[0.06]',
+}
+
+const BUTTON_SIZE: Record<WorldButtonSize, string> = {
+  lg: 'min-h-[2.75rem] px-4 py-2 text-sm',
+  md: 'min-h-[2.5rem] px-3.5 py-2 text-xs sm:text-sm',
+  sm: 'min-h-[2rem] px-3 py-1.5 text-xs',
+}
+
+/**
+ * Class list for the button. Exported so anchors and <Link>s can look identical
+ * to a real button without ui.tsx having to export non-component helpers.
+ */
+export function worldButtonClass(
+  variant: WorldButtonVariant = 'primary',
+  size: WorldButtonSize = 'md',
+  options?: { block?: boolean; className?: string }
+): string {
+  return cn(
+    BUTTON_BASE,
+    BUTTON_VARIANT[variant],
+    BUTTON_SIZE[size],
+    options?.block && 'flex w-full',
+    options?.className
+  )
+}
+
+/**
+ * Class list for a money figure, so <CountUp> (which owns its own element) can
+ * render one that is byte-identical to <Money>.
+ */
+export function moneyClass(score: boolean | 'xl' = false, className?: string): string {
+  return cn(
+    'font-mono font-bold tabular-nums',
+    score && 'text-[color:var(--w-accent-ink)]',
+    score === true && 'text-sm sm:text-base',
+    score === 'xl' && 'block text-4xl font-black tracking-tight sm:text-5xl',
+    className
+  )
+}
+
+export { formatDollars }

@@ -129,11 +129,7 @@ export function PlotLabels({
       ids[i] = `p${pin.id}`
       pinIds[i] = pin.id
       names[i] = pin.name
-      metas[i] = pin.promoted
-        ? 'Promoted'
-        : pin.kind === 'seed'
-          ? 'unclaimed'
-          : ''
+      metas[i] = pin.promoted ? 'Promoted' : pin.founding ? 'Founding plot' : pin.kind === 'plot' ? 'Paid' : ''
       colors[i] = markerColor(palette.markers, pin.kind, pin.tier, pin.promoted)
       priority[i] = pin.promoted
         ? PROMOTED_PRIORITY + pin.tier

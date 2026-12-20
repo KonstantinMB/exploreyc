@@ -31,9 +31,9 @@ import {
   WorldHeading,
   WorldLogo,
   WorldRowButton,
-  worldButtonClass,
   WORLD_FOCUS_CLASS,
 } from '../../components/world/ui'
+import { worldButtonClass } from '../../components/world/styles'
 import WorldBoards from '../../components/world/boards/WorldBoards'
 import StakeModal from '../../components/world/stake/StakeModal'
 import CountUp from '../../components/world/boards/CountUp'
@@ -86,7 +86,7 @@ function standingsLine(name: string, rank: number | null): string {
 function NoPrizeNote({ className }: { className?: string }) {
   return (
     <p className={className ?? 'text-[11px] leading-tight text-muted-foreground'}>
-      No prize, no payout, no refund.
+      One-time Stripe payment. Non-refundable. Country ranking depends on total spend.
     </p>
   )
 }
@@ -162,6 +162,9 @@ export default function WorldCountryPage() {
   if (countryQuery.isLoading || !country) {
     return (
       <CountryMessage>
+        <Helmet>
+          <title>{`${iso || 'Country'} — ExploreYC World`}</title>
+        </Helmet>
         <p role="status" className="text-sm text-muted-foreground">
           Loading {iso}…
         </p>
@@ -185,15 +188,15 @@ export default function WorldCountryPage() {
   return (
     <div className="world-root relative min-h-screen overflow-x-hidden">
       <Helmet>
-        <title>{` — ExploreYC World`}</title>
+        <title>{`${country.name} — ExploreYC World`}</title>
         <meta
           name="description"
-          content={`${country.name} on ExploreYC World: ${formatDollars(country.total_cents)} staked across ${country.plots_count} plots.`}
+          content={`${country.name} on ExploreYC World: ${formatDollars(country.total_cents)} in visibility spend across ${country.plots_count} listings.`}
         />
         <meta property="og:title" content={`${country.name} — ExploreYC World`} />
         <meta
           property="og:description"
-          content={`${formatDollars(country.total_cents)} staked. ${conversionLine}.`}
+          content={`${formatDollars(country.total_cents)} visibility spend. ${conversionLine}.`}
         />
         <meta property="og:image" content={ogImage} />
         <meta name="twitter:card" content="summary_large_image" />
@@ -222,7 +225,7 @@ export default function WorldCountryPage() {
                 {country.name}
               </>
             }
-            subtitle={`Plots planted in ${country.name}, ranked by what is staked on them.`}
+            subtitle={`Startups featured in ${country.name}, ranked by total visibility spend.`}
           />
 
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -238,14 +241,14 @@ export default function WorldCountryPage() {
                   className="block font-mono text-4xl font-black tabular-nums tracking-tight text-[#FB651E] sm:text-5xl"
                 />
               </p>
-              <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
-                staked across {country.plots_count} plot
+              <p className="font-mono text-xs text-muted-foreground">
+                visibility spend across {country.plots_count} listing
                 {country.plots_count === 1 ? '' : 's'}
               </p>
 
               <div className="mt-5 flex flex-wrap items-center gap-2">
-                <RankChip label="Richest" rank={country.rank_richest} />
-                <RankChip label="Planted" rank={country.rank_planted} />
+                <RankChip label="Top promoted" rank={country.rank_richest} />
+                <RankChip label="Listings" rank={country.rank_planted} />
               </div>
 
               {/* Says the standing out loud, in the product's voice. */}
@@ -266,9 +269,9 @@ export default function WorldCountryPage() {
                 world.css. The orange border and the orange button are what
                 make this block read as the ask; the fill does not have to. */}
             <WorldCard className="w-full border-[#FB651E]/40 bg-background p-5">
-              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                Take this country
-              </p>
+              <h3 className="mb-1.5 font-mono text-sm font-bold text-foreground">
+                Feature in {country.name}
+              </h3>
               <p className="mb-4 text-base leading-snug">
                 {hasPrice ? (
                   <>
@@ -286,7 +289,7 @@ export default function WorldCountryPage() {
                 )}
               </p>
               <WorldButton variant="primary" size="lg" block onClick={() => setStaking(true)}>
-                Claim a plot here — from $5
+                Add your startup — from $5
                 <ChevronRight className="h-5 w-5" aria-hidden />
               </WorldButton>
               <NoPrizeNote className="mt-2 text-center text-[11px] leading-tight text-muted-foreground" />
@@ -300,10 +303,10 @@ export default function WorldCountryPage() {
         <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
           <div className="mb-5 text-center">
             <WorldHeading level={2} className="justify-center">
-              Who is winning in {country.name}
+              Top promoted in {country.name}
             </WorldHeading>
             <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-              Plots here, ranked by what is staked on them.
+              Startups here, ranked by total visibility spend.
             </p>
           </div>
           <WorldBoards
@@ -325,7 +328,7 @@ export default function WorldCountryPage() {
         <div className="flex min-w-0 flex-col gap-4">
           <WorldCard as="section" aria-label={`Plots in ${country.name}`}>
             <div className="border-b border-border px-4 py-3">
-              <WorldHeading level={3}>Planted here</WorldHeading>
+              <WorldHeading level={3}>Startups in {country.name}</WorldHeading>
             </div>
             {country.plots.length === 0 ? (
               // Invite, don't report. The price is the real minimum stake,
@@ -333,12 +336,12 @@ export default function WorldCountryPage() {
               // an empty board — not a promise of anything else.
               <div className="flex flex-col items-start gap-3 px-4 pb-4 pt-2">
                 <p className="text-sm text-foreground">
-                  Nobody has planted in {country.name} yet —{' '}
+                  Be the first startup featured in {country.name} —{' '}
                   <Money cents={MIN_STAKE_CENTS} className="text-[#FB651E]" /> takes
                   #1.
                 </p>
                 <WorldButton variant="primary" size="md" onClick={() => setStaking(true)}>
-                  Plant the first one
+                  Add your startup
                   <ChevronRight className="h-[1.125rem] w-[1.125rem]" aria-hidden />
                 </WorldButton>
               </div>
@@ -359,6 +362,12 @@ export default function WorldCountryPage() {
                       title={plot.name}
                       trailing={
                         <>
+                          {/* "Planted here" is a list of who is PRESENT, so a
+                              free founding plot belongs on it — chipped, and
+                              sorted last by its $0 stake, so it displaces
+                              nobody who paid. The chip is what stops that zero
+                              reading as a bug. */}
+                          {plot.founding && <WorldChip tone="founding" />}
                           {plot.promoted && <WorldChip tone="promoted" />}
                           <Money cents={plot.total_cents} score />
                         </>
@@ -380,7 +389,7 @@ export default function WorldCountryPage() {
             </div>
             {country.cities.length === 0 ? (
               <p className="px-4 py-5 text-sm text-muted-foreground">
-                Every city here is empty. First one in takes it.
+                No city listings in {country.name} yet. Be the first startup featured here.
               </p>
             ) : (
               <ul className="flex flex-col">
@@ -436,11 +445,10 @@ export default function WorldCountryPage() {
               the top, next to the button that acts on it. Repeating a price two
               screens later is how a page starts sounding like a pitch. */}
           <p className="mx-auto mb-6 mt-2 max-w-lg text-base text-muted-foreground">
-            Stake on {country.name}, put your logo on it, and hold it against anyone who wants it
-            more.
+            Put your startup in {country.name}, display your logo on the globe, and rank by total visibility spend.
           </p>
           <WorldButton variant="primary" size="lg" onClick={() => setStaking(true)}>
-            Claim a plot here — from $5
+            Add your startup — from $5
             <ChevronRight className="h-5 w-5" aria-hidden />
           </WorldButton>
           <NoPrizeNote className="mt-3 text-xs text-muted-foreground" />

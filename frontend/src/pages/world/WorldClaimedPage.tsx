@@ -27,8 +27,8 @@ import {
   WorldCard,
   WorldHeading,
   WorldLogo,
-  worldButtonClass,
 } from '../../components/world/ui'
+import { worldButtonClass } from '../../components/world/styles'
 import CountUp from '../../components/world/boards/CountUp'
 import { formatDollars } from '../../components/world/constants'
 
@@ -158,8 +158,8 @@ export default function WorldClaimedPage() {
     const payload = {
       title: plot ? `${plot.name} on ExploreYC World` : 'My plot on ExploreYC World',
       text: plot
-        ? `${plot.name} is planted in ${plot.country_name} with ${formatDollars(plot.total_cents)} staked.`
-        : 'I just planted a plot on the ExploreYC World globe.',
+        ? `${plot.name} is featured in ${plot.country_name} with ${formatDollars(plot.total_cents)} in visibility spend.`
+        : 'I just added my startup to the ExploreYC World globe.',
       url: shareUrl,
     }
     if (navigator.share) {
@@ -238,12 +238,12 @@ export default function WorldClaimedPage() {
           </div>
 
           <WorldHeading level={1} className="mb-1 justify-center text-center">
-            {plot ? `${plot.name} is planted.` : 'Planted.'}
+            {plot ? `${plot.name} is live.` : 'Listing live.'}
           </WorldHeading>
           <p className="text-sm text-muted-foreground">
             {plot
-              ? `On the globe at ${plot.city_name ? `${plot.city_name}, ` : ''}${plot.country_name} — and every dollar of it counts for the country.`
-              : 'Payment confirmed and the plot is planted. Every dollar you staked now counts for your country on the world boards.'}
+              ? `On the globe at ${plot.city_name ? `${plot.city_name}, ` : ''}${plot.country_name} — and your visibility spend counts toward your country ranking.`
+              : 'Payment confirmed and your listing is live. Your visibility spend now counts for your country on the world rankings.'}
           </p>
 
           {plot ? (
@@ -259,7 +259,7 @@ export default function WorldClaimedPage() {
                   className="block font-mono text-4xl font-black tabular-nums tracking-tight text-[#FB651E] sm:text-5xl"
                 />
               </p>
-              <p className="text-xs font-semibold text-muted-foreground">staked</p>
+              <p className="text-xs font-semibold text-muted-foreground">visibility spend</p>
 
               {/* Where that lands. Both ranks come straight from the plot
                   payload; a null one (a plot still pending review has no
@@ -339,10 +339,8 @@ export default function WorldClaimedPage() {
             </p>
           )}
 
-          {/* Unchanged, and it stays on the happiest screen in the product
-              precisely because that is where it matters most. */}
           <p className="mt-4 text-[11px] text-muted-foreground">
-            No prize, no payout, no refund.
+            One-time Stripe payment. Non-refundable. Country ranking depends on total spend.
           </p>
         </div>
       </ClaimedShell>

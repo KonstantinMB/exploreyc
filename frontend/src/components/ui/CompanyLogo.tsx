@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 /**
  * Company logo with a safe fallback. Renders the logo image when the URL is
@@ -20,9 +20,8 @@ export function CompanyLogo({
   letterClass?: string;
 }) {
   const usable = !!src && !src.includes('clearbit.com');
-  const [failed, setFailed] = useState(false);
-  // Reset the failed flag if the src changes (e.g. list re-renders with new data).
-  useEffect(() => setFailed(false), [src]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const failed = Boolean(src && failedSrc === src);
 
   if (!usable || failed) {
     return (
@@ -42,7 +41,7 @@ export function CompanyLogo({
       src={src as string}
       alt={name}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src ?? null)}
       className={`${className} ${rounded} object-contain flex-shrink-0 bg-muted`}
     />
   );

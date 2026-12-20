@@ -41,6 +41,8 @@ wheels/
 !backend/data/*.json
 # Frontend content data (FAQ copy shared by the UI and the SEO prerender)
 !frontend/src/data/*.json
+# AI Resource Discovery MCP card
+!frontend/public/.well-known/ard.json
 
 # Environment variables
 .env

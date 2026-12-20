@@ -95,15 +95,15 @@ const ROUTES = [
     path: '/database',
     title: 'Startup database — Y Combinator, a16z & Product Hunt companies | ExploreYC',
     description:
-      'Searchable database of 8,600+ startups from Y Combinator, a16z, Product Hunt & Hacker News — filter by batch, industry, country, funding & hiring. Free API available.',
+      'Searchable database of 29,000+ startups from Y Combinator, a16z, Product Hunt & Hacker News — filter by batch, industry, country, funding & hiring. Free API & MCP available.',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
       name: 'ExploreYC startup company database',
       description:
-        'A database of 8,600+ startups from Y Combinator, a16z (Andreessen Horowitz), Product Hunt and Hacker News, with company name, batch, industry, country, team size, hiring status, founders and funding. Available via a free, open-source REST API.',
+        'A database of 29,000+ startups from Y Combinator, a16z (Andreessen Horowitz), Product Hunt and Hacker News, with company name, batch, industry, country, team size, hiring status, founders and funding. Available via REST API and MCP.',
       url: `${ORIGIN}/database`,
-      keywords: ['Y Combinator', 'a16z', 'Product Hunt', 'Hacker News', 'startups', 'company data', 'API'],
+      keywords: ['Y Combinator', 'a16z', 'Product Hunt', 'Hacker News', 'startups', 'company data', 'API', 'MCP'],
       creator: { '@type': 'Organization', name: 'ExploreYC', url: `${ORIGIN}/` },
       isAccessibleForFree: true,
       distribution: {
@@ -114,30 +114,15 @@ const ROUTES = [
     },
   },
   {
-    /*
-     * This entry now carries TWO search intents, because /map merged into it
-     * and redirects here.
-     *
-     * The first is the product: claim a plot, from $5. The second is the query
-     * volume the retired page owned — "interactive map of YC startups",
-     * "startup map", "3D globe", "density hotspots", "batch timeline", "hub
-     * tours". Dropping /map without folding its language in here would have
-     * quietly handed that traffic to nobody, which is the one way a merge that
-     * improves the product still loses.
-     *
-     * The two do not fight: the title sells the plot, the description opens on
-     * the map language a searcher typed and closes on the offer. "No prize, no
-     * payout, no refund." is a legal string and is reproduced verbatim.
-     */
     path: '/world',
     title: 'ExploreYC World — interactive 3D map of startups, claim your plot',
     description:
-      'An interactive map of 8,600+ startups from YC, a16z, Product Hunt & Hacker News on a 3D globe — density hotspots, batch timeline and hub tours. Plant your own startup from $5. Every dollar scores for your country. World, country and city leaderboards — being #1 in your city is closer than you think. No prize, no payout, no refund.',
+      'An interactive map of 29,000+ startups from YC, a16z, Product Hunt & Hacker News on a 3D globe — density hotspots, batch timeline and hub tours. Claim a permanent plot for your startup from $5 to boost discovery and founder visibility.',
     ogTitle: 'ExploreYC World — the interactive startup map, and a plot of your own',
     ogDescription:
-      'Every YC, a16z and Product Hunt startup on one 3D globe. Claim a permanent pin for yours from $5 and put your country on the board.',
+      'Every YC, a16z and Product Hunt startup on one 3D globe. Claim a permanent pin from $5 for startup discovery and founder visibility.',
     ogImage: '/og-world.png',
-    ogImageAlt: 'ExploreYC World — a 3D globe of startups competing for country rankings',
+    ogImageAlt: 'ExploreYC World — an interactive 3D globe of startups for discovery and founder visibility',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
@@ -146,7 +131,7 @@ const ROUTES = [
       operatingSystem: 'Any',
       url: `${ORIGIN}/world`,
       description:
-        'An interactive 3D globe of startups from Y Combinator, a16z, Product Hunt and Hacker News, with density hotspots, a batch timeline and tours of the top startup hubs. Companies can claim a permanent named plot at real coordinates from $5.',
+        'An interactive 3D globe of 29,000+ startups from Y Combinator, a16z, Product Hunt and Hacker News, with density hotspots, a batch timeline and tours of the top startup hubs. Companies can claim a permanent named plot at real coordinates from $5.',
       keywords: [
         'interactive map',
         'startup map',
@@ -165,7 +150,34 @@ const ROUTES = [
     path: '/analytics',
     title: 'Y Combinator analytics — batches, industries & hiring trends | ExploreYC',
     description:
-      'Charts and analytics on Y Combinator and a16z: batches over time, top industries, geography and hiring trends across 8,600+ startups.',
+      'Charts and analytics on Y Combinator and a16z: batches over time, top industries, geography and hiring trends across 29,000+ startups.',
+  },
+  {
+    path: '/mcp',
+    title: 'ExploreYC MCP for Claude and ChatGPT | ExploreYC',
+    description:
+      'Connect Claude, ChatGPT, and other AI assistants to 29,000+ startups via the ExploreYC MCP server. 11 research tools over Streamable HTTP with no API key required.',
+    ogTitle: 'ExploreYC MCP server for Claude and ChatGPT',
+    ogDescription:
+      'Connect your AI assistant to 29,000+ startups from YC, a16z, Product Hunt & Hacker News via Streamable HTTP MCP.',
+  },
+  {
+    path: '/terminal',
+    title: 'Startup Terminal — watchlist & live company signals | ExploreYC',
+    description:
+      'Screen 29,000+ startups, maintain a watchlist, and spot live hiring, team size, status, and funding changes in Startup Terminal.',
+  },
+  {
+    path: '/pricing',
+    title: 'Pricing — ExploreYC API plans & free tools | ExploreYC',
+    description:
+      'Explore 29,000+ startups, Terminal monitoring, and the public MCP connector for free. Upgrade for higher daily REST API quotas (Free 5/day, Pro $50/mo, Max $500/mo).',
+  },
+  {
+    path: '/advertise',
+    title: 'Advertise on ExploreYC — sponsorships & World listings',
+    description:
+      'Reach founders, researchers, and developers with native sponsor placements across Homepage, Database, Company profiles, API docs, and World.',
   },
   {
     path: '/hiring',

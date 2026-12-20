@@ -1,208 +1,136 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Home, BarChart3, Wrench, BookOpen, Map as MapIcon, DollarSign, Share2,
-  Moon, Sun, Command, Briefcase, Mail, Database, Terminal, ChevronDown,
-  LayoutDashboard, LogOut, KeyRound, Trophy, Earth,
+  Wrench, BookOpen, Map as MapIcon, DollarSign, Share2, Megaphone, Plug,
+  Moon, Sun, Search, Briefcase, Mail, Terminal, ChevronDown, Code2,
+  LayoutDashboard, LogOut, Trophy, PanelTop, CreditCard,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useDevAuth } from '../contexts/DevAuthContext';
 import { Avatar } from './ui/Avatar';
-import { Logo } from './ui/Logo';
+import { Brand } from './ui/Logo';
 
-interface NavTab {
-  id: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  path: string;
-}
-
-const primaryTabs: NavTab[] = [
-  { id: 'home', label: 'Home', icon: Home, path: '/' },
-  { id: 'database', label: 'Database', icon: Database, path: '/database' },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, path: '/analytics' },
-  { id: 'hiring', label: 'Hiring', icon: Briefcase, path: '/hiring' },
-  { id: 'world', label: 'World', icon: Earth, path: '/world' },
+const primary = [
+  ['/database', 'Database'],
+  ['/world', 'World'],
+  ['/analytics', 'Insights'],
+  ['/api-docs', 'API'],
+  ['/mcp', 'MCP'],
 ];
 
-const showShareNav = import.meta.env.VITE_SHOW_SHARE_NAV === 'true' || import.meta.env.VITE_SHOW_SHARE_NAV === '1';
-
-// No "Company Map" here. There is one globe and it is the primary "World" tab
-// above; a second entry pointing at the same page is a choice the visitor has
-// to make and cannot get right.
-const moreTabs: NavTab[] = [
-  { id: 'leaderboards', label: 'Leaderboards', icon: Trophy, path: '/founders/leaderboard' },
-  { id: 'funding', label: 'Funding', icon: DollarSign, path: '/funding' },
-  { id: 'tools', label: 'Tools', icon: Wrench, path: '/tools' },
-  { id: 'founders', label: 'Founders', icon: BookOpen, path: '/founders' },
-  { id: 'roadmap', label: 'Roadmap', icon: MapIcon, path: '/roadmap' },
-  ...(showShareNav ? [{ id: 'share', label: 'Share', icon: Share2, path: '/share' }] : []),
+const more = [
+  { label: 'Hiring', icon: Briefcase, path: '/hiring' },
+  { label: 'Funding', icon: DollarSign, path: '/funding' },
+  { label: 'Founders', icon: BookOpen, path: '/founders' },
+  { label: 'Founder ranks', icon: Trophy, path: '/founders/leaderboard' },
+  { label: 'Tools', icon: Wrench, path: '/tools' },
+  { label: 'Roadmap', icon: MapIcon, path: '/roadmap' },
+  ...(['1', 'true'].includes(import.meta.env.VITE_SHOW_SHARE_NAV)
+    ? [{ label: 'Share', icon: Share2, path: '/share' }] : []),
+  { label: 'Pricing', icon: CreditCard, path: '/pricing' },
+  { label: 'Advertise', icon: Megaphone, path: '/advertise' },
 ];
+
+const panel = 'absolute right-0 top-full mt-2 z-50 border border-border bg-popover rounded-lg shadow-xl p-1.5 max-h-[calc(100dvh-100px)] overflow-y-auto';
+const row = 'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-foreground';
+const iconButton = 'flex h-9 min-w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground';
+const tab = 'flex h-9 items-center gap-1 rounded-md px-2.5 xl:px-3 font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground';
 
 export function Navbar() {
-  const location = useLocation();
+  const { pathname } = useLocation();
   const { darkMode, setDarkMode, setCommandPaletteOpen, setContactFormOpen } = useApp();
   const { user, logout } = useDevAuth();
-  const [openMenu, setOpenMenu] = useState<null | 'more' | 'account'>(null);
-  const navRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<null | 'more' | 'account'>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // Close menus on outside click, Escape, or route change
   useEffect(() => {
-    if (!openMenu) return;
-    const onDown = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) setOpenMenu(null);
+    if (!menu) return;
+    const dismiss = (event: Event) => {
+      if (!panelRef.current?.contains(event.target as Node)) setMenu(null);
     };
-    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenMenu(null); };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onEsc);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onEsc); };
-  }, [openMenu]);
-  useEffect(() => { setOpenMenu(null); }, [location.pathname]);
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      panelRef.current?.querySelector('button')?.focus();
+      setMenu(null);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menu]);
 
-  const isActive = (path: string) =>
-    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
-
-  const apiPath = user ? '/dashboard' : '/api-docs';
-  const apiActive = ['/api-docs', '/dashboard', '/signup', '/login'].some((p) => location.pathname.startsWith(p));
-  const moreActive = moreTabs.some((t) => isActive(t.path));
-
-  const tabClass = (active: boolean) =>
-    `relative flex items-center gap-1.5 px-3 py-2 text-sm transition-colors border-b-2 -mb-[1px] whitespace-nowrap ${
-      active
-        ? 'text-[#FB651E] border-[#FB651E] bg-[#FB651E]/[0.06]'
-        : 'text-muted-foreground hover:text-foreground border-transparent hover:border-border'
-    }`;
-
-  // Solid panel (no transparency so page content can't bleed through)
-  const panelClass = 'absolute right-0 top-full mt-1 z-50 border border-border bg-background rounded-sm shadow-[0_8px_24px_rgba(0,0,0,0.35)] py-1';
-
+  const inTerminal = pathname === '/terminal';
+  const close = () => setMenu(null);
   return (
-    <nav className="hidden lg:block sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 font-mono">
-      <div className="container mx-auto px-4">
-        <div ref={navRef} className="flex h-14 items-center justify-between gap-2">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 xl:gap-3 group min-w-0 flex-shrink-0">
-            <Logo size={36} className="group-hover:shadow-[0_0_16px_rgba(251,101,30,0.4)] transition-shadow" />
-            <div className="hidden xl:block min-w-0">
-              <div className="text-sm font-bold whitespace-nowrap truncate">ExploreYC</div>
-              <div className="text-xs text-muted-foreground whitespace-nowrap truncate">$ startup-db</div>
-            </div>
+    <nav aria-label="Main" className="sticky top-0 z-40 hidden w-full border-b bg-background font-sans text-sm lg:block">
+      <div className="container flex h-14 items-center justify-between gap-3 px-4">
+        <Link to="/" aria-label="ExploreYC home"><Brand /></Link>
+        <div className="flex items-center gap-0.5">
+          {primary.map(([path, label]) => (
+            <NavLink key={path} to={path} className={tab}>{label}</NavLink>
+          ))}
+          <div className="relative" ref={menu === 'more' ? panelRef : null}>
+            <button onClick={() => setMenu(menu === 'more' ? null : 'more')} aria-expanded={menu === 'more'}
+              className={`${tab} ${more.some(item => pathname === item.path) ? 'bg-muted text-foreground' : ''}`}>
+              More <ChevronDown className="size-3.5" />
+            </button>
+            {menu === 'more' && (
+              <div className={`${panel} w-52`}>
+                {more.map(({ path, label, icon: Icon }) => (
+                  <NavLink key={path} end to={path} onClick={close} className={row}>
+                    <Icon className="size-4" /> {label}
+                  </NavLink>
+                ))}
+                <button onClick={() => { close(); setContactFormOpen(true); }} className={`${row} w-full`}>
+                  <Mail className="size-4" /> Contact
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1 xl:gap-2">
+          <button onClick={() => setCommandPaletteOpen(true)} className={`${iconButton} gap-2 xl:px-2`}
+            aria-label="Search companies and commands" title="Search (⌘K or Ctrl K)">
+            <Search className="size-4" /><kbd className="hidden rounded border px-1 text-[11px] xl:block">⌘K</kbd>
+          </button>
+          <button onClick={() => setDarkMode(!darkMode)} className={iconButton} aria-label="Toggle theme">
+            {darkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
+          <Link to={inTerminal ? '/database' : '/terminal'}
+            className="flex h-9 items-center gap-2 rounded-md border px-3 font-medium hover:bg-muted">
+            {inTerminal ? <PanelTop className="size-4" /> : <Terminal className="size-4 text-[var(--w-accent-ink)]" />}
+            {inTerminal ? 'Standard view' : 'Terminal'}
           </Link>
-
-          {/* Center nav */}
-          <div className="flex items-center gap-0.5 min-w-0">
-            {primaryTabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <Link key={tab.id} to={tab.path} className={tabClass(isActive(tab.path))}>
-                  <Icon className="w-4 h-4 flex-shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </Link>
-              );
-            })}
-
-            <Link to={apiPath} className={tabClass(apiActive)}>
-              <Terminal className="w-4 h-4 flex-shrink-0" />
-              <span className="truncate">API</span>
-            </Link>
-
-            {/* More (click) */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenMenu((m) => (m === 'more' ? null : 'more'))}
-                className={tabClass(moreActive)}
-                aria-haspopup="true"
-                aria-expanded={openMenu === 'more'}
-              >
-                More <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openMenu === 'more' ? 'rotate-180' : ''}`} />
+          {user ? (
+            <div className="relative" ref={menu === 'account' ? panelRef : null}>
+              <button onClick={() => setMenu(menu === 'account' ? null : 'account')}
+                className={`${iconButton} gap-1 px-1`} aria-label="Account" aria-expanded={menu === 'account'}>
+                <Avatar src={user.avatar_url} name={user.company_name || user.email} size={26} />
+                <ChevronDown className="size-3.5" />
               </button>
-              {openMenu === 'more' && (
-                <div className={`${panelClass} min-w-[180px]`}>
-                  {moreTabs.map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                      <Link
-                        key={tab.id}
-                        to={tab.path}
-                        className={`flex items-center gap-2 px-3 py-2 text-sm transition-colors ${
-                          isActive(tab.path) ? 'text-[#FB651E] bg-[#FB651E]/5' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" /> {tab.label}
-                      </Link>
-                    );
-                  })}
+              {menu === 'account' && (
+                <div className={`${panel} w-60`}>
+                  <div className="mb-1 border-b px-3 py-2">
+                    <div className="truncate font-semibold">{user.company_name || 'Developer'}</div>
+                    <div className="truncate text-xs text-muted-foreground">{user.email}</div>
+                    <div className="mt-1 text-xs font-medium text-[var(--w-accent-ink)]">{user.plan_name || user.plan} plan</div>
+                  </div>
+                  <Link to="/dashboard" onClick={close} className={row}><LayoutDashboard className="size-4" /> Dashboard</Link>
+                  <Link to="/api-docs" onClick={close} className={row}><Code2 className="size-4" /> API docs</Link>
+                  <Link to="/mcp" onClick={close} className={row}><Plug className="size-4" /> MCP setup</Link>
+                  <button onClick={() => { close(); logout(); }} className={`${row} w-full`}><LogOut className="size-4" /> Log out</button>
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Right actions */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button
-              onClick={() => setContactFormOpen(true)}
-              className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-[#FB651E] hover:border-[#FB651E]/50 border border-border rounded-sm transition-colors"
-              title="Send feedback or bug report"
-            >
-              <Mail className="w-3 h-3" />
-              <span className="hidden xl:inline">Contact</span>
-            </button>
-            <button
-              onClick={() => setCommandPaletteOpen(true)}
-              className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-[#FB651E]/50 border border-border rounded-sm transition-colors"
-              title="Command palette (⌘K)"
-            >
-              <Command className="w-3 h-3" />
-              <span className="hidden xl:inline">⌘K</span>
-            </button>
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground border border-border rounded-sm hover:border-[#FB651E]/30 transition-colors"
-              aria-label="Toggle theme"
-            >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-
-            {/* Account (click) */}
-            {user ? (
-              <div className="relative">
-                <button
-                  onClick={() => setOpenMenu((m) => (m === 'account' ? null : 'account'))}
-                  className="flex items-center gap-1.5 pl-1 pr-1.5 h-8 border border-border hover:border-[#FB651E]/50 transition-colors"
-                  aria-label="Account"
-                  aria-expanded={openMenu === 'account'}
-                >
-                  <Avatar src={user.avatar_url} name={user.company_name || user.email} size={24} />
-                  <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${openMenu === 'account' ? 'rotate-180' : ''}`} />
-                </button>
-                {openMenu === 'account' && (
-                  <div className={`${panelClass} min-w-[210px]`}>
-                    <div className="px-3 py-2 border-b border-border">
-                      <div className="text-xs font-semibold truncate">{user.company_name || 'Developer'}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{user.email}</div>
-                      <div className="text-[10px] text-[#FB651E] mt-0.5 uppercase">{user.plan_name || user.plan} plan</div>
-                    </div>
-                    <Link to="/dashboard" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60">
-                      <LayoutDashboard className="w-4 h-4" /> Dashboard
-                    </Link>
-                    <Link to="/api-docs" className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60">
-                      <Terminal className="w-4 h-4" /> API Docs
-                    </Link>
-                    <button onClick={() => { setOpenMenu(null); logout(); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-500/5">
-                      <LogOut className="w-4 h-4" /> Log out
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Link
-                to="/signup"
-                className="flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-sm bg-[#FB651E] hover:bg-[#E65C00] text-white transition-all hover:shadow-[0_0_16px_rgba(251,101,30,0.4)]"
-              >
-                <KeyRound className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Get API key</span>
-              </Link>
-            )}
-          </div>
+          ) : (
+            <Link to="/signup" className="flex h-9 items-center rounded-md bg-primary px-3 font-semibold text-neutral-950 hover:bg-[#ff8033]">
+              Get API key
+            </Link>
+          )}
         </div>
       </div>
     </nav>

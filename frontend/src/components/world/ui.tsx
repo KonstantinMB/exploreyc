@@ -54,6 +54,12 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Info } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { formatDollars } from './constants'
+import {
+  moneyClass,
+  worldButtonClass,
+  type WorldButtonSize,
+  type WorldButtonVariant,
+} from './styles'
 
 // world.css is imported globally from src/index.css rather than here on
 // purpose: loading it before `@tailwind utilities` keeps Tailwind utilities
@@ -73,13 +79,6 @@ export const WORLD_FOCUS_CLASS = 'world-focus'
 
 /** YC orange. The one accent, spelled the way the rest of the codebase spells it. */
 export const ACCENT = '#FB651E'
-
-/**
- * Gold · silver · bronze. Identical to the `MEDALS` array in
- * FounderLeaderboardPage — the two podiums have to wear the same metal or the
- * "same product" illusion breaks on the one screen that compares them.
- */
-export const MEDALS = ['#FFC93C', '#C7CCD1', '#E08A4B'] as const
 
 /* ────────────────────────────────────────────────────────────────────────────
    WorldCard — the platform's HackerCard, without the entry animation
@@ -137,12 +136,6 @@ export const WORLD_OVERLAY_SURFACE =
   'rounded-sm border border-border/80 bg-card/95 backdrop-blur-md ' +
   'dark:border-white/10 dark:bg-card/95'
 
-/** …plus the one height and the one padding every floating pill shares. */
-export const WORLD_OVERLAY_PILL = cn(
-  WORLD_OVERLAY_SURFACE,
-  'flex min-h-[2.25rem] items-center gap-2 px-3 py-0',
-)
-
 export interface WorldCardProps extends HTMLAttributes<HTMLElement> {
   /** Element to render. Defaults to a plain div; use "section"/"article"/"li". */
   as?: ElementType
@@ -187,53 +180,7 @@ export function WorldCard({ as, flat = false, className, children, ref, ...rest 
    WorldButton
    ──────────────────────────────────────────────────────────────────────────── */
 
-export type WorldButtonVariant = 'primary' | 'secondary' | 'ghost'
-export type WorldButtonSize = 'lg' | 'md' | 'sm'
-
-const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-sm border font-mono font-semibold ' +
-  'text-center [text-wrap:balance] min-w-0 cursor-pointer select-none ' +
-  'transition-colors duration-150 motion-reduce:transition-none ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FB651E] ' +
-  'focus-visible:ring-offset-2 focus-visible:ring-offset-background ' +
-  'disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40'
-
-const BUTTON_VARIANT: Record<WorldButtonVariant, string> = {
-  // The platform's own CTA — solid orange, white mono label, darker on hover.
-  // Lifted verbatim from the "Apply — Fall 2026" button on the leaderboard.
-  primary: 'border-[#FB651E] bg-[#FB651E] text-white hover:bg-[#E65C00] hover:border-[#E65C00]',
-  // The platform's outline control: hairline border that turns orange on hover,
-  // exactly like the leaderboard's Prev/Next pagination buttons.
-  secondary:
-    'border-border bg-background/60 text-foreground hover:border-[#FB651E]/40 hover:text-[#FB651E]',
-  ghost:
-    'border-transparent bg-transparent text-muted-foreground hover:text-[#FB651E] hover:bg-[#FB651E]/[0.06]',
-}
-
-const BUTTON_SIZE: Record<WorldButtonSize, string> = {
-  lg: 'min-h-[2.75rem] px-4 py-2 text-sm',
-  md: 'min-h-[2.5rem] px-3.5 py-2 text-xs sm:text-sm',
-  sm: 'min-h-[2rem] px-3 py-1.5 text-xs',
-}
-
-/**
- * Class list for the button. Exported so anchors and <Link>s can look identical
- * to a real button without this module having to grow a polymorphic `as` prop
- * for every element it might become.
- */
-export function worldButtonClass(
-  variant: WorldButtonVariant = 'primary',
-  size: WorldButtonSize = 'md',
-  options?: { block?: boolean; className?: string }
-): string {
-  return cn(
-    BUTTON_BASE,
-    BUTTON_VARIANT[variant],
-    BUTTON_SIZE[size],
-    options?.block && 'flex w-full',
-    options?.className
-  )
-}
+export type { WorldButtonSize, WorldButtonVariant }
 
 export interface WorldButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: WorldButtonVariant
@@ -316,7 +263,7 @@ export function WorldHeading({
         {children}
       </Tag>
       {action ? (
-        <div className="flex-none self-center font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+        <div className="flex-none self-center font-mono text-xs text-muted-foreground">
           {action}
         </div>
       ) : null}
@@ -328,19 +275,21 @@ export function WorldHeading({
    WorldChip
    ──────────────────────────────────────────────────────────────────────────── */
 
-export type WorldChipTone = 'neutral' | 'accent' | 'promoted' | 'sponsor'
+export type WorldChipTone = 'neutral' | 'accent' | 'promoted' | 'sponsor' | 'founding'
 
 export interface WorldChipProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: WorldChipTone
-  /** Omit for the paid-placement tones — they label themselves. */
+  /** Omit for the disclosure tones — they label themselves. */
   children?: ReactNode
 }
 
 /** Default copy for the disclosure tones. A promoted row cannot be rendered
- *  without the word "Promoted" appearing on it. */
+ *  without the word "Promoted" appearing on it, and a comped founding plot
+ *  cannot be rendered without the words "Founding plot" appearing on it. */
 const CHIP_DEFAULT_LABEL: Partial<Record<WorldChipTone, string>> = {
   promoted: 'Promoted',
   sponsor: 'Sponsor',
+  founding: 'Founding plot',
 }
 
 const CHIP_TONE: Record<WorldChipTone, string> = {
@@ -350,6 +299,29 @@ const CHIP_TONE: Record<WorldChipTone, string> = {
   // the product makes, not decoration.
   promoted: 'border-[#FB651E] bg-[#FB651E] text-white',
   sponsor: 'border-foreground bg-foreground text-background',
+  /*
+   * OUTLINED, NOT FILLED, AND THAT IS THE POINT.
+   *
+   * "Promoted" is a solid orange slab because somebody paid for placement and
+   * the disclosure has to shout. A founding plot is the opposite claim — this
+   * company was early and did NOT pay — so it wears the accent as an outline:
+   * unmistakably the same family, unmistakably not the paid one.
+   *
+   * TWO DELIBERATE CHOICES, BOTH MEASURED:
+   *
+   *   `text-[color:var(--w-accent-ink)]`, not #FB651E. This label is 10px bold,
+   *   which WCAG counts as normal text (bold only qualifies as "large" from
+   *   18.66px), so it owes 4.5:1. The raw accent gives 3.01:1 on a white card;
+   *   the ink token gives 4.59:1 in light and 6.58:1 in dark.
+   *
+   *   `bg-card`, not the 8% accent tint the `accent` tone uses. The ink token is
+   *   calibrated against the CARD, and on an 8% orange wash it drops to 4.21:1
+   *   — under AA. An opaque background also means the chip keeps its contrast
+   *   when a leaderboard row washes orange underneath it on hover.
+   *
+   * Fills stay #FB651E: the border here is the accent at full strength.
+   */
+  founding: 'border-[#FB651E]/60 bg-card text-[color:var(--w-accent-ink)]',
 }
 
 export function WorldChip({ tone = 'neutral', className, children, ...rest }: WorldChipProps) {
@@ -372,30 +344,6 @@ export function WorldChip({ tone = 'neutral', className, children, ...rest }: Wo
 /* ────────────────────────────────────────────────────────────────────────────
    Money / Rank — the score primitives
    ──────────────────────────────────────────────────────────────────────────── */
-
-/**
- * Class list for a money figure, so <CountUp> (which owns its own element) can
- * render one that is byte-identical to <Money>.
- *
- * `score` is the leaderboard treatment — the big orange figure on the right of
- * a row, which is how FounderLeaderboardPage sets its headline stat. `xl` is
- * the win screen.
- */
-export function moneyClass(score: boolean | 'xl' = false, className?: string): string {
-  return cn(
-    'font-mono font-bold tabular-nums',
-    // `--w-accent-ink`, not `#FB651E`: a leaderboard's figure is the loudest
-    // TEXT in the row, and flat #FB651E is 3.01:1 on a white card — under AA.
-    // The token is the same hue darkened for the light theme only, and it is
-    // the literal accent again in dark. See src/index.css. Fills stay #FB651E
-    // everywhere; this is the one place the accent is a word rather than a
-    // shape.
-    score && 'text-[color:var(--w-accent-ink)]',
-    score === true && 'text-sm sm:text-base',
-    score === 'xl' && 'block text-4xl font-black tracking-tight sm:text-5xl',
-    className
-  )
-}
 
 export interface MoneyProps extends HTMLAttributes<HTMLSpanElement> {
   /** Integer cents. `null`/`undefined` means genuinely unknown — never guessed. */

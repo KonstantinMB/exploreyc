@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Helmet } from 'react-helmet-async'
 import { KeyRound, AlertCircle, Loader2 } from 'lucide-react'
+import axios from 'axios'
 import { HackerCard } from '../components/ui/hacker-card'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -23,8 +24,9 @@ export function DevLoginPage() {
     try {
       await login(email, password)
       navigate('/dashboard')
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Login failed. Check your credentials.')
+    } catch (err: unknown) {
+      const detail = axios.isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail : undefined
+      setError(detail || 'Login failed. Check your credentials.')
     } finally {
       setLoading(false)
     }

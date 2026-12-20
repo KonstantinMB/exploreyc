@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import axios from 'axios';
 import { motion } from 'framer-motion';
 import { Mail, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { api } from '../lib/api';
+import SponsorSlot from './SponsorSlot';
 
 export function EmailSubscription() {
   const [email, setEmail] = useState('');
@@ -42,9 +44,12 @@ export function EmailSubscription() {
         setStatus('error');
         setMessage('Subscription failed. Please try again.');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       setStatus('error');
-      setMessage(error.response?.data?.detail || 'Something went wrong. Please try again.');
+      const detail = axios.isAxiosError<{ detail?: string }>(error)
+        ? error.response?.data?.detail
+        : undefined;
+      setMessage(detail || 'Something went wrong. Please try again.');
     }
   };
 
@@ -140,6 +145,7 @@ export function EmailSubscription() {
           )}
         </CardContent>
       </Card>
+      <SponsorSlot placement="newsletter" className="mt-3 mb-0" />
     </motion.div>
   );
 }

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { ExternalLink, MapPin, Briefcase, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
-import type { JobWithCompany } from '../../types/hiring';
+import type { Company, JobWithCompany } from '../../types/hiring';
 import { ROLE_COLORS } from '../../types/hiring';
 import { HackerCard } from '../ui/hacker-card';
 import { formatSalary, isHighSalary } from '../../utils/currency';
@@ -11,7 +11,7 @@ interface JobCardProps {
   index?: number;
 }
 
-function getLogoUrl(company: any): string {
+function getLogoUrl(company: Company): string {
   // First, try to use logo from Supabase storage if available
   if (company.logo_path) {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;

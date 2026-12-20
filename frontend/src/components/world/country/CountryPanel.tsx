@@ -37,6 +37,7 @@ import { ArrowUpRight, Crown } from 'lucide-react'
 
 import { cn } from '../../../lib/utils'
 import worldApi from '../../../lib/worldApi'
+import { useFreePlots } from '../useFreePlots'
 import { MIN_STAKE_CENTS } from '../constants'
 import {
   InfoTip,
@@ -112,7 +113,7 @@ export function CountryPanel({ iso, onClaim, onClose, className }: CountryPanelP
   const country = countryQuery.data ?? null
   const name = country?.name ?? nameFor(code)
   const plots = country?.plots ?? []
-  const leaderCents = plots.length > 0 ? plots[0].total_cents : null
+  const { remaining } = useFreePlots()
 
   /**
    * Two different absences, two different sentences. A country with NO plots
@@ -121,44 +122,31 @@ export function CountryPanel({ iso, onClaim, onClose, className }: CountryPanelP
    * <Money cents={null}> is what prints that word.
    */
   const toBeat = boardQuery.data?.cents_to_beat ?? null
-  const priceCents = plots.length === 0 ? MIN_STAKE_CENTS : toBeat
+  const priceCents = country && country.total_cents === 0 ? MIN_STAKE_CENTS : toBeat
 
   const header = (
     <div className="flex items-start justify-between gap-2 border-b border-border px-3.5 py-3">
-      <div className="min-w-0">
-        {/* `justify-between` is not decoration: it parks the tip at the right
-            edge of this column, which is the one x position where an `end`
-            aligned bubble is guaranteed to open inside the panel rather than
-            over the edge of it. */}
-        <p className="flex items-center justify-between gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {plots.length > 0 ? 'Claimed territory' : 'Unclaimed territory'}
-          <InfoTip label="What a territory is" align="end">
-            Every stake in a country counts toward that country&apos;s total. The plot with the
-            most staked on it is #1 here.
-          </InfoTip>
-        </p>
+      <div className="min-w-0 flex-1">
         {/* WRAPS, never truncates. "United States of Ame…" is the name of
             nowhere; the reference gives the same string two lines and so does
             this. `items-baseline` keeps the flag on the first line when the
             name takes two. */}
-        <h2 className="mt-0.5 flex min-w-0 items-baseline gap-2 font-mono text-lg font-bold leading-tight">
+        <h2 className="flex min-w-0 items-baseline gap-2 font-mono text-lg font-bold leading-tight">
           <span aria-hidden className="shrink-0 text-xl leading-none">
             {isoFlag(code)}
           </span>
           <span className="min-w-0 break-words">{name}</span>
         </h2>
-        {/* "12 bidding · #1 pays $51" — the reference's own line, and both
-            halves of it are read straight off the board. */}
-        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-          {plots.length === 0 ? (
-            <>Nobody is bidding yet</>
-          ) : (
-            <>
-              <span className="world-num text-foreground">{country?.plots_count ?? plots.length}</span>{' '}
-              bidding · #1 pays <Money cents={leaderCents} className="text-[#FB651E]" />
-            </>
-          )}
-        </p>
+        {/* `justify-between` is not decoration: it parks the tip at the right
+            edge of this column, which is the one x position where an `end`
+            aligned bubble is guaranteed to open inside the panel rather than
+            over the edge of it. */}
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <Link to={'/world/c/' + code} className="world-link text-xs">View country details ↗</Link>
+          <InfoTip label="How listings rank" align="end">
+            Paid listings rank by total spend in this country. Free founding listings are marked separately.
+          </InfoTip>
+        </div>
       </div>
       {/* A word, not a glyph: a bare ✕ over a globe is a guess about what it
           closes. Escape does the same thing from the page. */}
@@ -178,7 +166,7 @@ export function CountryPanel({ iso, onClaim, onClose, className }: CountryPanelP
       // The landmark's name tracks the eyebrow: a country nobody has staked in
       // is not "claimed territory", and a screen reader should hear the same
       // fact the heading above the list is showing.
-      aria-label={`${name} — ${plots.length > 0 ? 'claimed territory' : 'unclaimed territory'}`}
+      aria-label={`${name} startup listings`}
       flat
       className={cn(
         'flex min-h-0 flex-col overflow-hidden focus:outline-none',
@@ -195,7 +183,7 @@ export function CountryPanel({ iso, onClaim, onClose, className }: CountryPanelP
           </p>
         ) : countryQuery.isError ? (
           <p role="alert" className="px-3.5 py-6 text-sm text-muted-foreground">
-            {name} could not be loaded right now. The spot is still claimable.
+            Could not load {name}. <button className="world-link" onClick={() => void countryQuery.refetch()}>Retry</button>
           </p>
         ) : plots.length === 0 ? (
           <EmptyBoard name={name} />
@@ -230,24 +218,14 @@ export function CountryPanel({ iso, onClaim, onClose, className }: CountryPanelP
           variant="primary"
           size="lg"
           block
+          disabled={!country}
           onClick={() => onClaim({ iso: code, name, centsToBeat: priceCents })}
         >
-          {priceCents == null ? (
-            // No leader figure means no price, and the button says so rather
-            // than quoting a number nobody stands behind.
-            <>Claim a spot in {name}</>
-          ) : (
-            <>
-              Claim a spot — for <Money cents={priceCents} className="text-white" />
-            </>
-          )}
+          Add your startup
         </WorldButton>
-        <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[11px] leading-tight text-muted-foreground">
-          No prize, no payout, no refund.
-          <InfoTip label="What you get for the money" align="end">
-            A named plot on the globe with your logo on it, and a rank in {name} for as long as
-            nobody outstakes you. It is an ad buy, not a bet.
-          </InfoTip>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          {remaining > 0 && <span className="font-semibold">{remaining} free left · </span>}
+          Paid listings from <Money cents={MIN_STAKE_CENTS} />
         </p>
       </div>
     </WorldCard>
@@ -266,6 +244,7 @@ function PlotRow({
     total_cents: number
     delta_cents: number | null
     promoted: boolean
+    founding?: boolean
     logo_url?: string | null
     tagline?: string | null
   }
@@ -276,7 +255,7 @@ function PlotRow({
   // shows the movement line instead, or no second line at all.
   const tagline = plot.tagline?.trim() || null
   const movement = plot.delta_cents != null && plot.delta_cents > 0
-  const first = plot.rank === 1
+  const first = !plot.founding && plot.rank === 1
   return (
     <Link
       to={`/world/p/${plot.id}`}
@@ -288,7 +267,7 @@ function PlotRow({
         first && 'bg-[#FB651E]/[0.06] shadow-[inset_3px_0_0_#FB651E]',
       )}
     >
-      {first ? (
+      {plot.founding ? null : first ? (
         <Crown aria-hidden className="h-4 w-4 shrink-0 text-[#FB651E]" />
       ) : (
         // Medals stay on for 2 and 3 — the same silver and bronze the founders
@@ -316,9 +295,13 @@ function PlotRow({
           </span>
         ) : null}
         {/* Disclosure and movement sit below the words, never instead of them.
-            Still absent entirely when there is neither. */}
-        {plot.promoted || movement ? (
-          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            Still absent entirely when there is none of the three.
+            This panel lists who is PRESENT in a country rather than who paid,
+            so a founding plot belongs here — sorted last by its $0 stake, so it
+            displaces nobody, and chipped so its zero is never a mystery. */}
+        {plot.founding || plot.promoted || movement ? (
+          <span className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            {plot.founding ? <WorldChip tone="founding" /> : null}
             {plot.promoted ? <WorldChip tone="promoted" /> : null}
             {movement ? (
               <>
@@ -347,8 +330,7 @@ function EmptyBoard({ name }: { name: string }) {
   return (
     <div className="px-3.5 py-4">
       <p className="mb-3 text-sm leading-snug text-foreground">
-        Nobody has staked in {name}. <Money cents={MIN_STAKE_CENTS} className="text-[#FB651E]" />{' '}
-        takes #1.
+        Be the first to feature your startup in {name}.
       </p>
       <div
         className="flex items-center gap-2.5 rounded-sm border border-dashed border-border px-3 py-2.5 opacity-70"
@@ -369,11 +351,11 @@ function EmptyBoard({ name }: { name: string }) {
           <span className="block truncate text-[11px] leading-snug text-muted-foreground">
             What your startup does, in one line.
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
-            Example
+          <span className="font-mono text-[11px] text-muted-foreground">
+            Example listing
           </span>
         </span>
-        <span className="world-num text-sm font-bold text-muted-foreground">$5</span>
+
       </div>
     </div>
   )

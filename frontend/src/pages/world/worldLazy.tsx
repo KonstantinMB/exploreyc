@@ -70,7 +70,6 @@ export interface WorldGlobeProps {
 }
 
 export const LazyWorldGlobe = lazy(async () => {
-  // @ts-ignore -- module is owned by the globe agent; resolved at build time.
   const mod = await import('../../components/world/globe')
   return { default: mod.default as ComponentType<WorldGlobeProps> }
 })

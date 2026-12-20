@@ -108,7 +108,7 @@ function FilterGroup({
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      <legend className="mb-1 text-xs font-semibold text-muted-foreground">
         {legend}
       </legend>
       {hint ? <p className="mb-1 text-xs text-muted-foreground">{hint}</p> : null}
@@ -153,7 +153,7 @@ function CompaniesSwitch({ layers }: { layers: WorldLayers }) {
           YC &amp; imported companies
         </span>
         <span className="block text-xs text-muted-foreground">
-          <Count n={layers.seedCount} /> unclaimed pins — context, not placements
+          <Count n={layers.seedCount} /> directory listings
         </span>
       </span>
       <span aria-hidden="true" className="flex shrink-0 items-center gap-2">
@@ -196,7 +196,7 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
             Layers
           </DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-xs text-muted-foreground">
-            Paid plots are always on the globe. Everything else is optional.
+            Filter the directory by batch, industry or hiring status.
           </DialogPrimitive.Description>
         </div>
         <DialogPrimitive.Close asChild>
@@ -212,9 +212,9 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
             the pitch to whoever is thinking about buying a plot. */}
         <div className="flex items-center gap-3 rounded-sm border border-[#FB651E]/40 bg-[#FB651E]/[0.05] px-3 py-2.5">
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-foreground">Paid plots</span>
+            <span className="block text-sm font-bold text-foreground">Startup listings</span>
             <span className="block text-xs text-muted-foreground">
-              <Count n={layers.paidCount} /> on the globe
+              <Count n={layers.paidCount} /> paid · <Count n={layers.foundingCount} /> founding
             </span>
           </span>
           <WorldChip tone="accent">Always on</WorldChip>
@@ -227,8 +227,8 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
         {!layers.companiesChoiceMade ? (
           <p className="text-xs leading-snug text-muted-foreground">
             {layers.companiesDefaultOn
-              ? `Imported companies show by default until ${YC_LAYER_AUTO_THRESHOLD} plots have been claimed, so the globe is never empty.`
-              : `Off by default: ${YC_LAYER_AUTO_THRESHOLD}+ plots have been claimed, so the paid layer owns the map.`}{' '}
+              ? `Imported companies show by default until ${YC_LAYER_AUTO_THRESHOLD} plots have been claimed, on the globe.`
+              : `Off by default: ${YC_LAYER_AUTO_THRESHOLD}+ plots have been claimed, so only startup listings are shown.`}{' '}
             Your choice is remembered.
           </p>
         ) : null}
@@ -293,7 +293,7 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
               <Count n={layers.seedCount} /> companies
             </>
           ) : (
-            <>Companies hidden — paid plots only</>
+            <>Companies hidden — startup listings only</>
           )}
         </p>
       </div>
@@ -335,7 +335,7 @@ export function WorldFilterPanel({ layers, className }: WorldFilterPanelProps) {
             Layers
             <span className="sr-only">
               {' '}
-              and filters — {layers.companiesOn ? 'companies shown' : 'paid plots only'}
+              and filters — {layers.companiesOn ? 'companies shown' : 'startup listings only'}
               {active > 0 ? `, ${active} filter${active === 1 ? '' : 's'} active` : ''}
             </span>
           </span>

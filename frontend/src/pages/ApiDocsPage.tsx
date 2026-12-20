@@ -1,3 +1,4 @@
+import SponsorSlot from '../components/SponsorSlot'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
@@ -402,7 +403,7 @@ export function ApiDocsPage() {
                   ))}
                 </div>
                 <div>
-                  <div className="px-2 text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-1">Endpoints</div>
+                  <div className="px-2 text-xs font-semibold text-foreground mb-1">Endpoints</div>
                   <div className="space-y-0.5">
                     {ENDPOINTS.map((e) => (
                       <a key={e.id} href={`#ep-${e.id}`} className="flex items-center gap-2 px-2 py-1 text-muted-foreground hover:text-[#FB651E] transition-colors">
@@ -436,11 +437,13 @@ export function ApiDocsPage() {
                         className="inline-flex items-center gap-2 px-4 py-2 bg-[#FB651E] hover:bg-[#E65C00] text-white text-sm font-semibold rounded-sm transition-colors font-mono shadow-[0_0_16px_rgba(251,101,30,0.3)]">
                     <KeyRound className="h-4 w-4" /> {user ? 'Your dashboard — keys & usage' : 'Get your free API key'}
                   </Link>
+                  <Link to="/mcp" className="rounded-sm border border-border px-3 py-2 text-sm hover:bg-muted">Connect via MCP</Link>
                   <a href={`${API_BASE}/docs`} target="_blank" rel="noopener noreferrer"
                      className="inline-flex items-center gap-2 px-3 py-2 border border-border text-sm rounded-sm hover:border-[#FB651E]/50 transition-colors font-mono">
                     <BookOpen className="h-4 w-4" /> Interactive Swagger <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
+                <SponsorSlot placement="api" />
                 {user && (
                   <div className="mt-3 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sm border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">

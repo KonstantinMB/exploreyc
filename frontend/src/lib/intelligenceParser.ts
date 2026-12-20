@@ -98,7 +98,7 @@ function parseSections(content: string): IntelligenceSection[] {
       currentSection = {
         id: title.toLowerCase().replace(/[^a-z0-9]/g, '-'),
         title,
-        icon: getIconForSection(title),
+        icon: getIconForSection(),
         type: getTypeForSection(title),
         items: [],
       };
@@ -117,7 +117,7 @@ function parseSections(content: string): IntelligenceSection[] {
   return sections.filter((s) => s.content && s.content.length > 0);
 }
 
-function getIconForSection(_title: string): string {
+function getIconForSection(): string {
   // Return empty string - icons are handled by component
   return '';
 }

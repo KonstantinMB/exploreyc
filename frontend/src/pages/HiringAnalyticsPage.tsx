@@ -135,16 +135,16 @@ export function HiringAnalyticsPage() {
             animate="show"
             className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-4"
           >
-            {[
+            {([
               { icon: DollarSign, label: 'Avg Salary', value: analytics.avgSalary ? `$${(analytics.avgSalary / 1000).toFixed(0)}K` : 'N/A', color: 'green' },
               { icon: Briefcase, label: 'Total Jobs', value: analytics.totalJobs.toLocaleString(), color: 'orange' },
               { icon: Globe, label: '% Remote', value: `${analytics.remoteStats.remotePercentage}%`, color: 'blue' },
               { icon: Building2, label: 'Companies', value: analytics.totalCompanies, color: 'purple' },
-            ].map((stat, i) => {
+            ] as const).map((stat, i) => {
               const Icon = stat.icon;
               return (
                 <motion.div key={i} variants={item} whileHover={{ y: -4 }}>
-                  <HackerCard glowColor={stat.color as any} className="p-4">
+                  <HackerCard glowColor={stat.color} className="p-4">
                     <div className="flex items-center gap-3">
                       <Icon className="h-6 w-6 text-[#FB651E]" />
                       <div>
@@ -173,7 +173,7 @@ export function HiringAnalyticsPage() {
                     <XAxis dataKey="role" stroke="#666" style={{ fontSize: '12px' }} angle={-45} textAnchor="end" height={80} />
                     <YAxis stroke="#666" />
                     <Tooltip
-                      formatter={(value: any) => `$${(value / 1000).toFixed(0)}K`}
+                      formatter={(value) => `$${(Number(value ?? 0) / 1000).toFixed(0)}K`}
                       contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
                     />
                     <Bar dataKey="avg" fill="#FB651E" radius={[8, 8, 0, 0]} />
@@ -209,7 +209,7 @@ export function HiringAnalyticsPage() {
               <HackerCard className="p-6">
                 <h3 className="mb-4 font-mono text-lg font-semibold">Top Paying Roles</h3>
                 <div className="space-y-3 max-h-96 overflow-y-auto">
-                  {analytics.highestPayingRoles?.slice(0, 8).map((role: any, i: number) => (
+                  {analytics.highestPayingRoles?.slice(0, 8).map((role, i: number) => (
                     <Link key={i} to={`/hiring?role=${encodeURIComponent(role.role)}`} className="flex items-center justify-between py-2 border-b border-muted/20 last:border-0 hover:bg-muted/10 px-2 -mx-2 rounded transition">
                       <div className="flex-1 min-w-0">
                         <p className="font-mono text-sm font-semibold text-[#FB651E] hover:underline">{role.role}</p>
@@ -228,7 +228,7 @@ export function HiringAnalyticsPage() {
               <HackerCard className="p-6">
                 <h3 className="mb-4 font-mono text-lg font-semibold">Top Paying Companies</h3>
                 <div className="space-y-3 max-h-96 overflow-y-auto">
-                  {analytics.topPayingCompanies?.slice(0, 8).map((company: any) => (
+                  {analytics.topPayingCompanies?.slice(0, 8).map((company) => (
                     <Link key={company.id} to={`/company/${company.slug}`} className="flex items-center justify-between py-2 border-b border-muted/20 last:border-0 hover:bg-muted/10 px-2 -mx-2 rounded transition">
                       <div className="flex-1 min-w-0">
                         <p className="font-mono text-sm font-semibold truncate hover:text-[#FB651E]">{company.name}</p>
@@ -261,7 +261,11 @@ export function HiringAnalyticsPage() {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ role, percentage }: any) => `${role}: ${percentage}%`}
+                      label={(entry: { payload?: { role?: string; percentage?: number }; role?: string; percentage?: number }) => {
+                        const role = entry.role ?? entry.payload?.role ?? '';
+                        const percentage = entry.percentage ?? entry.payload?.percentage ?? 0;
+                        return `${role}: ${percentage}%`;
+                      }}
                       outerRadius={80}
                       fill="#8884d8"
                       dataKey="count"
@@ -271,7 +275,7 @@ export function HiringAnalyticsPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(value: any) => `${value} jobs`}
+                      formatter={(value) => `${value ?? 0} jobs`}
                       contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
                     />
                   </PieChart>
@@ -293,7 +297,7 @@ export function HiringAnalyticsPage() {
                       outerRadius={80}
                       fill="#8884d8"
                       dataKey="value"
-                      label={({ name, percent }: any) => `${name}: ${((percent || 0) * 100).toFixed(0)}%`}
+                      label={({ name, percent }: { name?: string; percent?: number }) => `${name ?? ''}: ${((percent || 0) * 100).toFixed(0)}%`}
                     >
                       <Cell fill="#10b981" />
                       <Cell fill="#3b82f6" />
@@ -389,7 +393,7 @@ export function HiringAnalyticsPage() {
                   <YAxis dataKey="location" type="category" stroke="#666" width={120} style={{ fontSize: '11px' }} />
                   <Tooltip
                     contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #FB651E' }}
-                    formatter={(value: any) => `${value} jobs`}
+                    formatter={(value) => `${value ?? 0} jobs`}
                   />
                   <Bar dataKey="count" fill="#8b5cf6" radius={[0, 8, 8, 0]} />
                 </BarChart>

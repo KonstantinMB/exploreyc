@@ -2,6 +2,7 @@ import { useEffect, useState, type ChangeEvent } from 'react'
 import { Navigate, Link, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import type { AxiosError } from 'axios'
 import {
   KeyRound, Copy, Check, Trash2, Plus, LogOut, Loader2, BookOpen, AlertCircle, Terminal, Activity, Camera,
   CreditCard, Zap,
@@ -110,18 +111,17 @@ export function DeveloperDashboard() {
     }
   }, [billingResult]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const checkout = useMutation({
+  const checkout = useMutation<{ url: string }, AxiosError<{ detail?: string }>, string>({
     mutationFn: (plan: string) => apiClient.createCheckout(plan).then((r) => r.data),
     onSuccess: (d) => { window.location.href = d.url },
-    onError: (e: any) => setBillingError(e?.response?.data?.detail || 'Could not start checkout.'),
+    onError: (e) => setBillingError(e?.response?.data?.detail || 'Could not start checkout.'),
   })
 
-  // `_source` is only there so mutation.variables identifies which button was
-  // clicked — the API call itself takes no arguments.
-  const portal = useMutation({
-    mutationFn: (_source?: string) => apiClient.createBillingPortal().then((r) => r.data),
+  // Mutation variables identify which button was clicked — the API call itself takes no arguments.
+  const portal = useMutation<{ url: string }, AxiosError<{ detail?: string }>, string | undefined>({
+    mutationFn: () => apiClient.createBillingPortal().then((r) => r.data),
     onSuccess: (d) => { window.location.href = d.url },
-    onError: (e: any) => setBillingError(e?.response?.data?.detail || 'Could not open billing portal.'),
+    onError: (e) => setBillingError(e?.response?.data?.detail || 'Could not open billing portal.'),
   })
 
   const createKey = useMutation({

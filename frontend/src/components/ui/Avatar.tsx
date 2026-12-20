@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 /** Round avatar: shows the image if present, else an initial on an orange chip.
  * Falls back to the initial chip when the image fails to load (e.g. an expired
@@ -14,9 +14,8 @@ export function Avatar({
   size?: number
   className?: string
 }) {
-  const [errored, setErrored] = useState(false)
-  // Reset the error state if the source changes (component instance reuse).
-  useEffect(() => setErrored(false), [src])
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const errored = Boolean(src && failedSrc === src)
 
   const initial = (name || '?').trim().charAt(0).toUpperCase() || '?'
   const style = { width: size, height: size }
@@ -27,7 +26,7 @@ export function Avatar({
         src={src}
         alt=""
         style={style}
-        onError={() => setErrored(true)}
+        onError={() => setFailedSrc(src)}
         className={`rounded-full object-cover border border-border ${className}`}
         draggable={false}
       />
