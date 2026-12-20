@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Sparkles, TrendingUp, Flame, SearchCheck, Gift } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useApp } from '../contexts/AppContext';
+import { AcceleratorBanner } from '../components/AcceleratorBanner';
 import { getSecondMostRecentBatch, batchToShortFormat } from '../lib/batchUtils';
 
 export function ToolsPage() {
@@ -300,6 +301,11 @@ export function ToolsPage() {
             </div>
           </div>
         </motion.div>
+
+        {/* Active Accelerator Applications */}
+        <div className="max-w-5xl mx-auto mt-10">
+          <AcceleratorBanner />
+        </div>
 
         {/* CTA Footer */}
         <motion.div

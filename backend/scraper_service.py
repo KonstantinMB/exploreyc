@@ -3,19 +3,29 @@ Scraper service for background job processing
 """
 
 import asyncio
-import requests
+import base64
 import json
-from typing import Dict, Optional, List, Callable
+import logging
+import re
+import time
+from typing import Callable, Dict, List, Optional
 from urllib.parse import urlencode
+
+import requests
+
 from database import Database
 from enhanced_geocoding import EXTENDED_LOCATION_COORDS
+
+logger = logging.getLogger(__name__)
 
 
 class ScraperService:
     """Service to handle background scraping jobs"""
 
+    DIRECTORY_URL = "https://www.ycombinator.com/companies"
     ALGOLIA_URL = "https://45bwzj1sgc-dsn.algolia.net/1/indexes/*/queries"
     APP_ID = "45BWZJ1SGC"
+    # Fallback key only; YC rotates signed `validUntil` keys on DIRECTORY_URL.
     API_KEY = "NzllNTY5MzJiZGM2OTY2ZTQwMDEzOTNhYWZiZGRjODlhYzVkNjBmOGRjNzJiMWM4ZTU0ZDlhYTZjOTJiMjlhMWFuYWx5dGljc1RhZ3M9eWNkYyZyZXN0cmljdEluZGljZXM9WUNDb21wYW55X3Byb2R1Y3Rpb24lMkNZQ0NvbXBhbnlfQnlfTGF1bmNoX0RhdGVfcHJvZHVjdGlvbiZ0YWdGaWx0ZXJzPSU1QiUyMnljZGNfcHVibGljJTIyJTVE"
 
     # Use enhanced geocoding database with 150+ cities worldwide
@@ -23,6 +33,7 @@ class ScraperService:
 
     def __init__(self, db: Database):
         self.db = db
+        self._live_api_key: Optional[str] = None
         self.session = requests.Session()
         self.session.headers.update({
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
@@ -31,6 +42,69 @@ class ScraperService:
             'Origin': 'https://www.ycombinator.com',
             'Referer': 'https://www.ycombinator.com/'
         })
+
+    @staticmethod
+    def extract_algolia_key_from_html(html: str, now: Optional[float] = None) -> Optional[str]:
+        """Extract the active YC Algolia Secured API key embedded in ycombinator.com/companies."""
+        current_ts = int(now if now is not None else time.time())
+        best_key: Optional[str] = None
+        best_expiry = -1
+
+        for cand in re.findall(r'[A-Za-z0-9+/]{80,}={0,2}', html or ''):
+            try:
+                padded = cand + '=' * (-len(cand) % 4)
+                decoded = base64.b64decode(padded).decode('utf-8', 'ignore')
+            except Exception:
+                continue
+            if 'YCCompany_production' not in decoded or 'ycdc_public' not in decoded:
+                continue
+            m = re.search(r'validUntil=(\d+)', decoded)
+            expiry = int(m.group(1)) if m else current_ts + 3600
+            if expiry <= current_ts + 60:
+                continue
+            if expiry > best_expiry:
+                best_expiry = expiry
+                best_key = cand
+
+        return best_key
+
+    def _fetch_live_algolia_key(self, force_refresh: bool = False) -> str:
+        """Fetch and cache the current YC Algolia Secured API key from the public directory page."""
+        if self._live_api_key and not force_refresh:
+            return self._live_api_key
+        try:
+            resp = requests.get(
+                self.DIRECTORY_URL,
+                headers={'User-Agent': self.session.headers.get('User-Agent', 'Mozilla/5.0')},
+                timeout=15,
+            )
+            resp.raise_for_status()
+            extracted = self.extract_algolia_key_from_html(resp.text)
+            if extracted:
+                self._live_api_key = extracted
+                return extracted
+            logger.warning("Could not extract Algolia key from YC directory HTML; falling back to configured key.")
+        except Exception as exc:
+            logger.warning("Failed to fetch live YC Algolia key (%s); falling back to configured key.", exc)
+        return self.API_KEY
+
+    def _post_algolia_sync(self, request_body: Dict) -> Dict:
+        """Execute an Algolia POST query, refreshing the YC secured key once on 403."""
+        api_key = self._fetch_live_algolia_key()
+        for attempt in range(2):
+            url = (
+                f"{self.ALGOLIA_URL}?x-algolia-agent=Algolia%20for%20JavaScript%20(3.35.1)"
+                f"&x-algolia-application-id={self.APP_ID}&x-algolia-api-key={api_key}"
+            )
+            response = self.session.post(url, json=request_body, timeout=20)
+            if response.status_code == 403 and attempt == 0:
+                self._live_api_key = None
+                api_key = self._fetch_live_algolia_key(force_refresh=True)
+                continue
+            response.raise_for_status()
+            return response.json()
+        response.raise_for_status()
+        return {}
 
     def _build_facet_filters(self, filters: Dict[str, List[str]]) -> List:
         """Build facet filters for Algolia query"""
@@ -71,194 +145,194 @@ class ScraperService:
 
         return company
 
+    def _record_company(self, company: Dict) -> None:
+        """Upsert a single company and log hiring/batch/creation changes."""
+        enriched_company = self._enrich_company_data(company)
+        company_id = enriched_company.get('id')
+        if company_id:
+            existing = self.db.get_company_by_id(company_id)
+            self.db.insert_company(enriched_company)
+
+            if existing is None:
+                self.db.log_change(
+                    company_id=company_id,
+                    change_type='created',
+                    new_value=enriched_company.get('name')
+                )
+            else:
+                old_hiring = existing.get('is_hiring')
+                new_hiring = enriched_company.get('isHiring')
+                if old_hiring != new_hiring:
+                    self.db.log_change(
+                        company_id=company_id,
+                        change_type='hiring_started' if new_hiring else 'hiring_stopped',
+                        field_name='is_hiring',
+                        old_value='true' if old_hiring else 'false',
+                        new_value='true' if new_hiring else 'false',
+                    )
+
+                old_batch = existing.get('batch')
+                new_batch = enriched_company.get('batch')
+                if old_batch and new_batch and old_batch != new_batch:
+                    self.db.log_change(
+                        company_id=company_id,
+                        change_type='batch_changed',
+                        field_name='batch',
+                        old_value=old_batch,
+                        new_value=new_batch
+                    )
+        else:
+            self.db.insert_company(enriched_company)
+
+    async def _discover_batches(self, loop: asyncio.AbstractEventLoop, query: str, base_filters: Dict[str, List[str]]) -> List[str]:
+        """Discover all live batch facet names so full scrapes bypass Algolia's 1,000-hit query window."""
+        facet_filters = self._build_facet_filters(base_filters)
+        params = {
+            'facetFilters': json.dumps(facet_filters) if facet_filters else '',
+            'facets': json.dumps(['batch']),
+            'hitsPerPage': 0,
+            'maxValuesPerFacet': 1000,
+            'page': 0,
+            'query': query,
+            'analyticsTags': 'ycdc',
+            'restrictIndices': 'YCCompany_production,YCCompany_By_Launch_Date_production',
+            'tagFilters': '["ycdc_public"]',
+        }
+        body = {'requests': [{'indexName': 'YCCompany_production', 'params': urlencode(params)}]}
+        data = await loop.run_in_executor(None, lambda: self._post_algolia_sync(body))
+        results = data.get('results') or []
+        if not results:
+            return []
+        batch_counts = (results[0].get('facets') or {}).get('batch') or {}
+        return list(batch_counts.keys())
+
     async def scrape_companies(self,
-                             job_id: int,
-                             query: str = "",
-                             batch: Optional[List[str]] = None,
-                             industry: Optional[List[str]] = None,
-                             region: Optional[List[str]] = None,
-                             is_hiring: Optional[bool] = None,
-                             top_company: Optional[bool] = None,
-                             nonprofit: Optional[bool] = None,
-                             hits_per_page: int = 1000,
-                             max_pages: int = 10,
-                             progress_callback: Optional[Callable] = None) -> int:
+                               job_id: int,
+                               query: str = "",
+                               batch: Optional[List[str]] = None,
+                               industry: Optional[List[str]] = None,
+                               region: Optional[List[str]] = None,
+                               is_hiring: Optional[bool] = None,
+                               top_company: Optional[bool] = None,
+                               nonprofit: Optional[bool] = None,
+                               hits_per_page: int = 1000,
+                               max_pages: int = 10,
+                               progress_callback: Optional[Callable] = None) -> int:
+        """Scrape YC companies with filters (async).
+
+        Algolia caps any single query window at 1,000 hits. When `batch` is omitted,
+        we partition the scrape across each discovered `batch` facet (each <= ~400 hits)
+        so all 6,400+ companies are refreshed instead of silently stopping at 1,000.
         """
-        Scrape YC companies with filters (async)
-        """
+        total_scraped = 0
+        current_step = 0
 
         try:
-            # Build facet filters
-            filters = {}
-            if batch:
-                filters['batch'] = batch
+            loop = asyncio.get_event_loop()
+
+            base_filters: Dict[str, List[str]] = {}
             if industry:
-                filters['industries'] = industry
+                base_filters['industries'] = industry
             if region:
-                filters['regions'] = region
+                base_filters['regions'] = region
             if is_hiring is not None:
-                filters['isHiring'] = [str(is_hiring).lower()]
+                base_filters['isHiring'] = [str(is_hiring).lower()]
             if top_company is not None:
-                filters['top_company'] = [str(top_company).lower()]
+                base_filters['top_company'] = [str(top_company).lower()]
             if nonprofit is not None:
-                filters['nonprofit'] = [str(nonprofit).lower()]
+                base_filters['nonprofit'] = [str(nonprofit).lower()]
 
-            facet_filters = self._build_facet_filters(filters)
+            batch_slices: List[Optional[List[str]]]
+            if batch:
+                batch_slices = [[b] for b in batch]
+            else:
+                discovered = await self._discover_batches(loop, query, base_filters)
+                batch_slices = [[b] for b in discovered] if discovered else [None]
 
-            total_scraped = 0
-            page = 0
+            seen_ids = set()
 
-            while page < max_pages:
-                # Build request payload
-                params = {
-                    'facetFilters': json.dumps(facet_filters) if facet_filters else '',
-                    'facets': json.dumps([
-                        "app_answers", "app_video_public", "batch", "demo_day_video_public",
-                        "industries", "isHiring", "nonprofit", "question_answers",
-                        "regions", "subindustry", "top_company"
-                    ]),
-                    'hitsPerPage': hits_per_page,
-                    'maxValuesPerFacet': 1000,
-                    'page': page,
-                    'query': query,
-                    'tagFilters': '',
-                    'analyticsTags': 'ycdc',
-                    'restrictIndices': 'YCCompany_production,YCCompany_By_Launch_Date_production',
-                    'tagFilters': '["ycdc_public"]'
-                }
+            for slice_batch in batch_slices:
+                filters = dict(base_filters)
+                if slice_batch:
+                    filters['batch'] = slice_batch
+                facet_filters = self._build_facet_filters(filters)
 
-                # Build request body
-                request_body = {
-                    "requests": [
-                        {
-                            "indexName": "YCCompany_production",
-                            "params": urlencode(params)
-                        }
-                    ]
-                }
+                page = 0
+                while page < max_pages:
+                    params = {
+                        'facetFilters': json.dumps(facet_filters) if facet_filters else '',
+                        'facets': json.dumps([
+                            "app_answers", "app_video_public", "batch", "demo_day_video_public",
+                            "industries", "isHiring", "nonprofit", "question_answers",
+                            "regions", "subindustry", "top_company"
+                        ]),
+                        'hitsPerPage': hits_per_page,
+                        'maxValuesPerFacet': 1000,
+                        'page': page,
+                        'query': query,
+                        'analyticsTags': 'ycdc',
+                        'restrictIndices': 'YCCompany_production,YCCompany_By_Launch_Date_production',
+                        'tagFilters': '["ycdc_public"]'
+                    }
 
-                # Make request
-                url = f"{self.ALGOLIA_URL}?x-algolia-agent=Algolia%20for%20JavaScript%20(3.35.1)&x-algolia-application-id={self.APP_ID}&x-algolia-api-key={self.API_KEY}"
+                    request_body = {
+                        "requests": [
+                            {
+                                "indexName": "YCCompany_production",
+                                "params": urlencode(params)
+                            }
+                        ]
+                    }
 
-                # Run in thread pool to not block async
-                loop = asyncio.get_event_loop()
-                response = await loop.run_in_executor(
-                    None,
-                    lambda: self.session.post(url, json=request_body)
-                )
-                response.raise_for_status()
-                data = response.json()
+                    data = await loop.run_in_executor(None, lambda body=request_body: self._post_algolia_sync(body))
+                    results = data.get('results') or []
+                    if not results:
+                        break
 
-                if not data.get('results') or not data['results']:
-                    break
+                    hits = results[0].get('hits', [])
+                    if not hits:
+                        break
 
-                result = data['results'][0]
-                hits = result.get('hits', [])
+                    for company in hits:
+                        cid = company.get('id')
+                        if cid is not None:
+                            if cid in seen_ids:
+                                continue
+                            seen_ids.add(cid)
+                        self._record_company(company)
+                        total_scraped += 1
 
-                if not hits:
-                    break
+                    current_step += 1
+                    self.db.update_scrape_job(job_id, 'running', total_scraped, current_step)
 
-                # Insert companies into database with change tracking
-                for company in hits:
-                    # Enrich with geocoding
-                    enriched_company = self._enrich_company_data(company)
+                    if progress_callback:
+                        await progress_callback({
+                            'job_id': job_id,
+                            'status': 'running',
+                            'total_scraped': total_scraped,
+                            'current_page': current_step
+                        })
 
-                    # Check if company exists and track changes
-                    company_id = enriched_company.get('id')
-                    if company_id:
-                        existing = self.db.get_company_by_id(company_id)
+                    if len(hits) < hits_per_page:
+                        break
 
-                        # Insert/update company
-                        self.db.insert_company(enriched_company)
+                    page += 1
+                    await asyncio.sleep(0.2)
 
-                        # Track changes
-                        if existing is None:
-                            # New company created
-                            self.db.log_change(
-                                company_id=company_id,
-                                change_type='created',
-                                new_value=enriched_company.get('name')
-                            )
-                        else:
-                            # Check for hiring status changes
-                            old_hiring = existing.get('is_hiring')
-                            new_hiring = enriched_company.get('isHiring')
-
-                            if old_hiring != new_hiring:
-                                if new_hiring:
-                                    self.db.log_change(
-                                        company_id=company_id,
-                                        change_type='hiring_started',
-                                        field_name='is_hiring',
-                                        old_value='false',
-                                        new_value='true'
-                                    )
-                                else:
-                                    self.db.log_change(
-                                        company_id=company_id,
-                                        change_type='hiring_stopped',
-                                        field_name='is_hiring',
-                                        old_value='true',
-                                        new_value='false'
-                                    )
-
-                            # Check for batch changes
-                            old_batch = existing.get('batch')
-                            new_batch = enriched_company.get('batch')
-
-                            if old_batch and new_batch and old_batch != new_batch:
-                                self.db.log_change(
-                                    company_id=company_id,
-                                    change_type='batch_changed',
-                                    field_name='batch',
-                                    old_value=old_batch,
-                                    new_value=new_batch
-                                )
-                    else:
-                        # No ID, just insert
-                        self.db.insert_company(enriched_company)
-
-                    total_scraped += 1
-
-                # Update job status
-                self.db.update_scrape_job(job_id, 'running', total_scraped, page + 1)
-
-                # Call progress callback if provided
-                if progress_callback:
-                    await progress_callback({
-                        'job_id': job_id,
-                        'status': 'running',
-                        'total_scraped': total_scraped,
-                        'current_page': page + 1
-                    })
-
-                # Check if there are more pages (continue until we get fewer results than requested)
-                # Don't rely on nbPages as YC API seems to return incorrect values
-                if len(hits) < hits_per_page:
-                    # Got fewer results than requested, we've reached the end
-                    break
-
-                page += 1
-
-                # Small delay to be nice to the API
-                await asyncio.sleep(0.5)
-
-            # Mark job as completed
-            self.db.update_scrape_job(job_id, 'completed', total_scraped, page)
+            self.db.update_scrape_job(job_id, 'completed', total_scraped, current_step)
 
             if progress_callback:
                 await progress_callback({
                     'job_id': job_id,
                     'status': 'completed',
                     'total_scraped': total_scraped,
-                    'current_page': page
+                    'current_page': current_step
                 })
 
             return total_scraped
 
         except Exception as e:
-            # Mark job as failed
-            self.db.update_scrape_job(job_id, 'failed', total_scraped, page, str(e))
+            self.db.update_scrape_job(job_id, 'failed', total_scraped, current_step, str(e))
 
             if progress_callback:
                 await progress_callback({
@@ -266,7 +340,7 @@ class ScraperService:
                     'status': 'failed',
                     'error': str(e),
                     'total_scraped': total_scraped,
-                    'current_page': page
+                    'current_page': current_step
                 })
 
             raise e

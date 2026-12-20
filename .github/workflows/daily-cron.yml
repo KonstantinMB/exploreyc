@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Scrape YC Companies
         run: |
-          curl -X POST "${{ secrets.BACKEND_URL }}/api/cron/daily-scrape" \
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/daily-scrape" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -v
@@ -33,9 +33,9 @@ jobs:
     # Only run multi-source sync at 2:30 AM UTC (after daily scrape at 2 AM)
     if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
     steps:
-      - name: Sync non-YC company sources (Hacker News, ...)
+      - name: Sync non-YC company sources (a16z, Hacker News, Product Hunt)
         run: |
-          curl -X POST "${{ secrets.BACKEND_URL }}/api/cron/sync-sources?sync=1" \
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/sync-sources" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -v
@@ -48,7 +48,7 @@ jobs:
     steps:
       - name: Send Daily Email Digests
         run: |
-          curl -X POST "${{ secrets.BACKEND_URL }}/api/cron/send-digests" \
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/send-digests" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -v
@@ -61,21 +61,21 @@ jobs:
     steps:
       - name: Source founders for a bounded batch of un-sourced YC companies
         run: |
-          curl -X POST "${{ secrets.BACKEND_URL }}/api/cron/sync-founders?limit=300" \
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/sync-founders?limit=300" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -v
         timeout-minutes: 20
       - name: Enrich company funding (no-ops without PERPLEXITY_API_KEY)
         run: |
-          curl -X POST "${{ secrets.BACKEND_URL }}/api/cron/enrich-companies" \
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/enrich-companies" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -v
         timeout-minutes: 10
       - name: Enrich founders (no-ops without PERPLEXITY_API_KEY)
         run: |
-          curl -X POST "${{ secrets.BACKEND_URL }}/api/cron/enrich-founders" \
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/enrich-founders" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             -H "Content-Type: application/json" \
             -v

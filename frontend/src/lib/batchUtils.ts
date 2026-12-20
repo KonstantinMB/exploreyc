@@ -5,17 +5,27 @@ export interface BatchInfo {
   count: number;
 }
 
-// Convert batch name to sortable number (e.g., "Winter 2024" -> 202401, "Summer 2024" -> 202402)
+const SEASON_ORDER: Record<string, number> = {
+  Winter: 1,
+  Spring: 2,
+  Summer: 3,
+  Fall: 4,
+};
+
+const SEASON_SHORT: Record<string, string> = {
+  Winter: 'W',
+  Spring: 'SP',
+  Summer: 'S',
+  Fall: 'F',
+};
+
+// Convert batch name to sortable number (e.g., "Winter 2026" -> 202601, "Fall 2026" -> 202604)
 function batchToSortableNumber(batchName: string): number {
-  const match = batchName.match(/(Winter|Summer)\s+(\d{4})/);
+  const match = batchName.match(/(Winter|Spring|Summer|Fall)\s+(\d{4})/);
   if (!match) return 0;
 
-  const season = match[1];
-  const year = parseInt(match[2]);
-
-  // Winter comes first in the year (01), Summer comes second (02)
-  const seasonNumber = season === 'Winter' ? 1 : 2;
-
+  const seasonNumber = SEASON_ORDER[match[1]] ?? 0;
+  const year = parseInt(match[2], 10);
   return year * 100 + seasonNumber;
 }
 
@@ -42,13 +52,13 @@ export function getMostRecentBatch(batches?: Record<string, number>): BatchInfo 
   return sorted.length > 0 ? sorted[0] : null;
 }
 
-// Convert full batch name to short format (e.g., "Winter 2024" -> "W24")
+// Convert full batch name to short format (e.g., "Winter 2026" -> "W26", "Spring 2026" -> "SP26", "Fall 2026" -> "F26")
 export function batchToShortFormat(batchName: string): string {
-  const match = batchName.match(/(Winter|Summer)\s+(\d{4})/);
+  const match = batchName.match(/(Winter|Spring|Summer|Fall)\s+(\d{4})/);
   if (match) {
-    const season = match[1] === 'Winter' ? 'W' : 'S';
+    const code = SEASON_SHORT[match[1]] ?? match[1][0];
     const year = match[2].slice(-2);
-    return `${season}${year}`;
+    return `${code}${year}`;
   }
   return batchName;
 }

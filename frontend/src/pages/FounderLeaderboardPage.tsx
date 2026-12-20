@@ -21,6 +21,7 @@ import { apiClient, resolveMediaUrl } from '../lib/api';
 import { useApp } from '../contexts/AppContext';
 import { HackerCard } from '../components/ui/hacker-card';
 import { PageHeader } from '../components/ui/PageHeader';
+import { AcceleratorBanner } from '../components/AcceleratorBanner';
 import { Avatar } from '../components/ui/Avatar';
 import type { FounderMetric, FounderLeaderboardEntry } from '../types/founders';
 import { METRIC_LABELS } from '../types/founders';
@@ -245,30 +246,15 @@ export function FounderLeaderboardPage() {
           />
         </motion.div>
 
-        {/* YC provenance + Fall 2026 application anchor */}
-        <motion.a
-          href="https://www.ycombinator.com/apply"
-          target="_blank"
-          rel="noopener noreferrer"
+        {/* Active accelerator applications (YC, 20VC, a16z Speedrun) */}
+        <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.08 }}
-          className="group mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#FF6600]/30 bg-[#FF6600]/[0.05] px-4 py-3 transition-colors hover:border-[#FF6600]/60"
+          className="mb-4"
         >
-          <img src="/yc-logo.png" alt="Y Combinator" className="h-9 w-9 shrink-0 rounded-md" />
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold">
-              Every founder here came through <span className="text-[var(--w-accent-ink)]">Y&nbsp;Combinator</span> — ranked by what their companies raised.
-            </div>
-            <div className="text-xs text-muted-foreground">
-              Building something? Applications are open for the YC&nbsp;Fall&nbsp;2026 batch.
-            </div>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#ff6600] px-3 py-2 text-xs font-semibold text-black transition-colors group-hover:bg-[#ff8030]">
-            Apply — Fall 2026
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </motion.a>
+          <AcceleratorBanner compact />
+        </motion.div>
 
         {/* Metric segmented control */}
         <motion.div

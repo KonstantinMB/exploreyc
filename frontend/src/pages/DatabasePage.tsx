@@ -14,6 +14,7 @@ import { SourceBadge, sourceLabel } from '../components/ui/SourceBadge';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { batchSortKey } from '../components/world/globe/batchOrder';
 import SponsorSlot from '../components/SponsorSlot';
+import { AcceleratorBanner } from '../components/AcceleratorBanner';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '../components/ui/dialog';
@@ -468,6 +469,7 @@ export function DatabasePage() {
           </>
         )}
       </section>
+      <AcceleratorBanner compact className="mt-6" />
       {params.get('export') === 'open' && <ExportRequest onClose={() => update({ export: '' }, true)} />}
     </div>
   );

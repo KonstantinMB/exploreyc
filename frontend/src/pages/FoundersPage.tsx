@@ -3,6 +3,7 @@ import { useApp } from '../contexts/AppContext';
 import { PaulGrahamEssays } from '../components/PaulGrahamEssays';
 import { EmailSubscription } from '../components/EmailSubscription';
 import { PageHeader, SectionHeader } from '../components/ui/PageHeader';
+import { AcceleratorBanner } from '../components/AcceleratorBanner';
 import { TrendingUp, ArrowRight, Wrench, Map } from 'lucide-react';
 
 export function FoundersPage() {
@@ -73,6 +74,11 @@ export function FoundersPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 max-w-6xl mx-auto">
           <PaulGrahamEssays />
           <EmailSubscription />
+        </div>
+
+        {/* Active Accelerator Applications */}
+        <div className="max-w-6xl mx-auto mb-8">
+          <AcceleratorBanner />
         </div>
 
         {/* YC Database Insights */}
