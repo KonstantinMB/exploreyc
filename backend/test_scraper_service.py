@@ -96,3 +96,24 @@ def test_full_scrape_partitions_by_batch_past_1000_limit(tmp_path, monkeypatch):
 
 def test_a16z_registered_in_ingestion_registry():
     assert "a16z" in registry.ADAPTERS
+
+
+def test_terminal_changes_endpoint_uses_90d_window(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    import main as app_main
+
+    db = Database(str(tmp_path / "t.db"))
+    db.insert_company({"id": 77, "name": "SignalCo", "slug": "signalco", "batch": "Winter 2027", "isHiring": True})
+    db.log_change(company_id=77, change_type="hiring_started", field_name="is_hiring", old_value="false", new_value="true")
+    with db.get_connection() as conn:
+        conn.execute("UPDATE company_changes SET changed_at = datetime('now', '-5 days') WHERE company_id = 77")
+        conn.commit()
+
+    monkeypatch.setattr(app_main, "db", db)
+    client = TestClient(app_main.app)
+    res = client.get("/api/terminal/changes?limit=25")
+    assert res.status_code == 200
+    items = res.json()["changes"]
+    assert len(items) == 1
+    assert items[0]["company_name"] == "SignalCo"
+    assert items[0]["slug"] == "signalco"
