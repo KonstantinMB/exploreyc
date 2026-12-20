@@ -190,6 +190,11 @@ def get_last_2_years_batches() -> List[str]:
 async def startup_check_database():
     """Check database status on startup and load company cache"""
     _log_startup_warnings()
+    try:
+        import migrate_world
+        migrate_world.migrate()
+    except Exception as e:
+        logger.warning(f"Startup: World schema check skipped (non-fatal): {e}")
     company_cache.load(db)
     stats = company_cache.get_stats()
     logger.info(f"Startup: Company cache loaded with {stats['total_companies']:,} companies (hiring: {stats['hiring']:,}, batches: {len(stats['by_batch'])})")
@@ -617,7 +622,7 @@ async def get_terminal_changes(limit: int = 30):
     changes = []
     if hasattr(db, "get_recent_changes"):
         try:
-            changes = db.get_recent_changes(limit=capped)
+            changes = db.get_recent_changes(hours=24 * 90, limit=capped)
         except Exception as e:
             logger.warning(f"terminal changes fetch failed (non-fatal): {e}")
             changes = []

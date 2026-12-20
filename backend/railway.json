@@ -1,9 +1,6 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "deploy": {
-    "startCommand": "sh -c 'exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}'",
-    "preDeployCommand": [
-      "python migrate_world.py"
-    ]
+    "startCommand": "sh -c 'exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}'"
   }
 }
