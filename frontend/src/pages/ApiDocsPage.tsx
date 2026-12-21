@@ -432,7 +432,7 @@ export function ApiDocsPage() {
                 <p className="text-muted-foreground max-w-2xl mb-5 leading-relaxed">
                   A read-only REST API over Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, and
                   Hacker News portfolio companies — funding, stage, exits, founders, and more. JSON over HTTPS.
-                  Free tier is 5 requests/day.
+                  Free tier is 100 calls/day, shared with MCP tool calls made with your key.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Link

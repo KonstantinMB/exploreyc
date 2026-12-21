@@ -222,7 +222,7 @@ def test_http_guards(client, monkeypatch):
     assert client.post(URL, json=ping).status_code == 200
     assert client.post(URL, json=ping, headers={"X-API-Key": "eyc_test_123"}).status_code == 200
     assert client.post(URL, json=ping, headers={"Authorization": "Bearer eyc_test_456"}).status_code == 200
-    assert seen[0][0].startswith("mcp:") and seen[0][1:] == (120, 60)
+    assert seen[0][0].startswith("mcp:") and seen[0][1:] == (600, 60)
     # The test app has no key validator, so tokens never earn their own bucket.
     assert seen[1][0] == seen[0][0] and seen[2][0] == seen[0][0]
 
@@ -235,7 +235,8 @@ def test_only_verified_keys_get_their_own_bucket(monkeypatch):
     monkeypatch.setattr(ratelimit, "_URL", None)
     cache = CompanyCache()
     api = FastAPI()
-    api.include_router(create_mcp_router(cache, key_is_valid=lambda raw: raw == "eyc_live_good"))
+    api.include_router(create_mcp_router(
+        cache, key_lookup=lambda raw: {"id": 1, "plan": "free"} if raw == "eyc_live_good" else None))
     seen = []
     monkeypatch.setattr(ratelimit, "check_rate_limit", lambda key, *a: (seen.append(key), (True, 0))[1])
     ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
@@ -289,3 +290,77 @@ def test_latest_batch_paging_and_usage_counts(monkeypatch):
                                      f"mcpstat:{day}:get_batch_insights"])
     assert counts == {f"mcpstat:{day}:list_batches": 1, f"mcpstat:{day}:search_companies": 2,
                       f"mcpstat:{day}:get_batch_insights": 1}
+
+
+def _metered_app(monkeypatch, quota_ok=True):
+    monkeypatch.setattr(ratelimit, "_URL", None)
+    monkeypatch.setattr(ratelimit, "_mem", {})
+    monkeypatch.setattr(ratelimit, "_counters", {})
+    cache = CompanyCache()
+    cache._build_cache([dict(id=1, name="Acme", slug="acme", batch="Fall 2026", industry="B2B")])
+    recorded, quota_calls = [], []
+
+    def quota(account, n):
+        quota_calls.append((account["id"], n))
+        return quota_ok, 100
+
+    api = FastAPI()
+    api.include_router(create_mcp_router(
+        cache,
+        key_lookup=lambda raw: {"id": 7, "plan": "free"} if raw == "eyc_live_good" else None,
+        quota=quota, record=lambda account, tools: recorded.append((account["id"], tools))))
+    return api, recorded, quota_calls
+
+
+def _tool(tc, url=URL, headers=None):
+    body = {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+            "params": {"name": "list_batches", "arguments": {}}}
+    return tc.post(url, json=body, headers=headers or {}).json()
+
+
+def test_keyed_tool_calls_count_toward_plan_and_key_works_in_url(monkeypatch):
+    api, recorded, quota_calls = _metered_app(monkeypatch)
+    with TestClient(api, headers={"Accept": "application/json, text/event-stream"}) as tc:
+        assert "result" in _tool(tc, headers={"Authorization": "Bearer eyc_live_good"})
+        assert "result" in _tool(tc, url=URL + "?key=eyc_live_good")
+        # Handshake traffic is free; only tools/call is metered.
+        tc.post(URL, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}, headers={"X-API-Key": "eyc_live_good"})
+    assert quota_calls == [(7, 1), (7, 1)]
+    assert recorded == [(7, ["list_batches"]), (7, ["list_batches"])]
+
+
+def test_keyed_over_quota_gets_readable_rpc_error(monkeypatch):
+    api, recorded, _ = _metered_app(monkeypatch, quota_ok=False)
+    with TestClient(api, headers={"Accept": "application/json, text/event-stream"}) as tc:
+        res = _tool(tc, headers={"X-API-Key": "eyc_live_good"})
+    assert res["id"] == 5 and "Daily limit reached" in res["error"]["message"]
+    assert "exploreyc.com/pricing" in res["error"]["message"] and recorded == []
+
+
+def test_anonymous_daily_cap_points_to_free_key(monkeypatch):
+    import companies_mcp
+    monkeypatch.setattr(companies_mcp, "ANON_DAILY_TOOL_CALLS", 2)
+    api, recorded, quota_calls = _metered_app(monkeypatch)
+    with TestClient(api, headers={"Accept": "application/json, text/event-stream"}) as tc:
+        assert "result" in _tool(tc) and "result" in _tool(tc)
+        # A made-up token is treated as anonymous, so it can't reset the cap.
+        res = _tool(tc, headers={"Authorization": "Bearer made-up"})
+    assert "Free MCP limit reached" in res["error"]["message"] and "?key=" in res["error"]["message"]
+    assert recorded == [] and quota_calls == []
+
+
+def test_anonymous_cap_is_off_by_default(monkeypatch):
+    api, recorded, quota_calls = _metered_app(monkeypatch)
+    with TestClient(api, headers={"Accept": "application/json, text/event-stream"}) as tc:
+        assert all("result" in _tool(tc) for _ in range(5))
+    assert recorded == [] and quota_calls == []
+
+
+def test_client_ip_prefers_cloudflare_then_forwarding_headers():
+    from types import SimpleNamespace
+    def req(headers, host="10.0.0.9"):
+        return SimpleNamespace(headers=headers, client=SimpleNamespace(host=host))
+    assert ratelimit.client_ip(req({"cf-connecting-ip": "1.1.1.1", "x-forwarded-for": "2.2.2.2"})) == "1.1.1.1"
+    assert ratelimit.client_ip(req({"x-real-ip": "3.3.3.3"})) == "3.3.3.3"
+    assert ratelimit.client_ip(req({"x-forwarded-for": "4.4.4.4, 10.0.0.1"})) == "4.4.4.4"
+    assert ratelimit.client_ip(req({})) == "10.0.0.9"

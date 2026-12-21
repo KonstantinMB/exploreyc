@@ -159,7 +159,11 @@ export default function McpPage() {
               <CopyButton value={server} label="Copy URL" />
             </div>
             <p className="border-t border-zinc-700 pt-4 font-mono text-xs text-zinc-300">
-              Streamable HTTP · 12 tools · Public data · No API key
+              Streamable HTTP · 12 tools · Public data · No API key needed
+            </p>
+            <p className="mt-2 font-mono text-[11px] text-zinc-400">
+              Free to use. For your own quota and usage stats, add <span className="text-orange-300">?key=YOUR_KEY</span> to the URL
+              and calls use your <Link to="/pricing" className="underline underline-offset-2 hover:text-white">plan&apos;s quota</Link>.
             </p>
           </div>
 

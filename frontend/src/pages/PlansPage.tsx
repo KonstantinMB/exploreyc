@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check, Globe2 } from 'lucide-react'
 import { useApp } from '../contexts/AppContext'
 import { useDevAuth } from '../contexts/DevAuthContext'
 import worldApi from '../lib/worldApi'
@@ -78,14 +78,52 @@ const worldListings = [
   },
 ]
 
-const plans = [
-  ['Free', '$0', '5 requests', 'Test queries and explore the dataset. Includes free web database, Terminal watchlist, and public MCP connector.'],
-  ['Pro', '$50', '500 requests', 'Run scheduled research, agent workflows, and internal tools with higher daily REST API volume.'],
-  ['Max', '$500', '5,000 requests', 'Power a production product or sync larger segments of the startup intelligence graph.'],
-] as const
+type Plan = {
+  name: string
+  price: string
+  calls: string
+  blurb: string
+  features: string[]
+  highlight?: boolean
+}
+
+// One daily quota per key, shared by REST requests and MCP tool calls (backend/plans.py).
+const plans: Plan[] = [
+  {
+    name: 'No account',
+    price: '$0',
+    calls: 'Free MCP · fair use',
+    blurb: 'Paste the MCP URL into Claude, ChatGPT or Cursor and start asking. No sign-up.',
+    features: ['Web database, World and Terminal', 'MCP connector in any assistant', 'Watchlist alerts by email or Slack'],
+  },
+  {
+    name: 'Free',
+    price: '$0',
+    calls: '100 calls / day',
+    blurb: 'Your own key for the REST API and a metered MCP connector you can track.',
+    features: ['REST API + MCP on one key', 'Usage dashboard', 'Everything in No account'],
+  },
+  {
+    name: 'Pro',
+    price: '$50',
+    calls: '2,000 calls / day',
+    blurb: 'Agent workflows, scheduled research and internal tools.',
+    features: ['20× the Free quota', 'REST API + MCP on one key', 'Cancel anytime from the dashboard'],
+    highlight: true,
+  },
+  {
+    name: 'Max',
+    price: '$500',
+    calls: '20,000 calls / day',
+    blurb: 'Power a product or sync large segments of the startup graph.',
+    features: ['200× the Free quota', 'REST API + MCP on one key', 'Everything in Pro'],
+  },
+]
 
 const action =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#ff6600] px-4 text-sm font-semibold text-black hover:bg-orange-400'
+const secondary =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background hover:opacity-90'
 
 export default function PlansPage({ advertise = false }: { advertise?: boolean }) {
   const { setContactFormOpen } = useApp()
@@ -244,50 +282,100 @@ export default function PlansPage({ advertise = false }: { advertise?: boolean }
       </Helmet>
 
       <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">
-        Explore for free. Pay for API volume.
+        Free to explore. One quota for the API and MCP.
       </h1>
       <p className="my-6 max-w-2xl text-lg text-muted-foreground">
-        Search the database, monitor companies in Terminal, and connect the public MCP server to
-        Claude or ChatGPT for free. Paid plans unlock higher rolling 24-hour REST API limits.
+        Every REST request and every MCP tool call counts as one call against the same rolling
+        24-hour limit. Start without an account, add a key when you want your own quota.
       </p>
 
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {plans.map(([name, price, details, copy], i) => (
-          <section key={name} className="flex flex-col rounded-xl border border-border p-6">
-            <h2 className="text-lg font-semibold">{name}</h2>
-            <div className="my-5 text-3xl font-semibold tracking-tight">
-              {price}
+      <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {plans.map((p) => (
+          <section
+            key={p.name}
+            className={`relative flex flex-col rounded-xl border p-6 ${
+              p.highlight ? 'border-[#ff6600] shadow-[0_0_0_1px_#ff6600,0_12px_32px_-12px_rgba(255,102,0,0.35)]' : 'border-border'
+            }`}
+          >
+            {p.highlight && (
+              <span className="absolute -top-3 left-6 rounded-full bg-[#ff6600] px-2.5 py-0.5 text-xs font-semibold text-black">
+                Recommended
+              </span>
+            )}
+            <h2 className="text-lg font-semibold">{p.name}</h2>
+            <div className="mt-4 text-4xl font-semibold tracking-tight">
+              {p.price}
               <span className="text-sm font-normal text-muted-foreground"> / month</span>
             </div>
-            <span className="font-mono text-sm">{details} / 24h</span>
-            <p className="mb-7 mt-3 grow text-sm leading-relaxed text-muted-foreground">{copy}</p>
-            <Link className={action} to={user ? '/dashboard' : '/signup'}>
-              {user ? 'Manage API plan' : i ? 'Create account' : 'Get a free key'}{' '}
-              <ArrowRight size={16} />
-            </Link>
+            <span className="mt-2 font-mono text-sm text-foreground">{p.calls}</span>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{p.blurb}</p>
+            <ul className="mb-7 mt-5 grow space-y-2 text-sm">
+              {p.features.map((f) => (
+                <li key={f} className="flex items-start gap-2">
+                  <Check size={16} className="mt-0.5 shrink-0 text-[#ff6600]" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+            {p.name === 'No account' ? (
+              <Link
+                to="/mcp"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border px-4 text-sm font-semibold hover:bg-muted"
+              >
+                Connect the MCP <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <Link className={p.highlight ? action : secondary} to={user ? '/dashboard' : '/signup'}>
+                {user ? 'Manage plan' : p.name === 'Free' ? 'Get a free key' : `Start ${p.name}`} <ArrowRight size={16} />
+              </Link>
+            )}
           </section>
         ))}
       </div>
 
+      <section aria-labelledby="metering" className="mt-14 grid gap-6 rounded-xl border border-border bg-muted/30 p-6 md:grid-cols-[1fr_1.1fr] md:p-8">
+        <div>
+          <h2 id="metering" className="text-xl font-semibold tracking-tight">How a call is counted</h2>
+          <ul className="mt-4 space-y-2.5 text-sm leading-relaxed text-muted-foreground">
+            <li><span className="font-medium text-foreground">1 REST request</span> to <code className="font-mono text-xs">/api/v1/…</code> = 1 call.</li>
+            <li><span className="font-medium text-foreground">1 MCP tool call</span> (search, compare, map…) = 1 call. Connecting and listing tools is free.</li>
+            <li>The window is a <span className="font-medium text-foreground">rolling 24 hours</span>; usage shows live in your dashboard.</li>
+            <li>When you hit the limit, the assistant tells you why and links here. Nothing breaks silently.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold">Use your key in Claude, ChatGPT or Cursor</h3>
+          <pre className="mt-3 overflow-x-auto rounded-lg bg-[#121417] p-4 font-mono text-[13px] leading-6 text-white">
+            <span className="text-white/50"># MCP connector URL with your key</span>{'\n'}https://api.exploreyc.com/mcp<span className="text-[#ff914d]">?key=eyc_live_…</span>{'\n\n'}
+            <span className="text-white/50"># or send it as a header</span>{'\n'}Authorization: Bearer eyc_live_…
+          </pre>
+        </div>
+      </section>
+
+      <section aria-labelledby="visibility" className="mt-6 flex flex-col items-start justify-between gap-5 rounded-xl border border-border p-6 sm:flex-row sm:items-center md:p-8">
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#ff6600]/10 text-[#ff6600]">
+            <Globe2 size={22} />
+          </span>
+          <div>
+            <h2 id="visibility" className="text-xl font-semibold tracking-tight">Put your startup on the map</h2>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+              A permanent plot on ExploreYC World from $5 once, or featured placement from $19 a week.
+              Seen by founders, investors and AI builders exploring the globe.
+            </p>
+          </div>
+        </div>
+        <Link to="/world#pick" className={action}>
+          Claim a plot <ArrowRight size={16} />
+        </Link>
+      </section>
+
       <div className="mt-10 border-t border-border pt-7 text-sm leading-6 text-muted-foreground">
         <p>
-          Compare the{' '}
-          <Link className="underline" to="/api-docs">
-            REST API
-          </Link>
-          ,{' '}
-          <Link className="underline" to="/mcp">
-            MCP connector
-          </Link>
-          , and{' '}
-          <Link className="underline" to="/terminal">
-            Startup Terminal
-          </Link>
-          . Looking for founder visibility?{' '}
-          <Link className="underline" to="/advertise">
-            See sponsored placements
-          </Link>
-          .
+          Docs for the{' '}
+          <Link className="underline" to="/api-docs">REST API</Link> and the{' '}
+          <Link className="underline" to="/mcp">MCP connector</Link>. Reaching founders?{' '}
+          <Link className="underline" to="/advertise">See sponsored placements</Link>.
         </p>
       </div>
     </div>

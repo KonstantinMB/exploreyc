@@ -1346,7 +1346,7 @@ def create_world_router(db, verify_dev_session, verify_admin_session=None) -> AP
 
     @router.post("/api/world/promotions/{promo_id}/track")
     def world_promotion_track(promo_id: int, payload: PromotionTrackRequest, request: Request):
-        ip = request.client.host if request.client else "unknown"
+        ip = ratelimit.client_ip(request)
         allowed, retry = ratelimit.check_rate_limit(f"world:promo_track:{ip}", 60, 60)
         if not allowed:
             raise HTTPException(
@@ -1360,7 +1360,7 @@ def create_world_router(db, verify_dev_session, verify_admin_session=None) -> AP
 
     @router.post("/api/world/plots/{plot_id}/track")
     def world_plot_track(plot_id: int, payload: PlotTrackRequest, request: Request):
-        ip = request.client.host if request.client else "unknown"
+        ip = ratelimit.client_ip(request)
         allowed, retry = ratelimit.check_rate_limit(f"world:plot_track:{ip}", 60, 60)
         if not allowed:
             raise HTTPException(

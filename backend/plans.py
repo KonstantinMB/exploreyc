@@ -6,10 +6,11 @@ to enforce the daily cap; the dashboard/admin read PLAN_META for display; the St
 webhook (billing.py) maps a purchased price back to a plan key and calls
 set_api_user_plan.
 
-Ladder: free (5/day) → pro ($50, 500/day) → max ($500, 5,000/day) → unlimited
+Ladder: free (100/day) → pro ($50, 2,000/day) → max ($500, 20,000/day) → unlimited
 (no cap; admin-granted only, never purchasable — Stripe never touches it).
 
-Daily limits are per rolling 24h window. A limit of None means uncapped.
+Daily limits are per rolling 24h window and shared by REST requests and MCP tool calls made
+with the key. A limit of None means uncapped.
 
 Legacy keys (starter/pro/enterprise from the pre-Stripe ladder) are remapped by
 migration: 20260908000000_stripe_billing_plans.sql on Postgres, a PRAGMA
@@ -23,9 +24,9 @@ DEFAULT_PLAN = "free"
 
 # Requests allowed per rolling 24h window, per API key. None = uncapped.
 PLAN_LIMITS: Dict[str, Optional[int]] = {
-    "free": 5,
-    "pro": 500,
-    "max": 5_000,
+    "free": 100,
+    "pro": 2_000,
+    "max": 20_000,
     "unlimited": None,
 }
 

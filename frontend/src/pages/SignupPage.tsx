@@ -44,7 +44,7 @@ export function SignupPage() {
               </div>
               <h1 className="text-2xl font-semibold tracking-tight mb-2">Get API access</h1>
               <p className="text-sm text-muted-foreground">
-                Free tier: 5 requests/day. Create an account to get your API key.
+                Free tier: 100 calls/day across the API and MCP. Create an account to get your API key.
               </p>
             </div>
 

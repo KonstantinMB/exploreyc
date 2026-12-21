@@ -18,6 +18,22 @@ logger = logging.getLogger(__name__)
 _URL = os.getenv("UPSTASH_REDIS_REST_URL")
 _TOKEN = os.getenv("UPSTASH_REDIS_REST_TOKEN")
 
+def client_ip(request) -> str:
+    """The visitor's IP behind Cloudflare and Railway's proxy.
+
+    uvicorn only trusts forwarding headers from 127.0.0.1, so request.client.host is the
+    proxy's address and every visitor would share one rate-limit bucket.
+    """
+    for header in ("cf-connecting-ip", "x-real-ip"):
+        value = (request.headers.get(header) or "").strip()
+        if value:
+            return value
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
 # In-memory store: key -> list of hit timestamps
 _mem: dict[str, list[float]] = {}
 

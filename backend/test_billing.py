@@ -65,12 +65,12 @@ def _sub_event(etype, customer, price_id, status, sub_id="sub_1"):
 # ---- plans.py ----
 
 def test_plan_limits_ladder():
-    assert plan_limit("free") == 5
-    assert plan_limit("pro") == 500
-    assert plan_limit("max") == 5000
+    assert plan_limit("free") == 100
+    assert plan_limit("pro") == 2000
+    assert plan_limit("max") == 20000
     assert plan_limit("unlimited") is None
-    assert plan_limit("bogus") == 5      # unknown → free
-    assert plan_limit(None) == 5
+    assert plan_limit("bogus") == 100    # unknown → free
+    assert plan_limit(None) == 100
 
 
 def test_plan_for_price(monkeypatch):
