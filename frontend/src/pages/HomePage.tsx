@@ -17,6 +17,7 @@ import { HomeFaq } from '../components/HomeFaq'
 import { EmailSubscription } from '../components/EmailSubscription'
 import { HomeWorld, WorldListings } from '../components/home/HomeWorld'
 import { ProductHuntBadge } from '../components/ProductHuntBadge'
+import { PH_LAUNCH, productHuntEmbedSrc, productHuntLaunchState } from '../lib/productHuntLaunch'
 import { LiveTrafficBadge } from '../components/LiveTrafficBadge'
 import SponsorSlot from '../components/SponsorSlot'
 
@@ -266,6 +267,11 @@ export function HomePage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
               <ProductHuntBadge />
+              {['live', 'recent'].includes(productHuntLaunchState()) && (
+                <a href={PH_LAUNCH.url} target="_blank" rel="noopener noreferrer" className="inline-flex">
+                  <img src={productHuntEmbedSrc()} alt="ExploreYC MCP on Product Hunt" width={250} height={54} className="h-[54px] w-[250px]" />
+                </a>
+              )}
               <LiveTrafficBadge />
             </div>
 
