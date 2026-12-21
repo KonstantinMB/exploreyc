@@ -151,16 +151,16 @@ const ROUTES = [
     h1: 'Startup Database — Free YC Data & Multi-Source Company Directory',
     title: 'Startup Database — Free YC Data, a16z, Antler, 20VC & Product Hunt | ExploreYC',
     description:
-      `Searchable, free open-source database of 29,000+ startups and YC data across ${ALL_SOURCES_STR}. Filter by source, batch, industry, country, funding & hiring.`,
+      `Searchable, free open-source database of 60,000+ startups and YC data across ${ALL_SOURCES_STR}. Filter by source, batch, industry, country, funding & hiring.`,
     summary:
-      `ExploreYC Database aggregates over 29,000 startup records across ${ALL_SOURCES_STR}. Search founders, industries, funding totals, hiring status, and batch cohorts for free or pull structured JSON via the open-source API.`,
+      `ExploreYC Database aggregates over 60,000 startup records across ${ALL_SOURCES_STR}. Search founders, industries, funding totals, hiring status, and batch cohorts for free or pull structured JSON via the open-source API.`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
       name: 'ExploreYC YC Data & Multi-Source Startup Database',
       alternateName: ['YC Data', 'Y Combinator Startup Dataset', 'ExploreYC Company Database'],
       description:
-        `A free, open-source dataset of 29,000+ startups from ${ALL_SOURCES_STR}, with company name, batch, industry, country, team size, hiring status, founders and funding.`,
+        `A free, open-source dataset of 60,000+ startups from ${ALL_SOURCES_STR}, with company name, batch, industry, country, team size, hiring status, founders and funding.`,
       url: `${ORIGIN}/database`,
       license: 'https://opensource.org/licenses/MIT',
       isAccessibleForFree: true,
@@ -183,7 +183,7 @@ const ROUTES = [
     ogDescription:
       `Public REST API over ${ALL_SOURCES_STR} company data. JSON over HTTPS, API-key auth, free tier, MIT open source.`,
     summary:
-      `Pull structured JSON for 29,000+ startups across ${ALL_SOURCES_STR} without writing web scrapers. Includes full-text search, source/batch/industry filters, founder leaderboards, and geocoded map coordinates.`,
+      `Pull structured JSON for 60,000+ startups across ${ALL_SOURCES_STR} without writing web scrapers. Includes full-text search, source/batch/industry filters, founder leaderboards, and geocoded map coordinates.`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
@@ -227,10 +227,10 @@ const ROUTES = [
     h1: 'ExploreYC MCP Server for Claude, ChatGPT, Cursor & VS Code',
     title: 'ExploreYC MCP — Startup Data & YC Data for Claude & ChatGPT | ExploreYC',
     description:
-      `Connect Claude, ChatGPT, Cursor and VS Code to 29,000+ startups via the free hosted ExploreYC MCP server at api.exploreyc.com/mcp. 11 read-only research tools.`,
+      `Connect Claude, ChatGPT, Cursor and VS Code to 60,000+ startups via the free hosted ExploreYC MCP server at api.exploreyc.com/mcp. 11 read-only research tools.`,
     ogTitle: 'ExploreYC MCP Server for Claude, ChatGPT & Cursor',
     ogDescription:
-      `Connect your AI assistant to 29,000+ startups across ${ALL_SOURCES_STR} via Streamable HTTP MCP.`,
+      `Connect your AI assistant to 60,000+ startups across ${ALL_SOURCES_STR} via Streamable HTTP MCP.`,
     summary:
       `Query live YC data and multi-source startup intelligence directly inside Claude, ChatGPT, Cursor, or VS Code using Streamable HTTP at https://api.exploreyc.com/mcp with zero API key required for public tools.`,
   },
@@ -239,7 +239,7 @@ const ROUTES = [
     h1: 'Startup Database Analytics — Industries, Geography, Cohorts & Hiring',
     title: 'Startup Analytics & YC Data Trends — Industries, Cohorts & Hiring | ExploreYC',
     description:
-      `Charts, distributions and benchmarks across 29,000+ startups from ${ALL_SOURCES_STR}: active statuses, sectors, countries, batches and hiring trends.`,
+      `Charts, distributions and benchmarks across 60,000+ startups from ${ALL_SOURCES_STR}: active statuses, sectors, countries, batches and hiring trends.`,
     summary:
       `Analyze sector breakdown, geographic concentration, Y Combinator batch growth, company status ratios, and active hiring demand across the multi-source startup database.`,
   },
@@ -257,7 +257,7 @@ const ROUTES = [
     h1: 'Startup Terminal — Bloomberg-Style Watchlist & Live Signals',
     title: 'Startup Terminal — Watchlist & Live Startup Signals | ExploreYC',
     description:
-      `Screen 29,000+ startups across ${ALL_SOURCES_STR}, monitor your watchlist, and spot live hiring, team size, status, and funding changes.`,
+      `Screen 60,000+ startups across ${ALL_SOURCES_STR}, monitor your watchlist, and spot live hiring, team size, status, and funding changes.`,
     summary:
       'High-density screening console built for founders, operators, and investors to track startups across all indexed sources with keyboard shortcuts and real-time diff alerts.',
   },
@@ -275,7 +275,7 @@ const ROUTES = [
     h1: 'ExploreYC Pricing — Free Data Explorer, MCP & API Plans',
     title: 'Pricing — Free YC Data, MCP Access & API Quotas | ExploreYC',
     description:
-      'Browse 29,000+ startups, Terminal monitoring, World globe, and the public MCP connector for free. Upgrade only if you need higher daily REST API volume.',
+      'Browse 60,000+ startups, Terminal monitoring, World globe, and the public MCP connector for free. Upgrade only if you need higher daily REST API volume.',
     summary:
       'Web search, AI tools, World globe, and public MCP are free. Developer REST API tiers start at $0/month (5 requests/day) with Pro ($50/mo) and Max ($500/mo) options.',
   },
@@ -344,12 +344,12 @@ const ROUTES = [
   },
   {
     path: '/validator',
-    h1: 'Startup Idea Validator — Semantic Competitor Search Across 29,000+ Startups',
+    h1: 'Startup Idea Validator — Semantic Competitor Search Across 60,000+ Startups',
     title: 'Startup Idea Validator — Check Competitors Across Startups | ExploreYC',
     description:
       `Check if your startup idea already exists across ${ALL_SOURCES_STR} using AI semantic similarity search. Instant market crowding & sector breakdown.`,
     summary:
-      'Enter any startup concept to match against 29,000+ existing startups using semantic vector search, surfacing competitors, cohort timelines, and sector concentration.',
+      'Enter any startup concept to match against 60,000+ existing startups using semantic vector search, surfacing competitors, cohort timelines, and sector concentration.',
   },
   {
     path: '/success-predictor',
@@ -415,7 +415,7 @@ function main() {
     path: '/',
     h1: 'ExploreYC — Free YC Data, Open-Source Startup Database, REST API & MCP',
     summary:
-      `ExploreYC is a free, open-source (MIT) platform for exploring YC data and 29,000+ startups across ${ALL_SOURCES_STR}. Search founders, batches, funding, hiring roles, and geographic hubs in the web database, Terminal, REST API, or MCP server for Claude and ChatGPT.`,
+      `ExploreYC is a free, open-source (MIT) platform for exploring YC data and 60,000+ startups across ${ALL_SOURCES_STR}. Search founders, batches, funding, hiring roles, and geographic hubs in the web database, Terminal, REST API, or MCP server for Claude and ChatGPT.`,
     details:
       `Looking for YC data or a unified venture startup dataset? Browse every Y Combinator cohort from S05 to today alongside a16z, a16z Speedrun, Antler, 20VC, Techstars, Product Hunt, and Hacker News without paywalls or mandatory signup.`,
   };

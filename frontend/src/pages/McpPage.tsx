@@ -141,7 +141,7 @@ export default function McpPage() {
         Claude and ChatGPT.
       </h1>
       <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-        Connect your AI assistant to ExploreYC over Model Context Protocol. Search 29,000+ startups,
+        Connect your AI assistant to ExploreYC over Model Context Protocol. Search 60,000+ startups,
         find competitors, compare teams, and open results on the map — free, with no API key.
       </p>
 
