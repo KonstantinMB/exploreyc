@@ -9,7 +9,6 @@ import {
   Search,
   Sparkles,
   SquareTerminal,
-  Trophy,
 } from 'lucide-react'
 import { ChatGptLogo, ClaudeLogo, CursorLogo, VsCodeLogo } from '../components/ui/AiClientLogos'
 import { useApp } from '../contexts/AppContext'
@@ -17,6 +16,7 @@ import { DatabasePreview } from '../components/DatabasePreview'
 import { HomeFaq } from '../components/HomeFaq'
 import { EmailSubscription } from '../components/EmailSubscription'
 import { HomeWorld, WorldListings } from '../components/home/HomeWorld'
+import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import { LiveTrafficBadge } from '../components/LiveTrafficBadge'
 import SponsorSlot from '../components/SponsorSlot'
 
@@ -265,18 +265,7 @@ export function HomePage() {
         <div className="grid items-center gap-5 py-9 lg:grid-cols-[1fr_1.04fr] lg:gap-8 lg:py-12">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="https://www.producthunt.com/products/yc-company-explorer"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-[54px] items-center gap-2.5 rounded-sm border border-[#FB651E]/35 bg-background/60 px-3.5 font-mono text-xs font-medium backdrop-blur transition-shadow duration-200 hover:shadow-[0_0_22px_rgba(251,101,30,0.18)]"
-              >
-                <Trophy size={16} className="shrink-0 text-[var(--w-accent-ink)]" />
-                <span className="flex flex-col leading-tight">
-                  <span className="text-[13px] font-semibold text-foreground">#1 Product of the Day</span>
-                  <span className="text-[10px] text-muted-foreground">Product Hunt</span>
-                </span>
-              </a>
+              <ProductHuntBadge />
               <LiveTrafficBadge />
             </div>
 

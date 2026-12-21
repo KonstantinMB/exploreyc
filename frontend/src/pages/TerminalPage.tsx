@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Earth, GitCompareArrows, RefreshCw, Search, Star, Terminal, X } from 'lucide-react'
 import { CompanyLogo } from '../components/ui/CompanyLogo'
 import { WatchlistAlertsPanel } from '../components/terminal/WatchlistAlertsPanel'
-import { sourceLabel } from '../components/ui/SourceBadge'
+import { SourceBadge, sourceLabel } from '../components/ui/SourceBadge'
+import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import { apiClient, type Company } from '../lib/api'
 import {
   changes,
@@ -341,13 +342,14 @@ export default function TerminalPage() {
       <button className="tm-sync" type="button" onClick={refresh} disabled={busy} title="Refresh results and watchlist" aria-label="Refresh results and watchlist">
         <RefreshCw size={14} />{busy ? 'Checking…' : checkedAt ? `Checked ${time(checkedAt)}` : 'Refresh'}
       </button>
+      <ProductHuntBadge compact className="tm-ph" />
       <Link to="/database" className="tm-exit">Database <ArrowUpRight size={14} /></Link>
     </div>
 
     <nav aria-label="Source filters" className="tm-tape">
       <button aria-pressed={source === 'all' && mode === 'Screener' && !topFunded} onClick={() => browse('Screener')}>All sources <b>{stats.data?.total_all_companies?.toLocaleString('en-US') ?? '—'}</b></button>
       {sources.data?.filter(s => s.count > 0).map(s => <button key={s.key} aria-pressed={s.key === source && mode === 'Screener' && !topFunded}
-        onClick={() => browse('Screener', s.key)}>{sourceLabel(s.key)} <b>{number(s.count)}</b></button>)}
+        onClick={() => browse('Screener', s.key)}><SourceBadge source={s.key} />{sourceLabel(s.key)} <b>{number(s.count)}</b></button>)}
       <button className="tm-hiring" aria-pressed={source === 'all' && mode === 'Hiring' && !topFunded} onClick={() => browse('Hiring', 'all')}>Hiring <b>{stats.data ? number(stats.data.hiring) : '—'}</b></button>
       <button className="tm-funded" aria-pressed={topFunded && !watching} onClick={() => browse('Screener', 'all', industry, true)}>Top funded <b>{fundingNetwork.data ? number(fundingNetwork.data.companies.length) : '—'}</b></button>
     </nav>
@@ -382,7 +384,7 @@ export default function TerminalPage() {
               <WatchButton company={c} watch={watch} />
               <button type="button" className="tm-cols tm-pick" aria-pressed={current?.id === c.id} onClick={() => inspect(c.id)}>
                 <span className="tm-name"><CompanyLogo name={c.name} src={c.small_logo_thumb_url} className="w-5 h-5" letterClass="text-xs" /><strong>{c.name}</strong></span>
-                <span className="tm-source">{sourceNames[c.source || 'yc'] ?? c.source}</span>
+                <span className="tm-source"><SourceBadge source={c.source || 'yc'} />{sourceNames[c.source || 'yc'] ?? c.source}</span>
                 <span className="tm-sector">{c.industry || '—'}</span>
                 <span className="tm-team">{c.team_size || '—'}</span>
                 <span className="tm-funding">{funding(c)}</span>

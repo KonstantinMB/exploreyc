@@ -49,7 +49,7 @@
   color: var(--soft);
   border-block: 1px solid var(--frame);
 }
-.tm-tape button { flex-shrink: 0; padding: 10px 15px; border-right: 1px solid var(--frame); }
+.tm-tape button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; padding: 10px 15px; border-right: 1px solid var(--frame); }
 .tm-tape b { color: var(--ink); margin-left: 6px; font-weight: 600; }
 .tm-tape .tm-hiring b, .tm-root .tm-positive { color: var(--good); }
 .tm-tape .tm-funded b { color: #f5c451; }
@@ -96,7 +96,8 @@
 .tm-pick { min-height: 36px; }
 .tm-name { display: flex; align-items: center; gap: 8px; }
 .tm-name strong { font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
-.tm-source { color: var(--data); }
+.tm-source { color: var(--data); display: inline-flex; align-items: center; gap: 7px; }
+.tm-root a.tm-ph { font-family: inherit; color: var(--ink); background: transparent; text-decoration: none; }
 .tm-funding { color: var(--ink); }
 .tm-foot { border-top: 1px solid var(--frame); padding-left: 12px; justify-content: space-between; min-height: 36px; }
 .tm-foot button { padding: 10px; border-left: 1px solid var(--frame); }
@@ -183,7 +184,7 @@
   .tm-note { max-height: 32dvh; }
 }
 @media (max-width: 580px) {
-  .tm-root .tm-exit { display: none; }
+  .tm-root .tm-exit, .tm-root .tm-ph { display: none; }
   .tm-toolbar h1 { font-size: 15px; }
   .tm-sync { font-size: 11px; }
   .tm-search input::placeholder { font-size: 13px; }
