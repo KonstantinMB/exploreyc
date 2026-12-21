@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BrandLoader } from './ui/BrandLoader';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, ExternalLink, Briefcase, MapPin, Calendar } from 'lucide-react';
@@ -164,7 +165,7 @@ export function CompaniesBrowser({ refreshTrigger }: CompaniesBrowserProps) {
       </Card>
 
       {loading ? (
-        <div className="text-center py-8">Loading...</div>
+        <BrandLoader label="Loading startups" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {companies.map((company, index) => (

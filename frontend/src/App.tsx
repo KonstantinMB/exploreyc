@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrandLoader } from './components/ui/BrandLoader';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Outlet, useLocation, useOutlet, Navigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -54,7 +55,7 @@ const PlansPage = React.lazy(() => import('./pages/PlansPage'));
 const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 
 function PageLoader() {
-  return <div role="status" className="p-12 text-center text-sm text-muted-foreground">Loading workspace…</div>;
+  return <BrandLoader label="Loading" className="min-h-[50vh] justify-center" />;
 }
 
 // ExploreYC World — the one globe. Lazy-loaded so the three.js bundle never

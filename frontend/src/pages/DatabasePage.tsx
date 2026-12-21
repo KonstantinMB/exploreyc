@@ -2,9 +2,10 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
+import { BrandLoader } from '../components/ui/BrandLoader';
 import {
   ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight,
-  Download, Earth, ExternalLink, Loader2, Search, SlidersHorizontal, SquareTerminal, Star, X,
+  Download, Earth, ExternalLink, Search, SlidersHorizontal, SquareTerminal, Star, X,
 } from 'lucide-react';
 import { apiClient, type Company, type CompanyFilter } from '../lib/api';
 import worldApi from '../lib/worldApi';
@@ -373,7 +374,7 @@ export function DatabasePage() {
         </div>
         {isError && data && <p role="alert" className="p-3 text-sm">Refresh failed. Showing previously loaded results.</p>}
         {loading ? (
-          <div className="grid min-h-60 place-items-center"><Loader2 className="motion-safe:animate-spin" aria-hidden /></div>
+          <BrandLoader label={query ? `Searching “${query}”` : 'Loading startups'} className="min-h-60" />
         ) : isError && !data ? (
           <div role="alert" className="py-16 text-center">
             <p className="mb-3">We couldn’t load companies.</p>

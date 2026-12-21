@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { BrandLoader } from './ui/BrandLoader';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -132,7 +133,7 @@ function SearchPanel({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
         ))}
       </div>
       <div role="status" className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-        {loading ? 'Searching companies…' : ready && result.isError ? 'Company search unavailable. Try again.'
+        {loading ? <BrandLoader compact label="Searching companies" /> : ready && result.isError ? 'Company search unavailable. Try again.'
           : !items.length ? search ? 'No matches found.' : 'Enter two or more letters to search companies.'
           : '↑ ↓ Navigate · Enter to open · Esc to close'}
       </div>
