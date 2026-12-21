@@ -223,9 +223,28 @@ def test_http_guards(client, monkeypatch):
     assert client.post(URL, json=ping, headers={"X-API-Key": "eyc_test_123"}).status_code == 200
     assert client.post(URL, json=ping, headers={"Authorization": "Bearer eyc_test_456"}).status_code == 200
     assert seen[0][0].startswith("mcp:") and seen[0][1:] == (120, 60)
-    assert seen[1][0].startswith("mcp:key:") and seen[1][1:] == (120, 60)
-    assert seen[2][0].startswith("mcp:key:") and seen[2][0] != seen[1][0]
+    # The test app has no key validator, so tokens never earn their own bucket.
+    assert seen[1][0] == seen[0][0] and seen[2][0] == seen[0][0]
 
     monkeypatch.setattr(ratelimit, "check_rate_limit", lambda *args: (False, 32))
     response = client.post(URL, json=ping)
     assert response.status_code == 429 and response.headers["retry-after"] == "32"
+
+
+def test_only_verified_keys_get_their_own_bucket(monkeypatch):
+    monkeypatch.setattr(ratelimit, "_URL", None)
+    cache = CompanyCache()
+    api = FastAPI()
+    api.include_router(create_mcp_router(cache, key_is_valid=lambda raw: raw == "eyc_live_good"))
+    seen = []
+    monkeypatch.setattr(ratelimit, "check_rate_limit", lambda key, *a: (seen.append(key), (True, 0))[1])
+    ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+    with TestClient(api, headers={"Accept": "application/json, text/event-stream"}) as tc:
+        tc.post(URL, json=ping)
+        tc.post(URL, json=ping, headers={"Authorization": "Bearer made-up-1"})
+        tc.post(URL, json=ping, headers={"Authorization": "Bearer made-up-2"})
+        tc.post(URL, json=ping, headers={"X-API-Key": "eyc_live_good"})
+    anon = seen[0]
+    assert anon.startswith("mcp:") and not anon.startswith("mcp:key:")
+    assert seen[1] == anon and seen[2] == anon  # fake tokens can't escape the IP bucket
+    assert seen[3].startswith("mcp:key:")

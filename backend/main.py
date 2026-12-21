@@ -3951,7 +3951,17 @@ except ModuleNotFoundError as exc:
         raise
     logger.warning("MCP disabled locally. Install backend/requirements.txt to enable it.")
 else:
-    app.include_router(create_mcp_router(company_cache))
+    from password_utils import hash_token
+
+    def _mcp_key_is_valid(raw: str) -> bool:
+        try:
+            row = db.get_api_key_by_hash(hash_token(raw))
+        except Exception:
+            logger.exception("MCP API key lookup failed")
+            return False
+        return bool(row and row.get("is_active") and row.get("user_status") == "active")
+
+    app.include_router(create_mcp_router(company_cache, key_is_valid=_mcp_key_is_valid))
 
 
 if __name__ == "__main__":
