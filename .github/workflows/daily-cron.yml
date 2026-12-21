@@ -33,7 +33,7 @@ jobs:
     # Only run multi-source sync at 2:30 AM UTC (after daily scrape at 2 AM)
     if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
     steps:
-      - name: Sync non-YC company sources (a16z, Hacker News, Product Hunt)
+      - name: Sync non-YC company sources (a16z, Hacker News, Product Hunt, Speedrun, Antler, 20VC)
         run: |
           curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/sync-sources" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \

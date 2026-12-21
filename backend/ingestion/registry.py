@@ -6,6 +6,7 @@ from ingestion.hackernews import HackerNewsAdapter
 from ingestion.producthunt import ProductHuntAdapter
 from ingestion.speedrun import SpeedrunAdapter
 from ingestion.techstars import TechstarsAdapter
+from ingestion.twentyvc import TwentyVCAdapter
 
 ADAPTERS = {
     a.key: a for a in (
@@ -15,6 +16,7 @@ ADAPTERS = {
         TechstarsAdapter(),
         SpeedrunAdapter(),
         AntlerAdapter(),
+        TwentyVCAdapter(),
     )
 }
 

@@ -361,6 +361,15 @@ const ROUTES = [
       'Evaluate market crowding, idea novelty, and team execution signals against thousands of venture-backed startups.',
   },
   {
+    path: '/research',
+    h1: 'AI Company Research — Deep Intelligence on Any Startup',
+    title: 'AI Company Research — Startup Dossiers & Signals | ExploreYC',
+    description:
+      `Generate live competitive research, traction signals, news summaries, and investor briefs for startups across ${ALL_SOURCES_STR}.`,
+    summary:
+      'Run instant company intelligence dossiers combining multi-source firmographics, hiring signals, funding rounds, and live web research.',
+  },
+  {
     path: '/research-hub',
     h1: 'AI Startup Research Hub',
     title: 'Startup Research Hub — Shared AI Briefs & Market Deep Dives | ExploreYC',
@@ -370,9 +379,18 @@ const ROUTES = [
       'Public archive of AI-assisted startup intelligence briefs covering competitors, product positioning, traction, and recent news.',
   },
   {
+    path: '/share',
+    h1: 'Share Startup Cards, Charts & Market Snapshots',
+    title: 'Share Startup Trading Cards & Cohort Highlights | ExploreYC',
+    description:
+      'Export clean, shareable startup trading cards and batch analytics visualizations across Y Combinator, a16z, Speedrun, Antler, and 20VC.',
+    summary:
+      'Generate crisp social cards and data snapshots for any startup or cohort on ExploreYC.',
+  },
+  {
     path: '/roadmap',
     h1: 'ExploreYC Product Roadmap — Open-Source Startup Intelligence',
-    title: 'Product Roadmap — ExploreYC Open-Source Startup Platform',
+    title: 'Product Roadmap — ExploreYC Open-Source Startup Platform | ExploreYC',
     description:
       'Public roadmap for ExploreYC — multi-source scrapers, World 3D globe, MCP integrations, Terminal alerts, and open-source API.',
     summary:

@@ -322,7 +322,7 @@ export function DatabasePage() {
             }}>
               <option value="all">All sources</option>
               {source !== 'all' && !sources?.some(s => s.key === source) && <option value={source}>{sourceLabel(source)}</option>}
-              {sources?.map(s => <option key={s.key} value={s.key}>{s.display_name} ({s.count.toLocaleString()})</option>)}
+              {sources?.filter(s => s.count > 0 || s.key === source).map(s => <option key={s.key} value={s.key}>{s.display_name} ({s.count.toLocaleString()})</option>)}
             </select>
             {options.map(({ key, label, value, list }) => (
               <select key={key} className={control} aria-label={label} value={value}

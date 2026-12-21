@@ -168,7 +168,7 @@ export function CompanyPage() {
   return (
     <>
       <Helmet>
-        <title>{company.name} — ExploreYC</title>
+        <title>{`${company.name} — Startup Profile, Funding & Hiring | ExploreYC`}</title>
         {company.one_liner && <meta name="description" content={company.one_liner} />}
       </Helmet>
 

@@ -329,7 +329,7 @@ export default function TerminalPage() {
   }
 
   return <div className="tm-root" onKeyDown={keydown}>
-    <Helmet><title>Startup Terminal — ExploreYC</title></Helmet>
+    <Helmet><title>Startup Terminal — Watchlist &amp; Live Startup Signals | ExploreYC</title></Helmet>
     <div className="tm-toolbar">
       <h1><Terminal size={20} />Startup Terminal</h1>
       <label className="tm-search">

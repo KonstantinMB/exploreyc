@@ -103,8 +103,8 @@ function WorldView({ rawIds }: {rawIds: string | null}) {
   return (
     <div className="world-root relative min-h-screen">
       <Helmet>
-        <title>ExploreYC World — Startup map</title>
-        <meta name="description" content="Explore startup hubs, filter companies by industry and hiring status, or add your startup to the map." />
+        <title>ExploreYC World — Interactive 3D Map of Global Startups</title>
+        <meta name="description" content="Explore startup hubs across Y Combinator, Antler, Speedrun, Product Hunt & Hacker News, filter companies by source and industry, or feature your startup on the globe." />
         <meta property="og:image" content={window.location.origin + '/og-world.png'} />
       </Helmet>
 
