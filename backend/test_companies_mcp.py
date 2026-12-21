@@ -76,7 +76,9 @@ def test_official_sdk_round_trip(app):
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app)) as client:
                 async with streamable_http_client(URL, http_client=client) as (read, write, _):
                     async with ClientSession(read, write) as session:
-                        assert (await session.initialize()).serverInfo.name == "ExploreYC"
+                        info = (await session.initialize()).serverInfo
+                        assert info.name == "ExploreYC"
+                        assert info.icons and info.icons[0].src.startswith("https://exploreyc.com/favicon")
                         tools = (await session.list_tools()).tools
                         assert {tool.name for tool in tools} == {
                             "search", "fetch", "search_companies", "explore_map",
