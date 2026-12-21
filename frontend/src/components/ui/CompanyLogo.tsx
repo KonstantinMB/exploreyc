@@ -1,29 +1,47 @@
 import { useState } from 'react';
 
+function domainOf(website?: string | null): string | null {
+  if (!website) return null;
+  try {
+    return new URL(website.startsWith('http') ? website : `https://${website}`).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Company logo with a safe fallback. Renders the logo image when the URL is
- * usable, and a clean letter-avatar otherwise — on empty/Clearbit URLs (the old
- * fallback mostly 404'd) or when the image fails to load. Never shows a browser
- * "broken image" icon.
+ * Company logo with a safe fallback. Tries the stored logo, then the company
+ * website's own icon (stored logo URLs go stale when YC rotates them), then a
+ * clean letter-avatar, or nothing at all with hideWhenMissing. Never shows a
+ * browser "broken image" icon.
  */
 export function CompanyLogo({
   src,
   name,
+  website,
+  hideWhenMissing = false,
   className = 'w-10 h-10',
   rounded = 'rounded',
   letterClass = 'text-sm',
 }: {
   src?: string | null;
   name: string;
+  website?: string | null;
+  hideWhenMissing?: boolean;
   className?: string;
   rounded?: string;
   letterClass?: string;
 }) {
-  const usable = !!src && !src.includes('clearbit.com');
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const failed = Boolean(src && failedSrc === src);
+  const domain = domainOf(website);
+  const candidates = [
+    src && !src.includes('clearbit.com') ? src : null,
+    domain ? `https://icons.duckduckgo.com/ip3/${domain}.ico` : null,
+  ].filter((u): u is string => Boolean(u));
+  const [failed, setFailed] = useState<string[]>([]);
+  const current = candidates.find((u) => !failed.includes(u));
 
-  if (!usable || failed) {
+  if (!current) {
+    if (hideWhenMissing) return null;
     return (
       <div
         className={`${className} ${rounded} bg-[#FB651E]/20 flex items-center justify-center flex-shrink-0`}
@@ -38,11 +56,12 @@ export function CompanyLogo({
 
   return (
     <img
-      src={src as string}
+      key={current}
+      src={current}
       alt={name}
       loading="lazy"
-      onError={() => setFailedSrc(src ?? null)}
-      className={`${className} ${rounded} object-contain flex-shrink-0 bg-muted`}
+      onError={() => setFailed((prev) => [...prev, current])}
+      className={`${className} ${rounded} object-contain flex-shrink-0 bg-white p-[6%] ring-1 ring-border/60`}
     />
   );
 }
