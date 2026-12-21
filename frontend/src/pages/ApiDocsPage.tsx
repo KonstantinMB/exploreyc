@@ -44,9 +44,9 @@ const ENDPOINTS: Endpoint[] = [
     id: 'companies',
     method: 'GET',
     path: '/companies',
-    summary: 'List and filter companies across all tracked sources (YC + a16z).',
+    summary: 'List and filter companies across all tracked sources (YC, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News, Techstars).',
     params: [
-      { name: 'source', type: 'string', def: 'all', desc: "'yc', 'a16z', or 'all'." },
+      { name: 'source', type: 'string', def: 'all', desc: "'all', 'yc', 'a16z', 'speedrun', 'antler', '20vc', 'producthunt', 'hackernews', 'techstars'." },
       { name: 'limit', type: 'integer', def: '50', desc: 'Page size, 1–100.' },
       { name: 'offset', type: 'integer', def: '0', desc: 'Rows to skip (pagination).' },
       { name: 'batch', type: 'string', desc: 'YC batch, e.g. "Winter 2024".' },
@@ -358,14 +358,14 @@ export function ApiDocsPage() {
   return (
     <>
       <Helmet>
-        <title>Y Combinator, a16z &amp; Product Hunt data API — Free REST API | ExploreYC</title>
+        <title>Startup Data REST API — Y Combinator, a16z, Antler, 20VC &amp; Product Hunt | ExploreYC</title>
         <meta
           name="description"
-          content="Free, open-source REST API for Y Combinator, a16z and Product Hunt company data. Endpoints for companies, search, stats, batches and maps — JSON over HTTPS with API-key auth. Docs, auth and rate limits."
+          content="Free, open-source REST API for startup data across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt and Hacker News. Endpoints for companies, search, stats, batches and maps — JSON over HTTPS with API-key auth."
         />
         <link rel="canonical" href="https://exploreyc.com/api-docs" />
-        <meta property="og:title" content="Free API for Y Combinator, a16z & Product Hunt data — ExploreYC" />
-        <meta property="og:description" content="Public REST API over YC, a16z, Product Hunt & Hacker News company data. JSON, API-key auth, free tier." />
+        <meta property="og:title" content="Startup Data REST API — ExploreYC" />
+        <meta property="og:description" content="Public REST API over YC, a16z, Speedrun, Antler, 20VC, Product Hunt & Hacker News company data. JSON, API-key auth, free tier." />
         <meta property="og:url" content="https://exploreyc.com/api-docs" />
         <script type="application/ld+json">
           {JSON.stringify({
@@ -376,7 +376,7 @@ export function ApiDocsPage() {
             operatingSystem: 'Any',
             url: 'https://exploreyc.com/api-docs',
             description:
-              'Free, open-source REST API for startup data across Y Combinator, a16z, Product Hunt and Hacker News. Companies, search, stats, batches, industries, countries and maps — JSON over HTTPS with API-key authentication.',
+              'Free, open-source REST API for startup data across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt and Hacker News. Companies, search, stats, batches, industries, countries and maps — JSON over HTTPS with API-key authentication.',
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
             featureList: [
               'GET /companies — list & filter companies',
@@ -384,7 +384,7 @@ export function ApiDocsPage() {
               'GET /founders — YC founder leaderboards (funding, exits, unicorns)',
               'GET /stats — portfolio statistics',
               'GET /map — geo-located companies',
-              'Sources: Y Combinator, a16z, Product Hunt, Hacker News',
+              'Sources: Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News, Techstars',
             ],
           })}
         </script>
@@ -430,8 +430,9 @@ export function ApiDocsPage() {
               <section id="overview" className="scroll-mt-6">
                 <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-2">ExploreYC API</h1>
                 <p className="text-muted-foreground max-w-2xl mb-5 leading-relaxed">
-                  A read-only REST API over Y Combinator and a16z portfolio companies — funding, stage, exits,
-                  founders, and more. JSON over HTTPS. Free tier is 5 requests/day.
+                  A read-only REST API over Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, and
+                  Hacker News portfolio companies — funding, stage, exits, founders, and more. JSON over HTTPS.
+                  Free tier is 5 requests/day.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Link

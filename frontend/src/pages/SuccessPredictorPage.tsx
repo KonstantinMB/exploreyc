@@ -143,7 +143,7 @@ export function SuccessPredictorPage() {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Get a data-driven prediction based on 5,772 YC companies
+            Get a data-driven prediction benchmarked across all startup sources
           </p>
         </motion.div>
 
@@ -183,7 +183,7 @@ export function SuccessPredictorPage() {
                   {
                     title: 'Data-Driven Matching',
                     description:
-                      'Your idea is compared against 5,772 YC companies using AI semantic similarity.',
+                      'Your idea is compared against startups across all sources using AI semantic similarity.',
                   },
                   {
                     title: 'Multi-Dimensional Scoring',
@@ -198,7 +198,7 @@ export function SuccessPredictorPage() {
                   {
                     title: 'Compare Against Matches',
                     description:
-                      'See the top similar YC companies and their success metrics.',
+                      'See the top similar companies and their market traction metrics.',
                   },
                 ].map((box, idx) => (
                   <motion.div

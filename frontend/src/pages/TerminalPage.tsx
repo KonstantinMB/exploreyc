@@ -348,7 +348,7 @@ export default function TerminalPage() {
       <button aria-pressed={source === 'all' && mode === 'Screener' && !topFunded} onClick={() => browse('Screener')}>All sources <b>{stats.data?.total_all_companies?.toLocaleString('en-US') ?? '—'}</b></button>
       {sources.data?.filter(s => s.count > 0).map(s => <button key={s.key} aria-pressed={s.key === source && mode === 'Screener' && !topFunded}
         onClick={() => browse('Screener', s.key)}>{sourceLabel(s.key)} <b>{number(s.count)}</b></button>)}
-      <button className="tm-hiring" aria-pressed={source === 'yc' && mode === 'Hiring' && !topFunded} onClick={() => browse('Hiring', 'yc')}>YC hiring <b>{stats.data ? number(stats.data.hiring) : '—'}</b></button>
+      <button className="tm-hiring" aria-pressed={source === 'all' && mode === 'Hiring' && !topFunded} onClick={() => browse('Hiring', 'all')}>Hiring <b>{stats.data ? number(stats.data.hiring) : '—'}</b></button>
       <button className="tm-funded" aria-pressed={topFunded && !watching} onClick={() => browse('Screener', 'all', industry, true)}>Top funded <b>{fundingNetwork.data ? number(fundingNetwork.data.companies.length) : '—'}</b></button>
     </nav>
 

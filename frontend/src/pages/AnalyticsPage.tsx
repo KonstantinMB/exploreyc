@@ -45,10 +45,10 @@ export function AnalyticsPage() {
                 <h3 className="text-sm font-semibold">Company Insights</h3>
               </div>
               <ul className="space-y-2 text-xs text-muted-foreground">
-                <li>• 3,997 active YC companies</li>
-                <li>• 48 different batches</li>
-                <li>• 10+ industry verticals</li>
-                <li>• Global distribution</li>
+                <li>• {(stats?.total_all_companies ?? stats?.total_companies ?? 0).toLocaleString()} startups indexed</li>
+                <li>• {Object.keys(stats?.by_source ?? {}).length || 'Multiple'} accelerator &amp; VC sources</li>
+                <li>• {totalBatches} YC batches</li>
+                <li>• {totalCountries}+ country hubs &amp; {totalIndustries}+ sectors</li>
               </ul>
             </HackerCard>
 
@@ -76,8 +76,8 @@ export function AnalyticsPage() {
               transition={{ duration: 0.5 }}
             >
               <PageHeader
-                title="YC Portfolio Analytics"
-                subtitle="Insights and trends across the Y Combinator portfolio"
+                title="Startup Database Analytics"
+                subtitle="Insights and trends across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, and Hacker News"
               />
             </motion.div>
 
@@ -185,7 +185,7 @@ export function AnalyticsPage() {
                             </span>
                           </div>
                           <p className="text-sm text-muted-foreground">
-                            Salary insights, hiring trends, and job market intelligence from 1,400+ YC companies
+                            Salary insights, hiring trends, and job market intelligence from startups hiring across our database
                           </p>
                         </div>
                         <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-[var(--w-accent-ink)] group-hover:translate-x-1 transition-all flex-shrink-0" />
@@ -218,7 +218,7 @@ export function AnalyticsPage() {
               className="mt-8 rounded-xl border border-border px-4 py-3 bg-card"
             >
               <div className="text-xs text-muted-foreground">
-                Data updated in real time from the YC portfolio
+                Data updated continuously across all indexed accelerator &amp; VC directories
               </div>
             </motion.div>
           </div>

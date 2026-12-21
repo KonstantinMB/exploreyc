@@ -29,12 +29,39 @@ class CompanyCache:
         """Reload cache from DB (call after scrape completes)."""
         self.load(db)
 
+    @staticmethod
+    def _interleave_by_source(rows: List[Dict]) -> List[Dict]:
+        """Keep usable-logo rows ahead of logo-less rows, while interleaving
+        sources round-robin inside each tier so mixed views never drown non-YC
+        sources behind 5,800+ YC entries."""
+        source_order = tuple(CompanyCache._SOURCE_PRIORITY)
+        out: List[Dict] = []
+        for has_logo in (True, False):
+            buckets: Dict[str, List[Dict]] = {}
+            for row in rows:
+                if CompanyCache._has_usable_logo(row) is not has_logo:
+                    continue
+                src = row.get("source") or "yc"
+                buckets.setdefault(src, []).append(row)
+            if not buckets:
+                continue
+            ordered_keys = sorted(
+                buckets,
+                key=lambda k: (CompanyCache._SOURCE_PRIORITY.get(k, len(source_order)), k),
+            )
+            max_len = max(len(buckets[k]) for k in ordered_keys)
+            for idx in range(max_len):
+                for k in ordered_keys:
+                    if idx < len(buckets[k]):
+                        out.append(buckets[k][idx])
+        return out
+
     def _build_cache(self, companies: List[Dict]) -> None:
         """Build indices and derived data from company list."""
-        # Order: companies WITH a real logo first, then newest-first. Keeps the
-        # image-rich YC/a16z/Product Hunt rows ahead of logo-less Hacker News rows
-        # across every list view (browse, database, map subset).
-        self._companies = sorted(companies, key=self._priority_sort_key, reverse=True)
+        # Order: companies WITH a real logo first, then newest-first, interleaved
+        # across sources within each logo tier so multi-source feeds lead evenly.
+        sorted_rows = sorted(companies, key=self._priority_sort_key, reverse=True)
+        self._companies = self._interleave_by_source(sorted_rows)
         self._companies_by_id = {c["id"]: c for c in companies if c.get("id") is not None}
 
         # Source breakdown (all sources) for /api/filters/sources
@@ -49,7 +76,7 @@ class CompanyCache:
 
         # Map subset: companies with geo coordinates (a16z has none, so naturally excluded)
         map_cols = {
-            "id", "name", "slug", "website", "one_liner", "batch", "is_hiring",
+            "id", "name", "slug", "source", "website", "one_liner", "batch", "is_hiring",
             "top_company", "small_logo_thumb_url", "industry", "team_size",
             "latitude", "longitude", "country", "all_locations"
         }
@@ -59,9 +86,8 @@ class CompanyCache:
             if c.get("latitude") is not None and c.get("longitude") is not None
         ]
 
-        # Stats (YC-only)
-        total = len(yc)
-        hiring = sum(1 for c in yc if c.get("is_hiring"))
+        # Stats: keep YC keys for batch/YC views while exposing all-source aggregates alongside them.
+        yc_hiring = sum(1 for c in yc if c.get("is_hiring"))
         by_batch: Dict[str, int] = {}
         for c in yc:
             b = c.get("batch")
@@ -70,23 +96,22 @@ class CompanyCache:
         by_batch = dict(sorted(by_batch.items(), key=lambda x: -x[1]))
 
         by_industry: Dict[str, int] = {}
-        for c in yc:
+        by_country: Dict[str, int] = {}
+        by_status: Dict[str, int] = {}
+        hiring_all = 0
+        for c in companies:
+            if c.get("is_hiring"):
+                hiring_all += 1
             ind = c.get("industry")
             if ind:
                 by_industry[ind] = by_industry.get(ind, 0) + 1
-        by_industry = dict(sorted(by_industry.items(), key=lambda x: -x[1])[:10])
-
-        by_country: Dict[str, int] = {}
-        for c in yc:
             cnt = c.get("country")
             if cnt:
                 by_country[cnt] = by_country.get(cnt, 0) + 1
+            st = c.get("status") or "unknown"
+            by_status[st] = by_status.get(st, 0) + 1
+        by_industry = dict(sorted(by_industry.items(), key=lambda x: -x[1])[:10])
         by_country = dict(sorted(by_country.items(), key=lambda x: -x[1])[:10])
-
-        by_status: Dict[str, int] = {}
-        for c in yc:
-            s = c.get("status") or "unknown"
-            by_status[s] = by_status.get(s, 0) + 1
 
         by_batch_industry: Dict[str, Dict[str, int]] = {}
         for c in yc:
@@ -98,9 +123,12 @@ class CompanyCache:
                 by_batch_industry[b][ind] = by_batch_industry[b].get(ind, 0) + 1
 
         self._stats = {
-            "total_companies": total,               # YC-only (hero / YC-facing views)
-            "total_all_companies": len(companies),  # every source (Database page)
-            "hiring": hiring,
+            "total_companies": len(companies),        # All sources across the startup database
+            "total_all_companies": len(companies),    # Explicit alias preserved for clients
+            "yc_companies": len(yc),                  # Y Combinator-specific count
+            "hiring": hiring_all,                     # All-source hiring count
+            "yc_hiring": yc_hiring,
+            "by_source": dict(self._source_counts),
             "by_batch": by_batch,
             "by_industry": by_industry,
             "by_country": by_country,
@@ -108,16 +136,16 @@ class CompanyCache:
             "by_batch_industry": by_batch_industry,
         }
 
-        # Filter lists (YC-only)
+        # Filter lists across ALL sources so multi-source filtering works cleanly
         self._batches = sorted(
             {c.get("batch") for c in yc if c.get("batch")},
             reverse=True
         )
         self._industries = sorted(
-            {c.get("industry") for c in yc if c.get("industry")}
+            {c.get("industry") for c in companies if c.get("industry")}
         )
         self._countries = sorted(
-            {c.get("country") for c in yc if c.get("country")}
+            {c.get("country") for c in companies if c.get("country")}
         )
 
         self._loaded = True
@@ -149,7 +177,10 @@ class CompanyCache:
 
     # Primary-row priority when merging the same company across sources
     # (richest / most-geocoded first).
-    _SOURCE_PRIORITY = {"yc": 0, "a16z": 1, "techstars": 2, "producthunt": 3, "hackernews": 4}
+    _SOURCE_PRIORITY = {
+        "yc": 0, "a16z": 1, "speedrun": 2, "antler": 3,
+        "20vc": 4, "techstars": 5, "producthunt": 6, "hackernews": 7,
+    }
 
     @staticmethod
     def _created_sort_key(c: Dict):
@@ -210,7 +241,7 @@ class CompanyCache:
             groups.setdefault(key, []).append(c)
         merged = [self._merge_group(g) for g in groups.values()]
         merged.sort(key=self._priority_sort_key, reverse=True)
-        return merged
+        return self._interleave_by_source(merged)
 
     def _filter_companies(
         self,

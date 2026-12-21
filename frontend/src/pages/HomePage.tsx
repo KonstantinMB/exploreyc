@@ -253,10 +253,10 @@ function IntegrationsShowcase() {
 export function HomePage() {
   const { stats } = useApp()
   const metrics = [
-    { label: 'Company records', value: stats?.total_all_companies, to: '/database?source=all' },
-    { label: 'YC companies', value: stats?.total_companies, to: '/database?source=yc' },
+    { label: 'Startups indexed', value: stats?.total_all_companies ?? stats?.total_companies, to: '/database?source=all' },
+    { label: 'Data sources', value: stats?.by_source ? Object.keys(stats.by_source).length : undefined, to: '/database?source=all' },
     { label: 'YC batches', value: stats?.by_batch && Object.keys(stats.by_batch).length, to: '/analytics/batches' },
-    { label: 'YC hiring', value: stats?.hiring, to: '/hiring' },
+    { label: 'Hiring now', value: stats?.hiring, to: '/database?source=all&is_hiring=true' },
   ]
 
   return (
@@ -286,7 +286,7 @@ export function HomePage() {
               startup world<span className="text-primary">.</span>
             </h1>
             <p className="mt-5 max-w-[31rem] text-base leading-relaxed text-foreground/75 sm:text-lg">
-              Find competitors and track companies across Y Combinator, a16z, Product Hunt and Hacker News.
+              Find competitors and track companies across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt and Hacker News.
             </p>
             <DiscoverySearch />
           </div>

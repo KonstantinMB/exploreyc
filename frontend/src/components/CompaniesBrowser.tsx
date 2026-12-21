@@ -50,6 +50,7 @@ export function CompaniesBrowser({ refreshTrigger }: CompaniesBrowserProps) {
       }
 
       const filters: CompanyFilter = {
+        source: 'all',
         limit: PAGE_SIZE,
         offset: currentPage * PAGE_SIZE,
       };
@@ -59,7 +60,6 @@ export function CompaniesBrowser({ refreshTrigger }: CompaniesBrowserProps) {
       if (hiringFilter !== undefined) filters.is_hiring = hiringFilter;
       if (mergeSources) {
         filters.merged = true;
-        filters.source = 'all';
       }
       if (logoOnly) filters.has_logo = true;
 

@@ -117,3 +117,23 @@ def test_logo_priority_holds_in_merged_view():
     ])
     rows = cache.get_companies(source="all", merged=True)
     assert rows[0]["dedupe_key"] == "b.com"  # the logo-having canonical row leads
+
+
+def test_all_source_interleaving_and_global_facets():
+    cache = CompanyCache()
+    cache._build_cache([
+        _c(id=1, source="yc", dedupe_key="yc1.com", small_logo_thumb_url="https://a/1.png",
+           created_at="2026-06-01", industry="Fintech", country="United States"),
+        _c(id=2, source="yc", dedupe_key="yc2.com", small_logo_thumb_url="https://a/2.png",
+           created_at="2026-06-02", industry="Fintech", country="United States"),
+        _c(id=3, source="antler", dedupe_key="antler1.com", small_logo_thumb_url="https://b/1.png",
+           created_at="2026-01-01", industry="Climate", country="Singapore", is_hiring=True),
+    ])
+    rows = cache.get_companies(source="all")
+    assert [r["source"] for r in rows[:3]] == ["yc", "antler", "yc"]
+    assert "Climate" in cache.get_unique_industries()
+    assert "Singapore" in cache.get_unique_countries()
+    stats = cache.get_stats()
+    assert stats["total_companies"] == 3
+    assert stats["hiring"] == 1
+    assert stats["by_source"] == {"yc": 2, "antler": 1}

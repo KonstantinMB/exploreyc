@@ -206,19 +206,19 @@ export function FundingPage() {
         {/* Primary Meta Tags */}
         <title>
           {filteredNetwork?.companies.length
-            ? `Top ${filteredNetwork.companies.length} YC Companies by Funding (2025) | ExploreYC`
-            : 'YC Startup Funding Leaderboard 2025 | Y Combinator Companies Ranked'
+            ? `Top ${filteredNetwork.companies.length} Startups by Funding | ExploreYC`
+            : 'Startup Funding Leaderboard | ExploreYC'
           }
         </title>
         <meta
           name="description"
           content={
             filteredNetwork?.companies.length && stats
-              ? `Explore ${filteredNetwork.companies.length} YC-backed startups ranked by funding. Total: $${(stats.total_funding_usd / 1_000_000_000).toFixed(1)}B raised. Updated ${new Date().toLocaleDateString()}. See which Y Combinator companies raised the most.`
-              : 'Complete ranking of Y Combinator startups by total funding raised. Explore 5000+ YC companies, investment data, and unicorns. Updated daily with latest funding rounds.'
+              ? `Explore ${filteredNetwork.companies.length} top startups ranked by funding. Total: $${(stats.total_funding_usd / 1_000_000_000).toFixed(1)}B raised. Updated ${new Date().toLocaleDateString()}. See which startups raised the most.`
+              : 'Complete ranking of startups by total funding raised. Explore funded tech companies, investment data, and unicorns updated continuously.'
           }
         />
-        <meta name="keywords" content="YC funding, Y Combinator startups, startup funding leaderboard, YC companies ranked, venture capital, startup investment data, YC unicorns, tech startup funding" />
+        <meta name="keywords" content="startup funding, startup funding leaderboard, venture capital, top funded startups, investment data, unicorns" />
         <link rel="canonical" href="https://yc-explorer.com/funding" />
 
         {/* Open Graph / Facebook */}
@@ -285,11 +285,11 @@ export function FundingPage() {
           >
             <PageHeader
               className="mb-4"
-              title="YC Funding Leaderboard"
+              title="Startup Funding Leaderboard"
               subtitle={
                 filteredNetwork?.companies.length
-                  ? `${filteredNetwork.companies.length} Y Combinator startups ranked by total funding`
-                  : 'Interactive visualization of YC portfolio funding and investor connections'
+                  ? `${filteredNetwork.companies.length} startups ranked by total funding raised`
+                  : 'Interactive visualization of startup funding and investor connections'
               }
               actions={
                 stats ? (

@@ -2748,6 +2748,7 @@ class Database:
         with self.get_connection() as conn:
             rows = conn.execute(
                 '''SELECT c.id, c.name, c.slug,
+                          COALESCE(c.source, 'yc') AS source,
                           c.latitude AS lat, c.longitude AS lng,
                           c.batch, c.industry, c.is_hiring, c.team_size,
                           c.top_company, c.all_locations,

@@ -72,7 +72,7 @@ export function CompanyCardPage() {
     } catch {
       // Fallback: search by name via companies API
       try {
-        const { data } = await apiClient.getCompanies({ search: query, limit: 5 });
+        const { data } = await apiClient.getCompanies({ search: query, source: 'all', limit: 5 });
         if (data.companies?.length > 0) {
           const match = data.companies.find(
             c => c.name.toLowerCase() === query.toLowerCase() || c.slug === slugQuery
@@ -103,7 +103,7 @@ export function CompanyCardPage() {
 
   const shareData = company
     ? {
-        title: `${company.name} - YC ${company.batch}`,
+        title: `${company.name}${company.batch ? ` - ${company.batch}` : ''}`,
         text: shareTemplates.company(
           company.name,
           company.one_liner,
@@ -132,7 +132,7 @@ export function CompanyCardPage() {
             Company Trading Cards
           </h1>
           <p className="text-muted-foreground">
-            Create shareable cards for any YC company
+            Create shareable cards for any startup in our database
           </p>
         </div>
 

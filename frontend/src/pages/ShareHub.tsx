@@ -44,7 +44,7 @@ export function ShareHub() {
     {
       icon: CreditCard,
       title: 'Company Trading Cards',
-      description: 'Shareable cards for every YC company. Share your startup or discover others.',
+      description: 'Shareable cards for every startup in the database. Share yours or discover others.',
       href: '/share/company',
       badge: 'New',
       available: true,

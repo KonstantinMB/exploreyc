@@ -295,7 +295,7 @@ class CompanyFilter(BaseModel):
     country: Optional[str] = None
     search: Optional[str] = None
     top_company: Optional[bool] = None
-    source: Optional[str] = None  # None -> YC only, 'all' -> every source, or a source key
+    source: Optional[str] = "all"  # 'all' -> every source, None -> YC only, or a source key
     merged: bool = False  # collapse same-domain rows across sources into one card
     has_logo: bool = False  # only companies with a real, renderable logo
 
@@ -1274,13 +1274,13 @@ async def validate_startup_idea(request: IdeaValidationRequest, request_obj: Req
                 embedding=idea_embedding,
                 limit=max_similar,
                 min_similarity=0.32,  # Lower threshold to catch pasted descriptions & near-matches
-                source_filter="yc",   # Hero verdict is YC-framed (market-size % = % of YC companies)
+                source_filter=None,   # Search across all startup sources
             )
             logger.info(f"Found {len(similar_companies)} similar companies (embedding)")
 
             # Fallback: when embedding returns nothing, try text search (catches pasted company descriptions)
             if len(similar_companies) == 0 and hasattr(db, 'find_companies_by_text_search'):
-                text_matches = db.find_companies_by_text_search(idea_text, limit=max_similar, source_filter="yc")
+                text_matches = db.find_companies_by_text_search(idea_text, limit=max_similar, source_filter=None)
                 if text_matches:
                     similar_companies = text_matches
                     logger.info(f"Fallback text search found {len(similar_companies)} companies")
@@ -1498,12 +1498,12 @@ async def gamified_startup_prediction(request: GamifiedPredictionRequest, reques
                 embedding=idea_embedding,
                 limit=max_matches,
                 min_similarity=0.32,
-                source_filter="yc",   # gamified predictor scores against YC portfolio
+                source_filter=None,   # score against all startup sources
             )
 
             # Fallback to text search if needed
             if len(matched_companies) == 0 and hasattr(db, 'find_companies_by_text_search'):
-                matched_companies = db.find_companies_by_text_search(idea_text, limit=max_matches, source_filter="yc")
+                matched_companies = db.find_companies_by_text_search(idea_text, limit=max_matches, source_filter=None)
 
         except Exception as e:
             logger.error(f"Similarity search failed: {e}")

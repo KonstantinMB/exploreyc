@@ -1,11 +1,15 @@
 [
   {
-    "q": "Is there an API for Y Combinator company data?",
-    "a": "Yes. ExploreYC provides a free, open-source REST API for Y Combinator company data at api.exploreyc.com/api/v1. Authenticate with an API key and query companies, full-text search, stats and more — returned as structured JSON, no scraping required."
+    "q": "Where can I get free, open-source YC data and startup datasets?",
+    "a": "ExploreYC provides free, open-source access to Y Combinator company data alongside Andreessen Horowitz (a16z), a16z Speedrun, Antler, 20VC, Techstars, Product Hunt and Hacker News. Every record is searchable in the web database at exploreyc.com/database, queryable over the REST API at api.exploreyc.com/api/v1, connected to Claude and ChatGPT via MCP, and open-sourced under the MIT license at github.com/KonstantinMB/exploreyc."
   },
   {
-    "q": "Does ExploreYC include a16z and Product Hunt data too?",
-    "a": "Yes. Alongside Y Combinator, ExploreYC aggregates Andreessen Horowitz (a16z) portfolio companies, Product Hunt launches and Hacker News startups — 29,000+ companies in total. You can search across every source at once or filter to a single one with source=yc, source=a16z, and so on."
+    "q": "Is there an API for YC data and multi-source startups?",
+    "a": "Yes. ExploreYC provides a free, open-source REST API for YC and multi-source company data at api.exploreyc.com/api/v1. Authenticate with an API key and query companies, full-text search, stats, batches, industries, countries and maps — returned as structured JSON with no scraping required."
+  },
+  {
+    "q": "Which startup directories and VCs are included in ExploreYC?",
+    "a": "ExploreYC aggregates 29,000+ startups across Y Combinator, Andreessen Horowitz (a16z), a16z Speedrun, Antler, 20VC, Techstars, Product Hunt and Hacker News. You can search across every source at once or filter to a single one with source=yc, source=a16z, source=antler, source=speedrun, and so on."
   },
   {
     "q": "Can I connect ExploreYC to Claude or ChatGPT?",
@@ -36,16 +40,16 @@
     "a": "For every company: name, one-liner, description, batch, industry, country, team size, hiring status, founders, funding, stage, exits and geo-coordinates — available through the API or the filterable web database."
   },
   {
-    "q": "Does ExploreYC have a YC jobs board?",
-    "a": "Yes. The hiring board tracks 1,500+ open roles across Y Combinator companies, filterable by role, salary, remote or on-site, batch and location — refreshed daily alongside the company data."
+    "q": "Does ExploreYC have a startup jobs board?",
+    "a": "Yes. The hiring board tracks 1,500+ open roles and thousands of hiring startups across the database, filterable by role, salary, remote or on-site, cohort and location."
   },
   {
     "q": "What free tools does ExploreYC offer?",
-    "a": "All the tools are free: an idea validator that checks your startup idea against the YC portfolio for market crowding, a success predictor, Batch Wrapped stats, a funding leaderboard, and an interactive world map of startups."
+    "a": "All the tools are free: an idea validator that checks your startup idea across the entire company database for market crowding, a success predictor, Batch Wrapped stats, a funding leaderboard, and an interactive world map of startups."
   },
   {
     "q": "Is ExploreYC open source?",
-    "a": "Yes — ExploreYC is an open-source project released under the MIT license. Instead of scraping Y Combinator, a16z or Product Hunt yourself, you can pull clean, structured company data straight from the public API."
+    "a": "Yes — ExploreYC is an open-source project released under the MIT license. Instead of scraping Y Combinator, a16z, Antler or Product Hunt yourself, you can pull clean, structured company data straight from the public API."
   },
   {
     "q": "How do I get started with the API?",

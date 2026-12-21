@@ -33,21 +33,23 @@ import { sortBatchesChronologically } from '../globe/batchOrder'
  * "on". It is deliberately a single named constant: it is the only number that
  * decides whether a first-time visitor sees a busy globe or an exclusive one.
  */
-export const YC_LAYER_AUTO_THRESHOLD = 25
+export const COMPANIES_LAYER_AUTO_THRESHOLD = 25
+/** Backward-compatible alias. */
+export const YC_LAYER_AUTO_THRESHOLD = COMPANIES_LAYER_AUTO_THRESHOLD
 
 /** Where an explicit companies-layer choice is remembered. */
 export const COMPANIES_LAYER_STORAGE_KEY = 'exploreyc.world.companies-layer'
 
 /** Facet selections. An empty array means "no restriction", never "none". */
 export interface WorldFilters {
-  /** YC batches, as written ('Winter 2025', 'W21'). Empty = every batch. */
+  sources: string[]
   batches: string[]
   industries: string[]
   /** Only companies the scrape recorded as hiring. */
   hiringOnly: boolean
 }
 
-export const EMPTY_FILTERS: WorldFilters = { batches: [], industries: [], hiringOnly: false }
+export const EMPTY_FILTERS: WorldFilters = { sources: [], batches: [], industries: [], hiringOnly: false }
 
 /** One option in the panel: the value, and how many pins carry it. */
 export interface Facet {
@@ -56,7 +58,9 @@ export interface Facet {
 }
 
 export interface WorldFacets {
-  /** Newest batch first — the one people look for. */
+  /** Largest source first. */
+  sources: Facet[]
+  /** Newest cohort/batch first — the one people look for. */
   batches: Facet[]
   /** Biggest industry first. */
   industries: Facet[]
@@ -80,6 +84,7 @@ export function countPaidPlots(pins: readonly GlobePin[]): number {
  * you tick other boxes, which is what makes two selections comparable.
  */
 export function computeFacets(pins: readonly GlobePin[]): WorldFacets {
+  const sources = new Map<string, number>()
   const batches = new Map<string, number>()
   const industries = new Map<string, number>()
   let hiringCount = 0
@@ -87,6 +92,8 @@ export function computeFacets(pins: readonly GlobePin[]): WorldFacets {
   for (const pin of pins) {
     if (pin.kind !== 'seed') continue
     if (pin.is_hiring) hiringCount += 1
+    const src = (pin.source ?? 'yc').trim()
+    if (src) sources.set(src, (sources.get(src) ?? 0) + 1)
     const batch = pin.batch?.trim()
     if (batch) batches.set(batch, (batches.get(batch) ?? 0) + 1)
     const industry = pin.industry?.trim()
@@ -100,6 +107,9 @@ export function computeFacets(pins: readonly GlobePin[]): WorldFacets {
   const batchOrder = sortBatchesChronologically(Array.from(batches.keys())).reverse()
 
   return {
+    sources: Array.from(sources.entries())
+      .map(([value, count]) => ({ value, count }))
+      .sort((a, b) => (b.count - a.count) || a.value.localeCompare(b.value)),
     batches: batchOrder.map((value) => ({ value, count: batches.get(value) ?? 0 })),
     industries: Array.from(industries.entries())
       .map(([value, count]) => ({ value, count }))
@@ -120,6 +130,10 @@ export function computeFacets(pins: readonly GlobePin[]): WorldFacets {
  */
 export function seedMatchesFilters(pin: GlobePin, filters: WorldFilters): boolean {
   if (filters.hiringOnly && !pin.is_hiring) return false
+  if (filters.sources.length > 0) {
+    const src = (pin.source ?? 'yc').trim()
+    if (!src || !filters.sources.includes(src)) return false
+  }
   if (filters.batches.length > 0) {
     const batch = pin.batch?.trim()
     if (!batch || !filters.batches.includes(batch)) return false
@@ -133,12 +147,12 @@ export function seedMatchesFilters(pin: GlobePin, filters: WorldFilters): boolea
 
 /** True when the selection restricts anything at all. */
 export function hasActiveFilters(filters: WorldFilters): boolean {
-  return filters.batches.length > 0 || filters.industries.length > 0 || filters.hiringOnly
+  return filters.sources.length > 0 || filters.batches.length > 0 || filters.industries.length > 0 || filters.hiringOnly
 }
 
 /** How many restrictions are live — the number on the collapsed trigger. */
 export function countActiveFilters(filters: WorldFilters): number {
-  return filters.batches.length + filters.industries.length + (filters.hiringOnly ? 1 : 0)
+  return filters.sources.length + filters.batches.length + filters.industries.length + (filters.hiringOnly ? 1 : 0)
 }
 
 /**
@@ -199,6 +213,7 @@ export interface WorldLayers {
 
   filters: WorldFilters
   /** Toggle one value inside a facet. */
+  toggleSource: (value: string) => void
   toggleBatch: (value: string) => void
   toggleIndustry: (value: string) => void
   setHiringOnly: (on: boolean) => void
@@ -239,6 +254,19 @@ export function useWorldLayers(pins: GlobePin[], shared = false): WorldLayers {
   const ensureCompaniesOn = useCallback(() => {
     if (!companiesOn) setCompaniesOn(true)
   }, [companiesOn, setCompaniesOn])
+
+  const toggleSource = useCallback(
+    (value: string) => {
+      ensureCompaniesOn()
+      setFilters((f) => ({
+        ...f,
+        sources: f.sources.includes(value)
+          ? f.sources.filter((s) => s !== value)
+          : [...f.sources, value],
+      }))
+    },
+    [ensureCompaniesOn]
+  )
 
   const toggleBatch = useCallback(
     (value: string) => {
@@ -302,6 +330,7 @@ export function useWorldLayers(pins: GlobePin[], shared = false): WorldLayers {
     companiesChoiceMade: choice !== null,
     setCompaniesOn,
     filters,
+    toggleSource,
     toggleBatch,
     toggleIndustry,
     setHiringOnly,

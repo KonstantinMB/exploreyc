@@ -89,7 +89,7 @@ export function IdeaValidator() {
           <div>
             <CardTitle className="font-semibold tracking-tight">Validate Your Startup Idea</CardTitle>
             <CardDescription>
-              Check if similar companies exist across the YC portfolio
+              Check if similar companies exist across Y Combinator, a16z, Antler, Speedrun, Product Hunt &amp; HN
             </CardDescription>
           </div>
         </div>
@@ -178,7 +178,7 @@ export function IdeaValidator() {
                     <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground font-mono">
                       <span className="flex items-center gap-1">
                         <TrendingUp className="h-3 w-3" />
-                        {result.market_size_percentage}% of YC portfolio
+                        {result.market_size_percentage}% of database
                       </span>
                       {result.industry_breakdown && Object.keys(result.industry_breakdown).length > 0 && (
                         <span className="flex items-center gap-1">
@@ -203,7 +203,7 @@ export function IdeaValidator() {
                       Unique space
                     </h3>
                     <p className="text-sm text-green-800 dark:text-green-300">
-                      No similar companies found in the YC portfolio. You might have first-mover advantage!
+                      No similar companies found in our startup database. You might have first-mover advantage!
                     </p>
                     <p className="text-xs text-green-700 dark:text-green-400 italic">
                       Note: This doesn't mean the idea is unique globally. Always validate with potential

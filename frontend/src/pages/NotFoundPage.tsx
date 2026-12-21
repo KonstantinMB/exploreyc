@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 const SUGGESTED_LINKS = [
-  { to: '/', label: 'Home (the YC company explorer)' },
+  { to: '/', label: 'Home (ExploreYC startup explorer)' },
   { to: '/hiring', label: 'Hiring board' },
   { to: '/validator', label: 'Idea validator' },
   { to: '/analytics/batches', label: 'Batch analytics' },

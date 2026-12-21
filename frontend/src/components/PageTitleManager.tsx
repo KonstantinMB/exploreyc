@@ -2,7 +2,7 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 
 const BRAND = 'ExploreYC';
-const DEFAULT_TITLE = `${BRAND} — startup data from YC, a16z & more`;
+const DEFAULT_TITLE = `${BRAND} — Free YC Data, Startup Database, REST API & MCP`;
 
 const EXACT: Record<string, string> = {
   '/': DEFAULT_TITLE,
@@ -19,7 +19,7 @@ const EXACT: Record<string, string> = {
   '/analytics/batches': 'Batch Analytics',
   '/funding': 'Funding',
   '/tools': 'Tools',
-  '/hiring': 'YC Hiring Board',
+  '/hiring': 'Startup Hiring Board',
   '/hiring/analytics': 'Hiring Analytics',
   '/founders': 'For Founders',
   '/roadmap': 'Roadmap',
