@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 import hashlib
 import json
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter
@@ -520,11 +520,18 @@ def _extract_api_key(request: Request) -> str | None:
 class _MCPGateway:
     """An exact /mcp ASGI route avoids a redirect on the handshake POST."""
 
+    def __init__(self, key_is_valid: Callable[[str], bool] | None = None):
+        self.key_is_valid = key_is_valid
+
     async def __call__(self, scope, receive, send):
         request = Request(scope)
         ip = request.client.host if request.client else "unknown"
         api_key = _extract_api_key(request)
-        if api_key:
+        # Only a verified key gets its own bucket; unverified tokens share the IP bucket,
+        # otherwise rotating made-up Bearer values would bypass the limit.
+        verified = bool(api_key and self.key_is_valid
+                        and await run_in_threadpool(self.key_is_valid, api_key))
+        if verified:
             digest = hashlib.sha256(api_key.encode()).hexdigest()[:16]
             rate_key = f"mcp:key:{digest}:{ip}"
         else:
@@ -539,8 +546,9 @@ class _MCPGateway:
         await self.transport(scope, receive, send)
 
 
-def create_mcp_router(cache: CompanyCache) -> APIRouter:
-    gateway = _MCPGateway()
+def create_mcp_router(cache: CompanyCache,
+                      key_is_valid: Callable[[str], bool] | None = None) -> APIRouter:
+    gateway = _MCPGateway(key_is_valid)
 
     @asynccontextmanager
     async def lifespan(app):
