@@ -1464,6 +1464,24 @@ class Database:
                 "jobs": jobs
             }
 
+    def prune_hiring_board(self, keep_job_ids: List[int]) -> int:
+        """Delete closed postings (ids not in keep_job_ids) and companies left with no jobs."""
+        import json
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM hiring_jobs WHERE id NOT IN (SELECT value FROM json_each(?))",
+                           (json.dumps(list(keep_job_ids)),))
+            removed = cursor.rowcount
+            cursor.execute("DELETE FROM hiring_companies WHERE id NOT IN (SELECT DISTINCT company_id FROM hiring_jobs WHERE company_id IS NOT NULL)")
+            conn.commit()
+            return removed
+
+    def count_hiring_jobs(self) -> int:
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) FROM hiring_jobs")
+            return int(cursor.fetchone()[0])
+
     def update_hiring_board(self, data: Dict[str, Any]) -> bool:
         """Update hiring companies and jobs in database"""
         try:

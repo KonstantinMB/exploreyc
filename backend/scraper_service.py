@@ -19,6 +19,17 @@ from enhanced_geocoding import EXTENDED_LOCATION_COORDS
 logger = logging.getLogger(__name__)
 
 
+_SEASON_ORDER = {"winter": 0, "spring": 1, "summer": 2, "fall": 3}
+
+
+def _batch_sort_key(batch: str) -> tuple:
+    """'Fall 2026' -> (2026, 3); unknown labels sort oldest."""
+    parts = (batch or "").split()
+    if len(parts) == 2 and parts[1].isdigit() and parts[0].casefold() in _SEASON_ORDER:
+        return int(parts[1]), _SEASON_ORDER[parts[0].casefold()]
+    return -1, -1
+
+
 class ScraperService:
     """Service to handle background scraping jobs"""
 
@@ -204,7 +215,10 @@ class ScraperService:
         if not results:
             return []
         batch_counts = (results[0].get('facets') or {}).get('batch') or {}
-        return list(batch_counts.keys())
+        # Newest batches first: if a run is cut short (deploy, timeout), the companies people
+        # look for (the batch YC just announced) are already saved. Algolia orders by size,
+        # which put 2021-2022 batches first and the new batch at the very end.
+        return sorted(batch_counts.keys(), key=_batch_sort_key, reverse=True)
 
     async def scrape_companies(self,
                                job_id: int,

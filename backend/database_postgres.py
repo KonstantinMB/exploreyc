@@ -1701,6 +1701,22 @@ class DatabasePostgres:
                     "jobs": jobs
                 }
 
+    def prune_hiring_board(self, keep_job_ids: List[int]) -> int:
+        """Delete closed postings (ids not in keep_job_ids) and companies left with no jobs."""
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM hiring_jobs WHERE NOT (id = ANY(%s))", (list(keep_job_ids),))
+                removed = cur.rowcount
+                cur.execute("DELETE FROM hiring_companies WHERE id NOT IN (SELECT DISTINCT company_id FROM hiring_jobs WHERE company_id IS NOT NULL)")
+                return removed
+
+    def count_hiring_jobs(self) -> int:
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT COUNT(*) FROM hiring_jobs")
+                row = cur.fetchone()
+                return int(row[0] if not isinstance(row, dict) else list(row.values())[0])
+
     def update_hiring_board(self, data: Dict[str, Any]) -> bool:
         """Update hiring companies and jobs in database"""
         try:

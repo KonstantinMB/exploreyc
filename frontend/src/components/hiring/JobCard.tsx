@@ -58,7 +58,7 @@ export function JobCard({ job, index = 0 }: JobCardProps) {
       className="h-full"
     >
       <a
-        href={`https://www.workatastartup.com${getJobUrl(job.show_path)}`}
+        href={job.show_path?.startsWith('http') ? job.show_path : `https://www.workatastartup.com${getJobUrl(job.show_path)}`}
         target="_blank"
         rel="noopener noreferrer"
         className="block h-full"
