@@ -70,12 +70,12 @@ export function SourceBadge({
         <img
           src={brand.img}
           alt={brand.label}
-          className={`${square} ${brand.round ? 'rounded-full' : 'rounded-[4px] bg-white ring-1 ring-border/60'} object-contain`}
+          className={`${square} shrink-0 ${brand.round ? 'rounded-full' : 'rounded-[4px] bg-white ring-1 ring-border/60'} object-contain`}
           loading="lazy"
         />
       ) : (
         <span
-          className={`inline-flex items-center justify-center rounded-sm font-bold leading-none tracking-tight ${brand.bg} ${brand.fg} ${isWordmark ? wordmark : square}`}
+          className={`inline-flex shrink-0 items-center justify-center rounded-sm font-bold leading-none tracking-tight ${brand.bg} ${brand.fg} ${isWordmark ? wordmark : square}`}
         >
           {brand.text}
         </span>
