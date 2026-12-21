@@ -9,7 +9,7 @@
   },
   {
     "q": "Which startup directories and VCs are included in ExploreYC?",
-    "a": "ExploreYC aggregates 29,000+ startups across Y Combinator, Andreessen Horowitz (a16z), a16z Speedrun, Antler, 20VC, Techstars, Product Hunt and Hacker News. You can search across every source at once or filter to a single one with source=yc, source=a16z, source=antler, source=speedrun, and so on."
+    "a": "ExploreYC aggregates 60,000+ startups across Y Combinator, Andreessen Horowitz (a16z), a16z Speedrun, Antler, 20VC, Techstars, Product Hunt and Hacker News. You can search across every source at once or filter to a single one with source=yc, source=a16z, source=antler, source=speedrun, and so on."
   },
   {
     "q": "Can I connect ExploreYC to Claude or ChatGPT?",
