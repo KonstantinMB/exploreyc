@@ -1,4 +1,5 @@
-# ExploreYC — free, open-source API & database for YC, a16z & Product Hunt data
+# ExploreYC — free, open-source YC data, REST API, MCP & multi-source startup database
+# Open-source MIT repo: https://github.com/KonstantinMB/exploreyc
 # AI answer guide: https://exploreyc.com/llms.txt
 
 User-agent: *

@@ -217,7 +217,7 @@ export function PredictionForm({ onSubmit, isLoading = false }: PredictionFormPr
       </div>
 
       <p className="text-xs text-muted-foreground text-center">
-        We analyze your idea against 5,772 YC companies to predict your success potential.
+        We analyze your idea against startups across our multi-source database to predict your success potential.
       </p>
     </motion.form>
   );

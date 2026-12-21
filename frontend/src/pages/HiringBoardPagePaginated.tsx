@@ -107,15 +107,15 @@ export function HiringBoardPagePaginated() {
     <>
       <Helmet>
         <title>
-          {`YC Hiring Board - ${paginatedData.total} Jobs at Y Combinator Companies`}
+          {`Startup Hiring Board - ${paginatedData.total} Open Roles | ExploreYC`}
         </title>
         <meta
           name="description"
-          content={`Explore ${paginatedData.total} job opportunities at Y Combinator funded companies. Find roles in engineering, product, design, and more.`}
+          content={`Explore ${paginatedData.total} job opportunities at venture-backed startups. Find roles in engineering, product, design, and more.`}
         />
-        <meta property="og:title" content="YC Hiring Board - Latest Jobs" />
-        <meta property="og:description" content={`${paginatedData.total} open positions at YC companies`} />
-        <meta name="keywords" content="YC jobs, startup careers, engineering jobs, product jobs, Y Combinator" />
+        <meta property="og:title" content="Startup Hiring Board - Latest Jobs | ExploreYC" />
+        <meta property="og:description" content={`${paginatedData.total} open positions at hiring startups`} />
+        <meta name="keywords" content="startup jobs, startup careers, engineering jobs, product jobs, tech hiring" />
       </Helmet>
 
       <div className="min-h-screen bg-background font-sans">
@@ -172,8 +172,8 @@ export function HiringBoardPagePaginated() {
                 animate={{ opacity: 1, y: 0 }}
               >
                 <PageHeader
-                  title="YC Hiring Board"
-                  subtitle="Discover the latest job opportunities at Y Combinator funded companies"
+                  title="Startup Hiring Board"
+                  subtitle="Discover live job openings and filter hiring startups across our database"
                   actions={
                     <Link
                       to="/hiring/analytics"

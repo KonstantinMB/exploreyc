@@ -34,10 +34,10 @@ export function ToolsPage() {
           className="text-center max-w-3xl mx-auto mb-14"
         >
           <h1 className="text-3xl md:text-5xl font-semibold tracking-tight text-foreground mb-4 [text-wrap:balance]">
-            Build smarter with YC data
+            Build smarter with startup data
           </h1>
           <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
-            Free tools built on Y Combinator&apos;s portfolio data to help you validate ideas, track funding, and benchmark your startup.
+            Free tools built on multi-source startup intelligence from Y Combinator, a16z, Antler, Speedrun, 20VC, Product Hunt, and Hacker News.
           </p>
         </motion.div>
 
@@ -66,7 +66,7 @@ export function ToolsPage() {
                     Idea Validator
                   </h3>
                   <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                    Check if your startup idea already exists in the YC portfolio. Get instant feedback on market crowding.
+                    Check if your startup idea already exists across thousands of indexed companies. Get instant feedback on market crowding.
                   </p>
 
                   <div className="space-y-2.5 mb-6 flex-1">
@@ -74,7 +74,7 @@ export function ToolsPage() {
                       <div className="w-5 h-5 rounded-md bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                         <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       </div>
-                      <span className="text-sm text-foreground">Search 5,000+ YC companies</span>
+                      <span className="text-sm text-foreground">Search across all startup sources</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <div className="w-5 h-5 rounded-md bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
@@ -176,7 +176,7 @@ export function ToolsPage() {
                     Success Predictor
                   </h3>
                   <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                    AI-powered startup success predictions. Get scored against 5,772 YC companies and unlock achievements.
+                    AI-powered startup success predictions. Get scored against the full startup database and unlock achievements.
                   </p>
 
                   <div className="space-y-2.5 mb-6 flex-1">
@@ -190,7 +190,7 @@ export function ToolsPage() {
                       <div className="w-5 h-5 rounded-md bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                         <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       </div>
-                      <span className="text-sm text-foreground">Find similar YC companies</span>
+                      <span className="text-sm text-foreground">Find similar companies</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <div className="w-5 h-5 rounded-md bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
@@ -230,7 +230,7 @@ export function ToolsPage() {
                     Funding Tracker
                   </h3>
                   <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                    Interactive funding leaderboard with timeline charts. Track $140B+ raised across YC companies.
+                    Interactive funding leaderboard with timeline charts. Track billions raised across top funded startups.
                   </p>
 
                   <div className="space-y-2.5 mb-6 flex-1">
@@ -320,7 +320,7 @@ export function ToolsPage() {
               Start building today
             </h2>
             <p className="text-muted-foreground mb-6 max-w-xl mx-auto text-sm md:text-base">
-              All tools are completely free and built on real YC portfolio data. No signup required.
+              All tools are completely free and built on real multi-source startup data. No signup required.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link

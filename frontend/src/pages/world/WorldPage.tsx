@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, LocateFixed, Search } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import worldApi, { type GlobePin } from '../../lib/worldApi'
+import { SourceBadge, sourceLabel } from '../../components/ui/SourceBadge'
 import { DotPattern } from '../../components/ui/dot-pattern'
 import { WorldButton, WorldLogo } from '../../components/world/ui'
 import { worldButtonClass } from '../../components/world/styles'
@@ -63,7 +64,7 @@ function WorldView({ rawIds }: {rawIds: string | null}) {
   const scope = useMemo(() => selectCompanies(pins, ids), [pins, ids])
   const layers = useWorldLayers(scope, ids !== null)
   const visible = useMemo(() => !term ? layers.visiblePins : layers.visiblePins.filter(pin =>
-    pin.kind === 'plot' || [pin.name, pin.location, pin.industry, pin.batch].some(
+    pin.kind === 'plot' || [pin.name, pin.location, pin.industry, pin.batch, pin.source ? sourceLabel(pin.source) : null].some(
       value => value?.toLowerCase().includes(term),
     )), [term, layers.visiblePins])
   const companies = useMemo(() => visible.filter(pin => pin.kind === 'seed'), [visible])
@@ -209,8 +210,11 @@ function WorldView({ rawIds }: {rawIds: string | null}) {
                       <button className="world-focus flex min-w-0 flex-1 items-center gap-2.5 px-1.5 py-3 text-left" onClick={() => { tour.stop(); setSeedPin(pin) }}>
                         <WorldLogo size={30} name={pin.name} src={pin.logo_url} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{pin.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">{[pin.location, pin.batch].filter(Boolean).join(' · ')}</span>
+                          <span className="flex items-center gap-1.5 truncate text-sm font-semibold">
+                            <span className="truncate">{pin.name}</span>
+                            {pin.source && <SourceBadge source={pin.source} className="shrink-0" />}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">{[pin.location, pin.batch || (pin.source ? sourceLabel(pin.source) : null)].filter(Boolean).join(' · ')}</span>
                         </span>
                         {pin.is_hiring && <span className="text-[11px] text-[color:var(--w-accent-ink)]">Hiring</span>}
                       </button>

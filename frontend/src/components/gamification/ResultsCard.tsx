@@ -112,7 +112,7 @@ export function ResultsCard({
                 {TIER_LABELS[tier as keyof typeof TIER_LABELS]}
               </h2>
               <p className="text-lg text-muted-foreground">
-                Your startup is in the <span className="font-semibold text-foreground">top {percentile + 1}%</span> of YC companies
+                Your startup is in the <span className="font-semibold text-foreground">top {percentile + 1}%</span> of analyzed startups
               </p>
               <p className="text-sm text-muted-foreground mt-2">
                 {leaderboard_position > 0 ? `Position: #${leaderboard_position} on the leaderboard` : 'Be the first to share your prediction!'}

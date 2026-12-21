@@ -3,17 +3,17 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Database, ExternalLink, CheckCircle2 } from 'lucide-react';
 import { apiClient, type Company } from '../lib/api';
 import { CompanyLogo } from './ui/CompanyLogo';
+import { SourceBadge } from './ui/SourceBadge';
 
 const PREVIEW_LIMIT = 8;
 
-// A lean, non-interactive teaser of the /database table — most recent YC
-// companies. No filters or pagination; the CTA drives users to the full page.
+// A lean, non-interactive teaser of the /database table — latest startups
+// across sources. No filters or pagination; the CTA drives users to the full page.
 export function DatabasePreview() {
   const { data, isLoading } = useQuery({
     queryKey: ['database-preview'],
-    // No `source` param => YC-only (backend default); has_logo keeps rows tidy.
     queryFn: () =>
-      apiClient.getCompanies({ limit: PREVIEW_LIMIT, has_logo: true }).then((r) => r.data),
+      apiClient.getCompanies({ limit: PREVIEW_LIMIT, source: 'all', merged: true, has_logo: true }).then((r) => r.data),
     staleTime: 1000 * 60 * 5,
   });
 
@@ -26,7 +26,7 @@ export function DatabasePreview() {
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border bg-muted/20">
         <div className="flex items-center gap-2 text-sm">
           <Database className="w-4 h-4 text-[var(--w-accent-ink)]" />
-          <span className="font-semibold tracking-tight">Latest YC companies</span>
+          <span className="font-semibold tracking-tight">Latest startups across sources</span>
           {total > 0 && (
             <span className="font-mono tabular-nums text-muted-foreground text-xs">
               {total.toLocaleString()} total
@@ -48,7 +48,8 @@ export function DatabasePreview() {
           <thead>
             <tr className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
               <th className="px-3 py-2.5 text-left font-medium">Company</th>
-              <th className="px-3 py-2.5 text-left font-medium">Batch</th>
+              <th className="px-3 py-2.5 text-left font-medium">Source</th>
+              <th className="px-3 py-2.5 text-left font-medium">Cohort</th>
               <th className="px-3 py-2.5 text-left font-medium hidden sm:table-cell">Industry</th>
               <th className="px-3 py-2.5 text-left font-medium hidden md:table-cell">Location</th>
               <th className="px-3 py-2.5 text-right font-medium hidden md:table-cell">Team</th>
@@ -59,7 +60,7 @@ export function DatabasePreview() {
             {isLoading && companies.length === 0
               ? Array.from({ length: PREVIEW_LIMIT }).map((_, i) => (
                   <tr key={i} className="border-b border-border/50">
-                    <td className="px-3 py-2.5" colSpan={6}>
+                    <td className="px-3 py-2.5" colSpan={7}>
                       <div className="h-4 bg-muted/40 rounded animate-pulse" />
                     </td>
                   </tr>
@@ -84,6 +85,9 @@ export function DatabasePreview() {
                           {c.name}
                         </span>
                       </Link>
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <SourceBadge source={c.source} />
                     </td>
                     <td className="px-3 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{c.batch || '—'}</td>
                     <td className="px-3 py-2.5 text-xs text-muted-foreground hidden sm:table-cell">

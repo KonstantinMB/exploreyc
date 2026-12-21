@@ -9,14 +9,14 @@
     <link rel="ard" href="/.well-known/ard.json" type="application/ai-catalog+json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-    <title>ExploreYC — Startup intelligence platform for humans &amp; AI agents</title>
+    <title>ExploreYC — Free YC Data, Open-Source Startup Database, REST API &amp; MCP</title>
     <meta
       name="description"
-      content="Startup intelligence platform for humans and AI agents. Search 29,000+ startups from Y Combinator, a16z, Product Hunt & Hacker News via web database, Terminal, REST API, and MCP."
+      content="Free, open-source YC data and startup intelligence platform for humans and AI agents. Search 29,000+ companies from Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News & Techstars via web database, 3D World map, Terminal, REST API, and MCP."
     />
     <meta
       name="keywords"
-      content="startup intelligence platform, Y Combinator API, YC company data, startup MCP server, YC startup database, a16z portfolio data, Product Hunt data API, Hacker News startups, AI agent startup data, startup dataset"
+      content="yc data, y combinator data, y combinator dataset, yc company database, free yc data api, open source startup database, startup intelligence platform, startup MCP server, a16z portfolio data, antler startups, a16z speedrun, 20vc portfolio, product hunt startups, hacker news startups"
     />
     <link rel="canonical" href="https://exploreyc.com/" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -27,23 +27,23 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ExploreYC" />
     <meta property="og:url" content="https://exploreyc.com/" />
-    <meta property="og:title" content="ExploreYC — Startup intelligence platform for humans & AI agents" />
+    <meta property="og:title" content="ExploreYC — Free YC Data, Startup Database, REST API & MCP (Open Source)" />
     <meta
       property="og:description"
-      content="Search 29,000+ startups from Y Combinator, a16z, Product Hunt & Hacker News. Built for founders, researchers, and AI agents with Terminal monitoring, REST API, and MCP."
+      content="Search 29,000+ startups from Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News & Techstars. Free web explorer, REST API, MIT-licensed open-source repo, Terminal, and MCP for Claude & ChatGPT."
     />
     <meta property="og:image" content="https://exploreyc.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="ExploreYC — startup intelligence platform for humans and AI agents" />
+    <meta property="og:image:alt" content="ExploreYC — free open-source YC data and startup intelligence platform" />
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://exploreyc.com/" />
-    <meta name="twitter:title" content="ExploreYC — Startup intelligence platform for humans & AI agents" />
+    <meta name="twitter:title" content="ExploreYC — Free YC Data, Startup Database, REST API & MCP" />
     <meta
       name="twitter:description"
-      content="Startup intelligence platform for humans and AI agents across 29,000+ startups from Y Combinator, a16z, Product Hunt & Hacker News. Database, Terminal, REST API & MCP."
+      content="Free, open-source YC data and startup intelligence across 29,000+ companies (YC, a16z, Speedrun, Antler, 20VC, Product Hunt, HN, Techstars). Web database, 3D World map, Terminal, REST API & MCP."
     />
     <meta name="twitter:image" content="https://exploreyc.com/og-image.png" />
 
@@ -58,16 +58,20 @@
             "name": "ExploreYC",
             "url": "https://exploreyc.com/",
             "logo": "https://exploreyc.com/favicon.png",
-            "description": "Startup intelligence platform for humans and AI agents across Y Combinator, a16z, Product Hunt and Hacker News.",
-            "sameAs": ["https://www.producthunt.com/products/yc-company-explorer"]
+            "description": "Free, open-source startup intelligence platform providing YC data and multi-source company datasets across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News, and Techstars.",
+            "sameAs": [
+              "https://github.com/KonstantinMB/exploreyc",
+              "https://www.producthunt.com/products/yc-company-explorer"
+            ]
           },
           {
             "@type": "WebSite",
             "@id": "https://exploreyc.com/#website",
             "url": "https://exploreyc.com/",
             "name": "ExploreYC",
+            "alternateName": ["YC Data Explorer", "ExploreYC Startup Database"],
             "publisher": { "@id": "https://exploreyc.com/#organization" },
-            "description": "Startup intelligence platform for humans and AI agents — search and track 29,000+ startups from Y Combinator, a16z, Product Hunt and Hacker News via web, REST API, and MCP.",
+            "description": "Free, open-source YC data and multi-source startup database — search 29,000+ companies across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News and Techstars via web, REST API, and MCP.",
             "potentialAction": {
               "@type": "SearchAction",
               "target": {
@@ -78,22 +82,49 @@
             }
           },
           {
+            "@type": "Dataset",
+            "@id": "https://exploreyc.com/#dataset",
+            "name": "YC Data & Multi-Source Startup Intelligence Dataset",
+            "alternateName": ["YC Data", "Y Combinator Company Dataset", "ExploreYC Database"],
+            "description": "Free, continuously updated open-source dataset of 29,000+ startups including every Y Combinator batch plus Andreessen Horowitz (a16z), a16z Speedrun, Antler, 20VC, Product Hunt, Hacker News and Techstars. Includes funding, founders, hiring status, industries, locations and coordinates.",
+            "url": "https://exploreyc.com/database",
+            "license": "https://opensource.org/licenses/MIT",
+            "isAccessibleForFree": true,
+            "creator": { "@id": "https://exploreyc.com/#organization" },
+            "keywords": ["YC data", "Y Combinator dataset", "startup data API", "a16z portfolio", "Antler", "Speedrun", "20VC", "Product Hunt", "Hacker News", "open source"],
+            "distribution": {
+              "@type": "DataDownload",
+              "encodingFormat": "application/json",
+              "contentUrl": "https://api.exploreyc.com/api/v1/companies"
+            }
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "@id": "https://exploreyc.com/#source",
+            "name": "ExploreYC Open-Source Repository",
+            "codeRepository": "https://github.com/KonstantinMB/exploreyc",
+            "license": "https://opensource.org/licenses/MIT",
+            "programmingLanguage": ["TypeScript", "Python"],
+            "author": { "@id": "https://exploreyc.com/#organization" }
+          },
+          {
             "@type": "WebApplication",
             "@id": "https://exploreyc.com/#app",
             "name": "ExploreYC",
             "url": "https://exploreyc.com/",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Any",
-            "description": "Startup intelligence platform for humans and AI agents across 29,000+ startups from Y Combinator, a16z, Product Hunt and Hacker News — searchable database, Terminal watchlist, REST API, MCP server, and 3D world map.",
+            "description": "Free, open-source YC data and startup intelligence platform across 29,000+ companies from Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News and Techstars — searchable database, Terminal watchlist, REST API, MCP server, and 3D world map.",
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
             "featureList": [
-              "Searchable startup database (29,000+ companies)",
-              "MCP server for Claude and ChatGPT",
-              "REST API for Y Combinator, a16z, Product Hunt & Hacker News",
+              "Free YC data & searchable startup database (29,000+ companies)",
+              "Open-source MIT codebase on GitHub",
+              "Public MCP server for Claude, ChatGPT, Cursor & VS Code",
+              "REST API for Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, Hacker News & Techstars",
               "Terminal watchlist and live change signals",
-              "Semantic competitor search",
-              "Interactive 3D world map",
-              "Batch analytics and founder leaderboards"
+              "Semantic competitor search & idea validator",
+              "Interactive 3D World map across all sources",
+              "Batch analytics, hiring board and founder leaderboards"
             ]
           }
         ]

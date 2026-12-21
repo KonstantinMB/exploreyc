@@ -203,9 +203,12 @@ export interface UsageStats {
 }
 
 export interface Stats {
-  total_companies: number          // YC-only
+  total_companies: number          // All sources
   total_all_companies?: number     // every source (YC + Hacker News + a16z + ...)
-  hiring: number
+  yc_companies?: number
+  hiring: number                   // All sources
+  yc_hiring?: number
+  by_source?: Record<string, number>
   by_batch: Record<string, number>
   by_industry: Record<string, number>
   by_country: Record<string, number>

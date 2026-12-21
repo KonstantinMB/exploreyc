@@ -1281,7 +1281,7 @@ class DatabasePostgres:
             return {
                 "total_similar": 0,
                 "market_indicator": "green",
-                "market_analysis": "No similar companies found in YC portfolio. First mover advantage!",
+                "market_analysis": "No similar companies found in the startup database. First mover advantage!",
                 "industry_breakdown": {},
                 "batch_timeline": [],
                 "market_size_percentage": 0
@@ -1320,12 +1320,12 @@ class DatabasePostgres:
         # Sort batches chronologically (most recent first)
         batch_timeline = [{"batch": batch, "count": count} for batch, count in sorted(batch_counts.items(), reverse=True)]
 
-        # Market size percentage (compared to total YC portfolio)
+        # Market size percentage (compared to total startup database)
         with self.get_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute("SELECT COUNT(*) FROM companies WHERE source = 'yc'")
-                total_yc_companies = cur.fetchone()[0]
-                market_size_percentage = round((total_similar / total_yc_companies * 100), 2) if total_yc_companies > 0 else 0
+                cur.execute("SELECT COUNT(*) FROM companies")
+                total_companies = cur.fetchone()[0]
+                market_size_percentage = round((total_similar / total_companies * 100), 2) if total_companies > 0 else 0
 
         return {
             "total_similar": total_similar,
@@ -3186,6 +3186,7 @@ class DatabasePostgres:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute(
                     """SELECT c.id, c.name, c.slug,
+                              COALESCE(c.source, 'yc') AS source,
                               c.latitude AS lat, c.longitude AS lng,
                               c.batch, c.industry, c.is_hiring, c.team_size,
                               c.top_company, c.all_locations,

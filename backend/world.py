@@ -714,9 +714,10 @@ SEED_COLUMNS = (
     "logo",       # "" = none; SEED_LOGO_FOLD + tail = logo_prefix + tail; else whole URL
     "team_size",  # -1 = unknown (0 is a real, distinct value in the data)
     "flags",      # bitfield: SEED_FLAG_HIRING | SEED_FLAG_TOP_COMPANY
+    "source",     # index into seeds.sources, -1 = none
 )
 
-SEED_WIRE_VERSION = 1
+SEED_WIRE_VERSION = 2
 SEED_COORD_DECIMALS = 4
 SEED_FLAG_HIRING = 1
 SEED_FLAG_TOP_COMPANY = 2
@@ -780,6 +781,24 @@ def _common_logo_prefix(urls) -> str:
     return prefix if hits >= 2 else ""
 
 
+def _interleave_seed_sources(companies: list) -> list:
+    """Round-robin rows by source so the World directory leads with all mapped sources."""
+    buckets: dict[str, list] = {}
+    for c in companies:
+        src = c.get("source") or "yc"
+        buckets.setdefault(src, []).append(c)
+    if len(buckets) <= 1:
+        return companies
+    out = []
+    keys = sorted(buckets)
+    max_len = max(len(buckets[k]) for k in keys)
+    for idx in range(max_len):
+        for k in keys:
+            if idx < len(buckets[k]):
+                out.append(buckets[k][idx])
+    return out
+
+
 def _encode_seed_layer(companies: list) -> dict:
     """Serialize seed pins to the columnar shape documented above.
 
@@ -787,8 +806,9 @@ def _encode_seed_layer(companies: list) -> dict:
     one row out. There is no cap, no sampling and no truncation here — if this
     ever needs to ship fewer pins that has to be a visible, deliberate product
     decision, not a quiet slice()."""
+    companies = _interleave_seed_sources(companies)
     prefix = _common_logo_prefix(c.get("logo_url") for c in companies)
-    batches, industries, locations = _Interner(), _Interner(), _Interner()
+    batches, industries, locations, sources = _Interner(), _Interner(), _Interner(), _Interner()
 
     rows = []
     for c in companies:
@@ -812,6 +832,7 @@ def _encode_seed_layer(companies: list) -> dict:
             logo,
             int(team_size) if team_size is not None else -1,
             flags,
+            sources.index(c.get("source") or "yc"),
         ])
 
     return {
@@ -820,6 +841,7 @@ def _encode_seed_layer(companies: list) -> dict:
         "batches": batches.values,
         "industries": industries.values,
         "locations": locations.values,
+        "sources": sources.values,
         "logo_prefix": prefix,
         "rows": rows,
     }
@@ -835,6 +857,7 @@ def _company_brief(row: Optional[dict]) -> Optional[dict]:
     return {
         "slug": row["slug"],
         "name": row["name"],
+        "source": row.get("source") or "yc",
         "logo_url": row.get("logo_url") or None,
         "batch": row.get("batch") or None,
         "one_liner": row.get("one_liner") or None,

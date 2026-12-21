@@ -1,43 +1,52 @@
-# ExploreYC
+# ExploreYC — Free Open-Source YC Data & Multi-Source Startup Intelligence
 
-> ExploreYC is the startup intelligence platform for humans and AI agents.
-> Search 29,000+ startups across Y Combinator, a16z (Andreessen Horowitz),
-> Product Hunt and Hacker News via the web database, the interactive 3D globe
-> (ExploreYC World), the Bloomberg-style Startup Terminal, the REST API, or the
-> hosted MCP server for Claude and ChatGPT.
+> ExploreYC is the free, open-source startup intelligence platform for humans and AI agents.
+> Search 29,000+ startups across Y Combinator (YC data), Andreessen Horowitz (a16z), a16z Speedrun,
+> Antler, 20VC, Techstars, Product Hunt and Hacker News via the web database, the interactive
+> 3D globe (ExploreYC World), the Startup Terminal, the REST API, or the hosted MCP server
+> for Claude, ChatGPT, Cursor, and VS Code.
+> Open-source MIT repository: https://github.com/KonstantinMB/exploreyc
 
 ## What it is
-- A filterable database of 29,000+ startups with funding, batch, industry, country, team size, hiring status and founders.
-- ExploreYC World: an interactive 3D globe of mapped startups where founders can feature their company.
-- Startup Terminal: a high-density watchlist and change-monitoring console for tracking startups.
-- Public MCP server at https://api.exploreyc.com/mcp for Claude and ChatGPT (read-only, organic results unaffected by paid placements).
+- Free, searchable startup & YC data explorer: 29,000+ companies with batch, cohort, funding, industry, country, team size, hiring status and founders.
+- Open-source project released under the MIT license (https://github.com/KonstantinMB/exploreyc).
+- ExploreYC World (https://exploreyc.com/world): interactive 3D globe of mapped startups across YC, Antler, Speedrun, Techstars, Product Hunt & Hacker News, plus featured founder listings.
+- Startup Terminal (https://exploreyc.com/terminal): Bloomberg-style watchlist and live change-signal console for tracking hiring, team size, status, and funding updates.
+- Side-by-side startup comparison (https://exploreyc.com/compare): compare funding, team size, cohort, hiring status and HQ across startups.
+- Public MCP server at https://api.exploreyc.com/mcp for Claude, ChatGPT, Cursor and VS Code (read-only, organic results unaffected by paid placements).
 - Public REST API at https://api.exploreyc.com/api/v1 with free tier (5 req/day) and Pro/Max plans.
 
 ## Key facts
-- Sources: Y Combinator, Hacker News, Andreessen Horowitz / a16z portfolio, Product Hunt.
+- Sources: Y Combinator (`yc`), Andreessen Horowitz (`a16z`), a16z Speedrun (`speedrun`), Antler (`antler`), 20VC (`20vc`), Techstars (`techstars`), Product Hunt (`producthunt`), Hacker News (`hackernews`).
+- Open-source GitHub repo: https://github.com/KonstantinMB/exploreyc (MIT License).
 - MCP endpoint: https://api.exploreyc.com/mcp (Streamable HTTP, no API key required for public read-only research tools).
 - REST API base URL: https://api.exploreyc.com/api/v1 (Bearer eyc_live_...).
-- Semantic search and competitor discovery across all sources.
+- Semantic competitor search and startup idea validation across all sources.
 
 ## Main pages
 - Home & discovery search: https://exploreyc.com/
-- Companies database: https://exploreyc.com/database
-- ExploreYC World (3D globe): https://exploreyc.com/world
+- Startup & YC data explorer: https://exploreyc.com/database
+- ExploreYC World (3D startup globe): https://exploreyc.com/world
 - Startup Terminal (watchlist & signals): https://exploreyc.com/terminal
-- MCP setup (Claude & ChatGPT): https://exploreyc.com/mcp
-- API reference: https://exploreyc.com/api-docs
-- Insights & analytics: https://exploreyc.com/analytics
+- Compare startups: https://exploreyc.com/compare
+- MCP setup (Claude, ChatGPT, Cursor, VS Code): https://exploreyc.com/mcp
+- Free REST API reference: https://exploreyc.com/api-docs
+- Analytics & batch insights: https://exploreyc.com/analytics and https://exploreyc.com/analytics/batches
+- Startup hiring board & analytics: https://exploreyc.com/hiring and https://exploreyc.com/hiring/analytics
+- Funding leaderboard: https://exploreyc.com/funding
+- YC founder leaderboards: https://exploreyc.com/founders and https://exploreyc.com/founders/leaderboard
+- Free tools (Idea Validator & Success Predictor): https://exploreyc.com/tools, https://exploreyc.com/validator, https://exploreyc.com/success-predictor
 - Pricing & sponsorships: https://exploreyc.com/pricing and https://exploreyc.com/advertise
 
 ## MCP tools (https://api.exploreyc.com/mcp)
 - search, fetch, search_companies, get_company, find_competitors, search_founders, get_hiring_companies, get_batch_insights, compare_companies, get_market_landscape, explore_map
 
 ## Key API endpoints (base: https://api.exploreyc.com/api/v1)
-- GET /companies — list & filter companies (source=yc|a16z|producthunt|hackernews|all, batch, industry, country, is_hiring, limit)
+- GET /companies — list & filter companies (source=all|yc|a16z|speedrun|antler|20vc|producthunt|hackernews|techstars, batch, industry, country, is_hiring, limit)
 - GET /companies/{id} — a single company by id
 - GET /companies/slug/{slug} — a single company by slug
 - GET /search?q= — full-text company search
-- GET /stats — portfolio statistics
+- GET /stats — database & source statistics
 - GET /sources — available data sources
 - GET /batches, /industries, /countries — metadata
 - GET /map — geo-located companies

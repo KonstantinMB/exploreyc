@@ -83,7 +83,7 @@ export function ResearchHubPage() {
     <>
       <Helmet>
         <title>Research Hub - Explore Company Intelligence</title>
-        <meta name="description" content="Explore research on YC companies. Discover what others are researching." />
+        <meta name="description" content="Explore AI research across thousands of startups. Discover what others are researching." />
       </Helmet>
 
       <div className="bg-background font-sans">

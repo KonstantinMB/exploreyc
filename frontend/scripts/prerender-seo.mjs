@@ -1,19 +1,14 @@
 /**
- * Build-time per-route SEO prerender.
+ * Build-time per-route SEO, AEO & GEO prerender.
  *
- * The app is a client-rendered SPA, so non-JS crawlers and AI bots (GPTBot,
- * PerplexityBot, ClaudeBot, Bing) only ever see the static index.html. This
- * script runs after `vite build` and writes a static `dist/<route>/index.html`
- * for each SEO-important page with that page's real <title>, description,
- * canonical, Open Graph/Twitter tags and JSON-LD baked into the <head>.
- *
- * Vercel serves these static files for their paths; the catch-all rewrite in
- * vercel.json only falls back to the SPA index.html for routes without a file.
- * The React app still hydrates and takes over normally on all of them.
- *
- * NOTE: keep the /api-docs and /database entries in sync with the in-page
- * <Helmet> tags in ApiDocsPage.tsx / DatabasePage.tsx, and the FAQ in sync with
- * src/components/HomeFaq.tsx.
+ * Non-JS crawlers and AI search bots (GPTBot, OAI-SearchBot, PerplexityBot,
+ * ClaudeBot, Bingbot) read static HTML before or without running JS. This script
+ * writes `dist/<route>/index.html` (and enriches `dist/index.html`) with:
+ *   1. Exact <title>, <meta name="description">, canonical, OG/Twitter tags
+ *   2. BreadcrumbList + page-specific JSON-LD schema
+ *   3. Clean semantic SSR HTML inside `<div id="root">` (H1, citable factual
+ *      summary, data sources table/list, navigation links, and FAQ on `/`),
+ *      which React cleanly replaces on client mount (`createRoot().render()`).
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -21,34 +16,110 @@ import { fileURLToPath } from 'node:url';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const ORIGIN = 'https://exploreyc.com';
+const REPO = 'https://github.com/KonstantinMB/exploreyc';
+
+const FAQS = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'faqs.json'), 'utf8'),
+);
 
 function escAttr(s) {
   return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// Replace a whole <meta ...> / <link ...> tag matched by an attribute, with a clean version.
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function setMetaByName(html, name, content) {
   const re = new RegExp(`<meta\\b[^>]*\\bname="${name}"[^>]*>`, 'i');
   return html.replace(re, `<meta name="${name}" content="${escAttr(content)}">`);
 }
+
 function setMetaByProp(html, prop, content) {
   const re = new RegExp(`<meta\\b[^>]*\\bproperty="${prop}"[^>]*>`, 'i');
   return html.replace(re, `<meta property="${prop}" content="${escAttr(content)}">`);
 }
+
 function setTitle(html, title) {
   return html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escAttr(title)}</title>`);
 }
+
 function setCanonical(html, url) {
   const re = /<link\b[^>]*\brel="canonical"[^>]*>/i;
   const tag = `<link rel="canonical" href="${escAttr(url)}">`;
   return re.test(html) ? html.replace(re, tag) : html.replace('</head>', `    ${tag}\n  </head>`);
 }
+
 function appendJsonLd(html, obj) {
   const tag = `<script type="application/ld+json">${JSON.stringify(obj)}</script>`;
   return html.replace('</head>', `    ${tag}\n  </head>`);
 }
 
-function applyMeta(html, m) {
+function breadcrumbJsonLd(path, name) {
+  if (path === '/') return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'ExploreYC', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name, item: `${ORIGIN}${path}` },
+    ],
+  };
+}
+
+function injectRootShell(html, route, includeFaqs = false) {
+  const navLinks = [
+    ['/', 'Home'],
+    ['/database', 'Startup Database (YC Data & All Sources)'],
+    ['/world', 'ExploreYC World (3D Globe)'],
+    ['/terminal', 'Startup Terminal'],
+    ['/compare', 'Compare Startups'],
+    ['/analytics', 'Analytics & Insights'],
+    ['/analytics/batches', 'YC Batch Analytics'],
+    ['/funding', 'Funding Leaderboard'],
+    ['/hiring', 'Hiring Board'],
+    ['/tools', 'Founder Tools'],
+    ['/validator', 'Idea Validator'],
+    ['/api-docs', 'REST API Docs'],
+    ['/mcp', 'MCP Server (Claude & ChatGPT)'],
+    ['/pricing', 'Pricing'],
+  ]
+    .map(([href, label]) => `<li><a href="${href}">${escHtml(label)}</a></li>`)
+    .join('');
+
+  const faqHtml = includeFaqs
+    ? `<section aria-label="Frequently Asked Questions"><h2>FAQ — YC Data, Startup Database &amp; Free API</h2>${FAQS.map(
+        ({ q, a }) => `<article><h3>${escHtml(q)}</h3><p>${escHtml(a)}</p></article>`,
+      ).join('')}</section>`
+    : '';
+
+  const shell = `<main style="max-width:58rem;margin:0 auto;padding:2rem 1rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6">
+  <header>
+    <h1>${escHtml(route.h1 || route.title)}</h1>
+    <p>${escHtml(route.summary || route.description)}</p>
+  </header>
+  ${route.details ? `<section><p>${escHtml(route.details)}</p></section>` : ''}
+  <section aria-label="Indexed data sources">
+    <h2>Data sources indexed on ExploreYC</h2>
+    <ul>
+      <li><strong>Y Combinator (YC Data):</strong> Full batch directory, funding, team size, founders, hiring and geo locations.</li>
+      <li><strong>Andreessen Horowitz (a16z) &amp; a16z Speedrun:</strong> Portfolio companies, stages, sectors and exits.</li>
+      <li><strong>Antler, 20VC &amp; Techstars:</strong> Global early-stage cohorts and regional hubs.</li>
+      <li><strong>Product Hunt &amp; Hacker News:</strong> Launches, maker visibility and community startups.</li>
+    </ul>
+  </section>
+  ${faqHtml}
+  <nav aria-label="ExploreYC Directory"><h2>Explore ExploreYC</h2><ul>${navLinks}</ul></nav>
+  <footer>
+    <p>Free and open-source (MIT license): <a href="${REPO}">${REPO}</a> · REST API: <a href="https://api.exploreyc.com/api/v1/companies">api.exploreyc.com/api/v1</a> · MCP: <a href="${ORIGIN}/mcp">${ORIGIN}/mcp</a></p>
+  </footer>
+</main>`;
+
+  return html.replace('<div id="root"></div>', `<div id="root">${shell}</div>`);
+}
+
+function applyMeta(baseHtml, m) {
+  let html = baseHtml;
   const url = `${ORIGIN}${m.path}`;
   html = setTitle(html, m.title);
   html = setMetaByName(html, 'description', m.description);
@@ -59,53 +130,42 @@ function applyMeta(html, m) {
   html = setMetaByName(html, 'twitter:title', m.ogTitle || m.title);
   html = setMetaByName(html, 'twitter:description', m.ogDescription || m.description);
   html = setMetaByName(html, 'twitter:url', url);
-  // Crawlers never run the SPA, so a route wanting its own card must set it here.
   if (m.ogImage) {
     const img = m.ogImage.startsWith('http') ? m.ogImage : `${ORIGIN}${m.ogImage}`;
     html = setMetaByProp(html, 'og:image', img);
     html = setMetaByName(html, 'twitter:image', img);
     if (m.ogImageAlt) html = setMetaByProp(html, 'og:image:alt', m.ogImageAlt);
   }
+  const bc = breadcrumbJsonLd(m.path, m.h1 || m.title);
+  if (bc) html = appendJsonLd(html, bc);
   if (m.jsonLd) html = appendJsonLd(html, m.jsonLd);
+  html = injectRootShell(html, m, false);
   return html;
 }
 
+const ALL_SOURCES_STR = 'Y Combinator, a16z, a16z Speedrun, Antler, 20VC, Product Hunt, Hacker News & Techstars';
+
 const ROUTES = [
   {
-    path: '/api-docs',
-    title: 'Y Combinator, a16z & Product Hunt data API — Free REST API | ExploreYC',
-    description:
-      'Free, open-source REST API for Y Combinator, a16z and Product Hunt company data. Endpoints for companies, search, stats, batches and maps — JSON over HTTPS with API-key auth.',
-    ogTitle: 'Free API for Y Combinator, a16z & Product Hunt data — ExploreYC',
-    ogDescription:
-      'Public REST API over YC, a16z, Product Hunt & Hacker News company data. JSON, API-key auth, free tier.',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'SoftwareApplication',
-      name: 'ExploreYC API',
-      applicationCategory: 'DeveloperApplication',
-      operatingSystem: 'Any',
-      url: `${ORIGIN}/api-docs`,
-      description:
-        'Free, open-source REST API for startup data across Y Combinator, a16z, Product Hunt and Hacker News. Companies, search, stats, batches, industries, countries and maps — JSON over HTTPS with API-key authentication.',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    },
-  },
-  {
     path: '/database',
-    title: 'Startup database — Y Combinator, a16z & Product Hunt companies | ExploreYC',
+    h1: 'Startup Database — Free YC Data & Multi-Source Company Directory',
+    title: 'Startup Database — Free YC Data, a16z, Antler, 20VC & Product Hunt | ExploreYC',
     description:
-      'Searchable database of 29,000+ startups from Y Combinator, a16z, Product Hunt & Hacker News — filter by batch, industry, country, funding & hiring. Free API & MCP available.',
+      `Searchable, free open-source database of 29,000+ startups and YC data across ${ALL_SOURCES_STR}. Filter by source, batch, industry, country, funding & hiring.`,
+    summary:
+      `ExploreYC Database aggregates over 29,000 startup records across ${ALL_SOURCES_STR}. Search founders, industries, funding totals, hiring status, and batch cohorts for free or pull structured JSON via the open-source API.`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'Dataset',
-      name: 'ExploreYC startup company database',
+      name: 'ExploreYC YC Data & Multi-Source Startup Database',
+      alternateName: ['YC Data', 'Y Combinator Startup Dataset', 'ExploreYC Company Database'],
       description:
-        'A database of 29,000+ startups from Y Combinator, a16z (Andreessen Horowitz), Product Hunt and Hacker News, with company name, batch, industry, country, team size, hiring status, founders and funding. Available via REST API and MCP.',
+        `A free, open-source dataset of 29,000+ startups from ${ALL_SOURCES_STR}, with company name, batch, industry, country, team size, hiring status, founders and funding.`,
       url: `${ORIGIN}/database`,
-      keywords: ['Y Combinator', 'a16z', 'Product Hunt', 'Hacker News', 'startups', 'company data', 'API', 'MCP'],
-      creator: { '@type': 'Organization', name: 'ExploreYC', url: `${ORIGIN}/` },
+      license: 'https://opensource.org/licenses/MIT',
       isAccessibleForFree: true,
+      keywords: ['YC data', 'Y Combinator dataset', 'a16z', 'Speedrun', 'Antler', '20VC', 'Product Hunt', 'Hacker News', 'startups', 'open source API'],
+      creator: { '@type': 'Organization', name: 'ExploreYC', url: `${ORIGIN}/` },
       distribution: {
         '@type': 'DataDownload',
         encodingFormat: 'application/json',
@@ -114,15 +174,41 @@ const ROUTES = [
     },
   },
   {
-    path: '/world',
-    title: 'ExploreYC World — interactive 3D map of startups, claim your plot',
+    path: '/api-docs',
+    h1: 'ExploreYC Free REST API — YC Data & Startup Datasets',
+    title: 'Free YC Data & Startup REST API — JSON over HTTPS (Open Source) | ExploreYC',
     description:
-      'An interactive map of 29,000+ startups from YC, a16z, Product Hunt & Hacker News on a 3D globe — density hotspots, batch timeline and hub tours. Claim a permanent plot for your startup from $5 to boost discovery and founder visibility.',
-    ogTitle: 'ExploreYC World — the interactive startup map, and a plot of your own',
+      `Free, open-source REST API for YC data and startup intelligence across ${ALL_SOURCES_STR}. Endpoints for companies, search, stats, batches and maps.`,
+    ogTitle: 'Free YC Data & Multi-Source Startup REST API | ExploreYC',
     ogDescription:
-      'Every YC, a16z and Product Hunt startup on one 3D globe. Claim a permanent pin from $5 for startup discovery and founder visibility.',
+      `Public REST API over ${ALL_SOURCES_STR} company data. JSON over HTTPS, API-key auth, free tier, MIT open source.`,
+    summary:
+      `Pull structured JSON for 29,000+ startups across ${ALL_SOURCES_STR} without writing web scrapers. Includes full-text search, source/batch/industry filters, founder leaderboards, and geocoded map coordinates.`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'ExploreYC API',
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Any',
+      url: `${ORIGIN}/api-docs`,
+      description:
+        `Free, open-source REST API for startup data across ${ALL_SOURCES_STR}. Companies, search, stats, batches, industries, countries and maps.`,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+  },
+  {
+    path: '/world',
+    h1: 'ExploreYC World — Interactive 3D Startup Globe',
+    title: 'ExploreYC World — Interactive 3D Map of Global Startups | ExploreYC',
+    description:
+      `Interactive 3D globe mapping startups from ${ALL_SOURCES_STR} — density hotspots, source & industry filters, hiring overlay, and startup spotlight placements.`,
+    ogTitle: 'ExploreYC World — Interactive 3D Startup Map',
+    ogDescription:
+      `Explore startups from YC, Antler, Speedrun, Techstars, Product Hunt & Hacker News on one 3D globe. Feature your startup from $5.`,
     ogImage: '/og-world.png',
-    ogImageAlt: 'ExploreYC World — an interactive 3D globe of startups for discovery and founder visibility',
+    ogImageAlt: 'ExploreYC World — an interactive 3D globe of global startups',
+    summary:
+      `Explore thousands of geolocated startups across ${ALL_SOURCES_STR} on an interactive 3D globe. Filter pins by data source, cohort, industry, and hiring status, or spotlight your company in any country.`,
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
@@ -131,99 +217,194 @@ const ROUTES = [
       operatingSystem: 'Any',
       url: `${ORIGIN}/world`,
       description:
-        'An interactive 3D globe of 29,000+ startups from Y Combinator, a16z, Product Hunt and Hacker News, with density hotspots, a batch timeline and tours of the top startup hubs. Companies can claim a permanent named plot at real coordinates from $5.',
-      keywords: [
-        'interactive map',
-        'startup map',
-        '3D globe',
-        'density hotspots',
-        'batch timeline',
-        'hub tours',
-        'Y Combinator',
-        'a16z',
-        'Product Hunt',
-      ],
+        `Interactive 3D globe of mapped startups across ${ALL_SOURCES_STR}, with source/industry/hiring filters and country leaderboards.`,
+      keywords: ['startup map', '3D globe', 'YC data map', 'Antler startups', 'Speedrun', 'startup hubs'],
       offers: { '@type': 'Offer', price: '5', priceCurrency: 'USD' },
     },
   },
   {
-    path: '/analytics',
-    title: 'Y Combinator analytics — batches, industries & hiring trends | ExploreYC',
+    path: '/mcp',
+    h1: 'ExploreYC MCP Server for Claude, ChatGPT, Cursor & VS Code',
+    title: 'ExploreYC MCP — Startup Data & YC Data for Claude & ChatGPT | ExploreYC',
     description:
-      'Charts and analytics on Y Combinator and a16z: batches over time, top industries, geography and hiring trends across 29,000+ startups.',
+      `Connect Claude, ChatGPT, Cursor and VS Code to 29,000+ startups via the free hosted ExploreYC MCP server at api.exploreyc.com/mcp. 11 read-only research tools.`,
+    ogTitle: 'ExploreYC MCP Server for Claude, ChatGPT & Cursor',
+    ogDescription:
+      `Connect your AI assistant to 29,000+ startups across ${ALL_SOURCES_STR} via Streamable HTTP MCP.`,
+    summary:
+      `Query live YC data and multi-source startup intelligence directly inside Claude, ChatGPT, Cursor, or VS Code using Streamable HTTP at https://api.exploreyc.com/mcp with zero API key required for public tools.`,
   },
   {
-    path: '/mcp',
-    title: 'ExploreYC MCP for Claude and ChatGPT | ExploreYC',
+    path: '/analytics',
+    h1: 'Startup Database Analytics — Industries, Geography, Cohorts & Hiring',
+    title: 'Startup Analytics & YC Data Trends — Industries, Cohorts & Hiring | ExploreYC',
     description:
-      'Connect Claude, ChatGPT, and other AI assistants to 29,000+ startups via the ExploreYC MCP server. 11 research tools over Streamable HTTP with no API key required.',
-    ogTitle: 'ExploreYC MCP server for Claude and ChatGPT',
-    ogDescription:
-      'Connect your AI assistant to 29,000+ startups from YC, a16z, Product Hunt & Hacker News via Streamable HTTP MCP.',
+      `Charts, distributions and benchmarks across 29,000+ startups from ${ALL_SOURCES_STR}: active statuses, sectors, countries, batches and hiring trends.`,
+    summary:
+      `Analyze sector breakdown, geographic concentration, Y Combinator batch growth, company status ratios, and active hiring demand across the multi-source startup database.`,
+  },
+  {
+    path: '/analytics/batches',
+    h1: 'Y Combinator Batch Analytics — Cohort Trends from S05 to Today',
+    title: 'YC Batch Analytics — Cohort Size, Sectors & Hiring Trends | ExploreYC',
+    description:
+      'Compare every Y Combinator batch chronologically: cohort size, AI & B2B sector share, active hiring rate, and top hubs.',
+    summary:
+      'Full chronological analytics across 45+ Y Combinator cohorts, tracking startup volume, industry shifts, team size distribution, and hiring velocity.',
   },
   {
     path: '/terminal',
-    title: 'Startup Terminal — watchlist & live company signals | ExploreYC',
+    h1: 'Startup Terminal — Bloomberg-Style Watchlist & Live Signals',
+    title: 'Startup Terminal — Watchlist & Live Startup Signals | ExploreYC',
     description:
-      'Screen 29,000+ startups, maintain a watchlist, and spot live hiring, team size, status, and funding changes in Startup Terminal.',
+      `Screen 29,000+ startups across ${ALL_SOURCES_STR}, monitor your watchlist, and spot live hiring, team size, status, and funding changes.`,
+    summary:
+      'High-density screening console built for founders, operators, and investors to track startups across all indexed sources with keyboard shortcuts and real-time diff alerts.',
+  },
+  {
+    path: '/compare',
+    h1: 'Compare Startups Side by Side',
+    title: 'Compare Startups Side by Side — Funding, Team & Hiring | ExploreYC',
+    description:
+      `Compare startups side by side across ${ALL_SOURCES_STR} — funding, team size, hiring status, cohort, and HQ location.`,
+    summary:
+      'Side-by-side comparison matrix for any startups in ExploreYC, covering funding raised, headcount, hiring status, cohort history, and headquarters.',
   },
   {
     path: '/pricing',
-    title: 'Pricing — ExploreYC API plans & free tools | ExploreYC',
+    h1: 'ExploreYC Pricing — Free Data Explorer, MCP & API Plans',
+    title: 'Pricing — Free YC Data, MCP Access & API Quotas | ExploreYC',
     description:
-      'Explore 29,000+ startups, Terminal monitoring, and the public MCP connector for free. Upgrade for higher daily REST API quotas (Free 5/day, Pro $50/mo, Max $500/mo).',
+      'Browse 29,000+ startups, Terminal monitoring, World globe, and the public MCP connector for free. Upgrade only if you need higher daily REST API volume.',
+    summary:
+      'Web search, AI tools, World globe, and public MCP are free. Developer REST API tiers start at $0/month (5 requests/day) with Pro ($50/mo) and Max ($500/mo) options.',
   },
   {
     path: '/advertise',
-    title: 'Advertise on ExploreYC — sponsorships & World listings',
+    h1: 'Advertise on ExploreYC — Native Sponsor Placements & World Listings',
+    title: 'Advertise on ExploreYC — Reach Founders & Developers | ExploreYC',
     description:
-      'Reach founders, researchers, and developers with native sponsor placements across Homepage, Database, Company profiles, API docs, and World.',
+      'Sponsor placements across ExploreYC Homepage, Startup Database, Company profiles, REST API docs, and World country leaderboards.',
+    summary:
+      'Put dev tools, infrastructure, AI platforms, and early-stage products in front of founders, engineers, and investors researching startups on ExploreYC.',
   },
   {
     path: '/hiring',
-    title: "YC startup jobs — who's hiring across Y Combinator | ExploreYC",
+    h1: 'Startup Hiring Board — Open Roles & Hiring Companies',
+    title: 'Startup Hiring Board — Live Jobs & Hiring Startups | ExploreYC',
     description:
-      'Open roles across Y Combinator companies that are actively hiring, refreshed daily. Browse YC startup jobs by role and company.',
+      'Browse open engineering, product, and GTM jobs alongside hiring startups across our database. Filter by role, salary, remote status, cohort and location.',
+    summary:
+      'Live startup job openings and actively hiring companies across engineering, product, design, operations, and growth — updated daily.',
   },
   {
-    path: '/founders',
-    title: 'For founders — PG essays & daily YC updates | ExploreYC',
+    path: '/hiring/analytics',
+    h1: 'Startup Hiring & Salary Market Analytics',
+    title: 'Startup Hiring Analytics — Salary Benchmarks & Open Role Trends | ExploreYC',
     description:
-      'Paul Graham essays, daily Y Combinator updates and founder resources — everything a startup founder actually reads, in one place.',
-  },
-  {
-    path: '/tools',
-    title: 'Founder tools — startup idea validator & success predictor | ExploreYC',
-    description:
-      'Free founder tools built on YC + a16z data: startup idea validator, success predictor, batch wrapped and a fundraising tracker.',
+      'Real-time compensation benchmarks, remote vs. on-site ratios, and hiring demand across venture-backed startups.',
+    summary:
+      'Data-backed hiring analytics showing salary bands, top hiring roles, remote share, and fastest-hiring startup sectors.',
   },
   {
     path: '/funding',
-    title: 'Startup funding data — Y Combinator & a16z rounds | ExploreYC',
+    h1: 'Startup Funding Leaderboard — Top Funded Startups & Investors',
+    title: 'Startup Funding Leaderboard — Top Funded Companies & Rounds | ExploreYC',
     description:
-      'Funding data across Y Combinator and a16z portfolio companies — total raised, last round and top-funded startups. Free API available.',
+      'Interactive ranking and investor network graph of top funded startups by total capital raised, last round stage, and valuation signals.',
+    summary:
+      'Explore top funded startups, total capital raised, round stages, and co-investor networks in an interactive leaderboard.',
+  },
+  {
+    path: '/founders',
+    h1: 'For Founders — Paul Graham Essays, YC News & Accelerator Updates',
+    title: 'For Founders — PG Essays & Startup Resources | ExploreYC',
+    description:
+      'Curated startup founder reading room featuring Paul Graham essays, live Y Combinator updates, and founder leaderboards.',
+    summary:
+      'Founder library bringing together canonical startup essays, live accelerator updates, and links to top Y Combinator alumni leaderboards.',
+  },
+  {
+    path: '/founders/leaderboard',
+    h1: 'Y Combinator Founder Leaderboards',
+    title: 'Founder Leaderboards — Top YC Founders by Funding & Exits | ExploreYC',
+    description:
+      'Ranked leaderboards of Y Combinator founders — serial builders, most funded founders, biggest exits, and unicorn creators.',
+    summary:
+      'Discover Y Combinator alumni ranked across serial company counts, aggregate capital raised, acquisitions, IPOs, and unicorn companies built.',
+  },
+  {
+    path: '/tools',
+    h1: 'Free Startup Tools — Idea Validator, Predictor, Compare & Funding',
+    title: 'Free Startup Tools — Idea Validator & Success Predictor | ExploreYC',
+    description:
+      `Free tools powered by multi-source startup intelligence (${ALL_SOURCES_STR}): AI idea validator, success predictor, funding tracker, and batch wrapped.`,
+    summary:
+      'Suite of free research tools using semantic embeddings and live portfolio data to benchmark startup ideas, analyze competition, and explore funding.',
+  },
+  {
+    path: '/validator',
+    h1: 'Startup Idea Validator — Semantic Competitor Search Across 29,000+ Startups',
+    title: 'Startup Idea Validator — Check Competitors Across Startups | ExploreYC',
+    description:
+      `Check if your startup idea already exists across ${ALL_SOURCES_STR} using AI semantic similarity search. Instant market crowding & sector breakdown.`,
+    summary:
+      'Enter any startup concept to match against 29,000+ existing startups using semantic vector search, surfacing competitors, cohort timelines, and sector concentration.',
+  },
+  {
+    path: '/success-predictor',
+    h1: 'Startup Success Predictor',
+    title: 'Startup Success Predictor — AI Market & Benchmark Scoring | ExploreYC',
+    description:
+      'Benchmark your startup concept and team profile against historical startup cohorts across our multi-source company database.',
+    summary:
+      'Evaluate market crowding, idea novelty, and team execution signals against thousands of venture-backed startups.',
+  },
+  {
+    path: '/research-hub',
+    h1: 'AI Startup Research Hub',
+    title: 'Startup Research Hub — Shared AI Briefs & Market Deep Dives | ExploreYC',
+    description:
+      'Browse AI-assisted deep research memos, competitive landscapes, and recent market lookups generated on ExploreYC.',
+    summary:
+      'Public archive of AI-assisted startup intelligence briefs covering competitors, product positioning, traction, and recent news.',
+  },
+  {
+    path: '/roadmap',
+    h1: 'ExploreYC Product Roadmap — Open-Source Startup Intelligence',
+    title: 'Product Roadmap — ExploreYC Open-Source Startup Platform',
+    description:
+      'Public roadmap for ExploreYC — multi-source scrapers, World 3D globe, MCP integrations, Terminal alerts, and open-source API.',
+    summary:
+      'See shipped milestones and upcoming features for the MIT-licensed open-source ExploreYC startup intelligence platform.',
   },
 ];
-
-// FAQ — read from the same src/data/faqs.json that HomeFaq.tsx renders, so the
-// static JSON-LD can never drift from the visible answers. Injected into the
-// homepage <head> as FAQPage structured data so non-JS AI bots get them too.
-const FAQS = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'faqs.json'), 'utf8'),
-);
 
 function main() {
   const base = readFileSync(join(DIST, 'index.html'), 'utf8');
 
-  // Homepage: add FAQPage JSON-LD to the static head.
+  // Homepage: bake FAQPage JSON-LD + semantic SSR body inside #root for bots
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: FAQS.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    mainEntity: FAQS.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
   };
-  writeFileSync(join(DIST, 'index.html'), appendJsonLd(base, faqSchema));
+  const homeRoute = {
+    path: '/',
+    h1: 'ExploreYC — Free YC Data, Open-Source Startup Database, REST API & MCP',
+    summary:
+      `ExploreYC is a free, open-source (MIT) platform for exploring YC data and 29,000+ startups across ${ALL_SOURCES_STR}. Search founders, batches, funding, hiring roles, and geographic hubs in the web database, Terminal, REST API, or MCP server for Claude and ChatGPT.`,
+    details:
+      `Looking for YC data or a unified venture startup dataset? Browse every Y Combinator cohort from S05 to today alongside a16z, a16z Speedrun, Antler, 20VC, Techstars, Product Hunt, and Hacker News without paywalls or mandatory signup.`,
+  };
+  let homeHtml = appendJsonLd(base, faqSchema);
+  homeHtml = injectRootShell(homeHtml, homeRoute, true);
+  writeFileSync(join(DIST, 'index.html'), homeHtml);
 
-  // Per-route static HTML with baked-in head.
   let count = 0;
   for (const m of ROUTES) {
     const html = applyMeta(base, m);
@@ -232,7 +413,7 @@ function main() {
     writeFileSync(join(dir, 'index.html'), html);
     count++;
   }
-  console.log(`prerender-seo: wrote ${count} route HTML files + homepage FAQ schema`);
+  console.log(`prerender-seo: wrote ${count} route HTML files + homepage SSR shell & FAQ schema`);
 }
 
 main();

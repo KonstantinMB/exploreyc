@@ -124,7 +124,7 @@ export function CompanyIntelligencePage() {
             </Link>
           </div>
           <p className="text-sm text-muted-foreground">
-            Get real-time research, news, and market intelligence for any YC company
+            Get real-time research, news, and market intelligence for any startup
           </p>
         </motion.div>
 

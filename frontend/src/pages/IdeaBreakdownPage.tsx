@@ -178,7 +178,7 @@ export function IdeaBreakdownPage() {
               <Stat
                 icon={<TrendingUp className="h-4 w-4" />}
                 value={`${answer.market_size_percentage}%`}
-                label="of YC portfolio"
+                label="of database"
               />
               <Stat
                 icon={<TrendingUp className="h-4 w-4" />}

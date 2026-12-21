@@ -26,7 +26,9 @@ from company_cache import CompanyCache
 SITE = "https://exploreyc.com"
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 CompanyId = Annotated[str, Field(pattern=r"^[0-9]{1,19}$")]
-Source = Literal["all", "yc", "a16z", "producthunt", "hackernews", "techstars"]
+Source = Literal[
+    "all", "yc", "a16z", "speedrun", "antler", "20vc", "producthunt", "hackernews", "techstars"
+]
 Limit = Annotated[int, Field(ge=1, le=20, strict=True)]
 READ_ONLY = ToolAnnotations(
     readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,

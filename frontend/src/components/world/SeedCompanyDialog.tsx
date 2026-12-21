@@ -30,6 +30,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, ChevronRight, Users } from 'lucide-react'
 import { apiClient } from '../../lib/api'
 import worldApi, { type GlobePin } from '../../lib/worldApi'
+import { SourceBadge } from '../ui/SourceBadge'
 import {
   WorldButton,
   WorldChip,
@@ -125,6 +126,7 @@ export function SeedCompanyDialog({ pin, onClaimCountry, onClose }: SeedCompanyD
                     carries — an absent batch prints nothing rather than a dash
                     pretending to be data. */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <SourceBadge source={company.source ?? pin?.source ?? 'yc'} size="sm" />
                   {company.batch ? <WorldChip>{company.batch}</WorldChip> : null}
                   {company.industry ? <WorldChip>{company.industry}</WorldChip> : null}
                   {company.team_size ? (

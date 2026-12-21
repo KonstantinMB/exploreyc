@@ -150,14 +150,14 @@ export function HiringBoardPage() {
   return (
     <>
       <Helmet>
-        <title>Live YC Hiring Board - 1,425+ Jobs | ExploreYC</title>
+        <title>Live Startup Hiring Board | ExploreYC</title>
         <meta
           name="description"
-          content={`Browse ${filteredAndSortedJobs.length || '1,425+'} live job openings from Y Combinator companies. Filter by role, batch, location, salary. One-click apply.`}
+          content={`Browse ${filteredAndSortedJobs.length || '1,400+'} live job openings from venture-backed startups. Filter by role, cohort, location, and salary. One-click apply.`}
         />
         <meta
           name="keywords"
-          content="YC jobs, startup jobs, tech jobs, Y Combinator hiring, job board, hiring companies"
+          content="startup jobs, tech jobs, engineering jobs, hiring startups, venture backed jobs"
         />
       </Helmet>
 
@@ -170,8 +170,8 @@ export function HiringBoardPage() {
             className="mb-8"
           >
             <PageHeader
-              title="YC Hiring Board"
-              subtitle={`${filteredAndSortedJobs.length || '1,425+'} live job openings from Y Combinator companies. Filter by role, batch, and location.`}
+              title="Startup Hiring Board"
+              subtitle={`${filteredAndSortedJobs.length || '1,400+'} live job openings from fast-growing startups. Filter by role, cohort, and location.`}
             />
           </motion.div>
 

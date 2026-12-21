@@ -11,19 +11,19 @@ export const shareTemplates = {
     hashtags: ['YCombinator', 'Startups', 'YCWrapped'],
   }),
   leaderboard: (type: string, total: string) => ({
-    title: `YC ${type} Leaderboard`,
-    text: `Top 10 most funded YC companies 👇\n\nTotal: ${total} raised across these unicorns 🦄`,
-    hashtags: ['YCombinator', 'Startups', 'Funding'],
+    title: `Startup ${type} Leaderboard`,
+    text: `Top 10 most funded startups 👇\n\nTotal: ${total} raised across these leaders 🦄`,
+    hashtags: ['Startups', 'Funding', 'ExploreYC'],
   }),
   map: (batch: string, count: number, countries: number) => ({
-    title: `YC ${batch} Geographic Distribution`,
+    title: `${batch} Geographic Distribution`,
     text: `${batch}: ${count} companies building across ${countries} countries 🌍\n\nExplore the map:`,
-    hashtags: ['YCombinator', batch, 'Startups'],
+    hashtags: ['Startups', batch.replace(/\s+/g, ''), 'ExploreYC'],
   }),
-  company: (name: string, oneliner: string, batch: string, funding?: string, hiring?: boolean) => ({
-    title: `${name} - YC ${batch}`,
-    text: `Check out ${name} - ${oneliner}\n\n${batch}${funding ? ` | $${funding} raised` : ''}${hiring ? ' | Hiring' : ''}`,
-    hashtags: ['YCombinator', batch, name.replace(/\s/g, '')],
+  company: (name: string, oneliner: string, batch?: string, funding?: string, hiring?: boolean) => ({
+    title: `${name}${batch ? ` (${batch})` : ''}`,
+    text: `Check out ${name} - ${oneliner}${batch || funding || hiring ? '\n\n' : ''}${[batch, funding ? `$${funding} raised` : '', hiring ? 'Hiring' : ''].filter(Boolean).join(' | ')}`,
+    hashtags: ['Startups', name.replace(/\s/g, ''), 'ExploreYC'],
   }),
 };
 

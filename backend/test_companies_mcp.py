@@ -100,8 +100,8 @@ def test_directory_and_globe(client):
     filters = dict(country="bulgaria", industry="healthcare", is_hiring=True)
     data = call(client, "search_companies", **filters)["structuredContent"]
     assert data["total_matches"] == 2 and data["mapped_in_results"] == 1
-    assert data["map_url"] == "https://exploreyc.com/world?ids=17,4000000007"
-    assert data["compare_url"] == "https://exploreyc.com/compare?ids=17,4000000007"
+    assert data["map_url"] == "https://exploreyc.com/world?ids=4000000007,17"
+    assert data["compare_url"] == "https://exploreyc.com/compare?ids=4000000007,17"
     globe = call(client, "explore_map", **filters, limit=1)["structuredContent"]
     assert globe["total_matches"] == 1
     assert globe["map_url"] == "https://exploreyc.com/world?ids=17"
@@ -194,7 +194,7 @@ def test_get_market_landscape_and_no_paid_bias(client):
     assert data["funded"] == 2
     assert data["top_batches"] == {"Winter 2024": 2, "Summer 2024": 1}
     assert data["mapped_in_results"] == 1
-    assert data["map_url"] == "https://exploreyc.com/world?ids=17,4000000007,5000000001"
+    assert data["map_url"] == "https://exploreyc.com/world?ids=4000000007,5000000001,17"
 
     # Paid World fields never appear on MCP records and never override organic name-match ordering.
     res = call(client, "search_companies", query="Clinical")["structuredContent"]

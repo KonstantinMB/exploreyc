@@ -25,11 +25,11 @@ const control = 'h-10 min-w-0 w-full rounded-md border border-border bg-backgrou
 const highlight = 'text-orange-800 dark:text-orange-400';
 
 const labels = {
-  name: 'Company', source: 'Source', industry: 'Industry', country: 'Country', batch: 'YC batch',
+  name: 'Company', source: 'Source', industry: 'Industry', country: 'Country', batch: 'Cohort / Batch',
   status: 'Status', team_size: 'Team', is_hiring: 'Hiring', stage: 'Stage',
   funding_total_usd: 'Total raised', funding_last_round_name: 'Last round',
   employee_count: 'Employees', employee_growth_6m: '6m growth',
-  top_company: 'YC top', nonprofit: 'Nonprofit', founders: 'Founders', year_founded: 'Founded',
+  top_company: 'Top featured', nonprofit: 'Nonprofit', founders: 'Founders', year_founded: 'Founded',
   exit_type: 'Exit', subindustry: 'Subindustry', all_locations: 'Location', website: 'Website',
 } satisfies Partial<Record<keyof Company, string>>;
 type Field = keyof typeof labels;
@@ -190,7 +190,7 @@ export function DatabasePage() {
   const batch = params.get('batch') || '';
   const industry = params.get('industry') || '';
   const country = params.get('country') || '';
-  const toggles = { is_hiring: 'Hiring', top_company: 'YC top companies', has_logo: 'With logo' };
+  const toggles = { is_hiring: 'Hiring', top_company: 'Top startups', has_logo: 'With logo' };
   const enabled = (key: string) => ['true', '1'].includes(params.get(key) || '');
   const active = [source !== 'all', batch, industry, country, ...Object.keys(toggles).map(enabled)].filter(Boolean).length;
   const filters: CompanyFilter = {
@@ -234,7 +234,7 @@ export function DatabasePage() {
   const options = [
     { key: 'industry', label: 'Industry', value: industry, list: industries ?? Object.keys(stats?.by_industry || {}).sort() },
     { key: 'country', label: 'Country', value: country, list: countries ?? Object.keys(stats?.by_country || {}).sort() },
-    { key: 'batch', label: 'YC batch', value: batch, list: Object.keys(stats?.by_batch || {}).sort((a,b) => batchSortKey(b) - batchSortKey(a)) },
+    { key: 'batch', label: 'Cohort / Batch', value: batch, list: Object.keys(stats?.by_batch || {}).sort((a,b) => batchSortKey(b) - batchSortKey(a)) },
   ];
   function goToPage(next: number) {
     update({ page: next === 1 ? '' : String(next) });
@@ -255,8 +255,8 @@ export function DatabasePage() {
   return (
     <div className="mx-auto max-w-[1480px] px-4 pb-24 pt-6 sm:px-7 lg:pt-10">
       <Helmet>
-        <title>Startup database — Y Combinator, a16z &amp; Product Hunt companies | ExploreYC</title>
-        <meta name="description" content="Searchable database of startups from Y Combinator, a16z, Product Hunt & Hacker News — filter by batch, industry, country, funding & hiring. Free API available." />
+        <title>Startup database — YC, a16z, Antler, Speedrun, 20VC &amp; Product Hunt | ExploreYC</title>
+        <meta name="description" content="Searchable database of startups from Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt & Hacker News — filter by source, batch, industry, country, funding & hiring. Free API available." />
         <link rel="canonical" href="https://exploreyc.com/database" />
         <script type="application/ld+json">
           {JSON.stringify({
@@ -326,7 +326,7 @@ export function DatabasePage() {
             </select>
             {options.map(({ key, label, value, list }) => (
               <select key={key} className={control} aria-label={label} value={value}
-                onChange={event => update({ [key]: event.target.value, ...(key === 'batch' && event.target.value && { source: 'yc' }) })}>
+                onChange={event => update({ [key]: event.target.value })}>
                 <option value="">{label}</option>
                 {value && !list.includes(value) && <option value={value}>{value}</option>}
                 {list.map(item => <option key={item} value={item}>{item}</option>)}

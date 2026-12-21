@@ -72,10 +72,10 @@ export function HiringAnalyticsPage() {
   return (
     <>
       <Helmet>
-        <title>YC Hiring Analytics - Salary Trends & Job Market Insights</title>
-        <meta name="description" content="Real-time hiring analytics from 1000+ jobs at Y Combinator companies. Explore salary ranges, top roles, and market trends." />
-        <meta property="og:title" content="YC Hiring Analytics" />
-        <meta property="og:description" content="Market intelligence on YC startup hiring" />
+        <title>Startup Hiring Analytics - Salary Trends &amp; Job Market Insights | ExploreYC</title>
+        <meta name="description" content="Real-time hiring analytics across 1,000+ jobs at venture-backed startups. Explore salary ranges, top roles, and market trends." />
+        <meta property="og:title" content="Startup Hiring Analytics" />
+        <meta property="og:description" content="Market intelligence on startup hiring" />
       </Helmet>
 
       <div className="min-h-screen bg-background font-sans">
@@ -93,12 +93,12 @@ export function HiringAnalyticsPage() {
               Back to Hiring Board
             </Link>
             <PageHeader
-              title="YC Hiring Market Intelligence"
+              title="Startup Hiring Market Intelligence"
               subtitle={
                 <>
                   Real-time insights from{' '}
-                  <span className="font-mono tabular-nums">{analytics.totalJobs.toLocaleString()}</span> jobs at{' '}
-                  <span className="font-mono tabular-nums">{analytics.totalCompanies}</span> Y Combinator companies
+                  <span className="font-mono tabular-nums">{analytics.totalJobs.toLocaleString()}</span> jobs across{' '}
+                  <span className="font-mono tabular-nums">{analytics.totalCompanies}</span> hiring startups
                 </>
               }
             />
@@ -119,13 +119,13 @@ export function HiringAnalyticsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-foreground">YC Portfolio Analytics</h3>
+                      <h3 className="font-semibold text-foreground">Startup Database Analytics</h3>
                       <span className="px-2 py-0.5 rounded-md bg-[#FF6600]/10 text-[var(--w-accent-ink)] text-xs font-medium border border-[#FF6600]/25">
                         Insights
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      Explore funding trends, company demographics, and batch distribution across the entire YC portfolio
+                      Explore funding trends, company demographics, and sector distribution across the startup database
                     </p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-[var(--w-accent-ink)] group-hover:translate-x-1 transition-all" />

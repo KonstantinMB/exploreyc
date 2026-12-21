@@ -4,10 +4,9 @@ These are source-level assertions (not live-DB) because pgvector isn't available
 in the unit-test environment. They lock in the two invariants that matter:
 
   1. embedding generation + all-source retrieval are NOT restricted to source='yc'
-  2. the YC-denominated market-size metric IS still restricted to source='yc'
-
-so a future edit can't silently re-scope either one and re-trigger the
-market-size over-counting bug.
+  2. validate_startup_idea, gamified_startup_prediction, hero_answer, and
+     companies_similar all retrieve across every source (never YC-only)
+  3. get_market_analysis computes market_size_percentage across all companies
 """
 
 import re
@@ -47,20 +46,16 @@ def test_retrieval_has_source_filter_and_dedup():
     assert "DISTINCT ON" in body, "all-source branch must dedupe by dedupe_key"
 
 
-def test_market_size_denominator_stays_yc_only():
+def test_market_size_denominator_covers_all_sources():
     src = DB_PG.read_text()
-    yc_count = _method_body(src, "get_yc_company_count")
-    assert "WHERE source = 'yc'" in yc_count, "market-size denominator must stay YC-only"
+    analysis = _method_body(src, "get_market_analysis")
+    assert "SELECT COUNT(*) FROM companies\"" in analysis, "market-size denominator must cover all companies"
 
 
-def test_hero_callsites_pass_source_filter_yc():
+def test_validator_and_predictor_are_all_source():
     src = MAIN.read_text()
-    # The 4 validator/predictor paths (validate_startup_idea + gamified_predict,
-    # each with 1 embedding + 1 text-search fallback) must pin source_filter="yc".
-    # hero_answer and /api/companies/similar intentionally search all sources.
-    # Count code lines only — comments may mention the kwarg without being a call.
     code = "\n".join(l for l in src.splitlines() if not l.strip().startswith("#"))
-    assert code.count('source_filter="yc"') == 4, "expected exactly 4 YC-scoped validator/predictor calls"
+    assert code.count('source_filter="yc"') == 0, "validator/predictor paths must search all sources"
 
 
 def test_all_source_endpoint_is_not_yc_scoped():

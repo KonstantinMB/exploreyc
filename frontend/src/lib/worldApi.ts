@@ -54,7 +54,9 @@ export interface GlobePin {
 
   /** companies.id. Seeds only — the pin's own `id` is `seed-${company_id}`. */
   company_id?: number
-  /** YC batch as written, e.g. 'Winter 2025' or 'IK12'. Sort with batchSortKey. */
+  /** Data source key (e.g. 'yc', 'antler', 'speedrun', 'a16z', '20vc'). */
+  source?: string | null
+  /** Cohort/batch string when available, e.g. 'Winter 2025' or 'SR001'. Sort with batchSortKey. */
   batch?: string | null
   industry?: string | null
   /**
@@ -100,10 +102,10 @@ export interface GlobeResponse {
 // cost before these fields existed. `decodeGlobe` is the only place that knows
 // any of this: everything downstream sees plain GlobePins.
 
-/** [id, lat, lng, name, slug, batch, industry, location, logo, team_size, flags] */
+/** [id, lat, lng, name, slug, batch, industry, location, logo, team_size, flags, source] */
 export type SeedRow = [
   number, number, number, string, string,
-  number, number, number, string, number, number,
+  number, number, number, string, number, number, number?,
 ]
 
 export interface SeedLayerWire {
@@ -114,6 +116,7 @@ export interface SeedLayerWire {
   batches: string[]
   industries: string[]
   locations: string[]
+  sources?: string[]
   /** Shared logo directory, folded out of the rows. '' when there is none. */
   logo_prefix: string
   rows: SeedRow[]
@@ -148,9 +151,9 @@ export function decodeGlobe(wire: GlobeWire): GlobeResponse {
   const seeds = wire.seeds
   if (!seeds?.rows?.length) return { plots: pins }
 
-  const { batches, industries, locations, logo_prefix: prefix } = seeds
+  const { batches, industries, locations, sources = [], logo_prefix: prefix } = seeds
   for (const r of seeds.rows) {
-    const [id, lat, lng, name, slug, bi, ii, li, logo, teamSize, flags] = r
+    const [id, lat, lng, name, slug, bi, ii, li, logo, teamSize, flags, si = -1] = r
     pins.push({
       id: `seed-${id}`,
       lat,
@@ -161,6 +164,7 @@ export function decodeGlobe(wire: GlobeWire): GlobeResponse {
       kind: 'seed',
       company_slug: slug || null,
       company_id: id,
+      source: at(sources, si) ?? 'yc',
       batch: at(batches, bi),
       industry: at(industries, ii),
       location: at(locations, li),

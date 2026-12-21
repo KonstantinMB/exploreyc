@@ -21,7 +21,7 @@ export function ValidatorPage() {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Check if your idea already exists in 5,773 YC companies
+            Check if your idea already exists across all indexed startup sources
           </p>
         </motion.div>
 

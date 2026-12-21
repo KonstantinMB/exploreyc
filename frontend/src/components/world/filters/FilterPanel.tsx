@@ -24,8 +24,9 @@ import { useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import { cn } from '../../../lib/utils'
+import { sourceLabel } from '../../ui/SourceBadge'
 import { WorldButton, WorldChip, WORLD_FOCUS_CLASS, WORLD_OVERLAY_SURFACE } from '../ui'
-import { YC_LAYER_AUTO_THRESHOLD, type WorldLayers } from './layers'
+import { COMPANIES_LAYER_AUTO_THRESHOLD, type WorldLayers } from './layers'
 
 /** Tabular integers, so counts in a column do not wobble. */
 function Count({ n, className }: { n: number; className?: string }) {
@@ -150,10 +151,10 @@ function CompaniesSwitch({ layers }: { layers: WorldLayers }) {
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-foreground">
-          YC &amp; imported companies
+          Startup database
         </span>
         <span className="block text-xs text-muted-foreground">
-          <Count n={layers.seedCount} /> directory listings
+          <Count n={layers.seedCount} /> mapped startups across sources
         </span>
       </span>
       <span aria-hidden="true" className="flex shrink-0 items-center gap-2">
@@ -196,7 +197,7 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
             Layers
           </DialogPrimitive.Title>
           <DialogPrimitive.Description className="text-xs text-muted-foreground">
-            Filter the directory by batch, industry or hiring status.
+            Filter the directory by source, cohort, industry or hiring status.
           </DialogPrimitive.Description>
         </div>
         <DialogPrimitive.Close asChild>
@@ -227,8 +228,8 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
         {!layers.companiesChoiceMade ? (
           <p className="text-xs leading-snug text-muted-foreground">
             {layers.companiesDefaultOn
-              ? `Imported companies show by default until ${YC_LAYER_AUTO_THRESHOLD} plots have been claimed, on the globe.`
-              : `Off by default: ${YC_LAYER_AUTO_THRESHOLD}+ plots have been claimed, so only startup listings are shown.`}{' '}
+              ? `Database startups show by default until ${COMPANIES_LAYER_AUTO_THRESHOLD} plots have been claimed, on the globe.`
+              : `Off by default: ${COMPANIES_LAYER_AUTO_THRESHOLD}+ plots have been claimed, so only startup listings are shown.`}{' '}
             Your choice is remembered.
           </p>
         ) : null}
@@ -252,8 +253,22 @@ function PanelBody({ layers }: { layers: WorldLayers }) {
             />
           </FilterGroup>
 
+          {facets.sources.length > 0 ? (
+            <FilterGroup legend="Source" scroll>
+              {facets.sources.map((f) => (
+                <CheckOption
+                  key={f.value}
+                  checked={filters.sources.includes(f.value)}
+                  onChange={() => layers.toggleSource(f.value)}
+                  label={sourceLabel(f.value)}
+                  count={f.count}
+                />
+              ))}
+            </FilterGroup>
+          ) : null}
+
           {facets.batches.length > 0 ? (
-            <FilterGroup legend="Batch" hint="Newest first." scroll>
+            <FilterGroup legend="Batch / cohort" hint="Newest first." scroll>
               {facets.batches.map((f) => (
                 <CheckOption
                   key={f.value}

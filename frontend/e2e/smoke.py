@@ -74,7 +74,7 @@ def main() -> None:
                 ('/advertise', 'Advertise'),
                 ('/api-docs', 'API'),
                 ('/analytics', 'Insights'),
-                ('/hiring', 'YC Hiring Board'),
+                ('/hiring', 'Startup Hiring Board'),
                 ('/funding', 'Funding'),
                 ('/tools', 'Tools'),
                 ('/founders', 'For Founders'),

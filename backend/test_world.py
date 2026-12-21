@@ -470,11 +470,12 @@ def _decode_seeds(body: dict) -> list:
         return dictionary[i] if 0 <= i < len(dictionary) else None
 
     out = []
-    for cid, lat, lng, name, slug, bi, ii, li, logo, team, flags in layer["rows"]:
+    for cid, lat, lng, name, slug, bi, ii, li, logo, team, flags, si in layer["rows"]:
         out.append({
             "id": f"seed-{cid}", "lat": lat, "lng": lng, "name": name,
             "tier": 0, "promoted": False, "kind": "seed",
             "company_slug": slug or None, "company_id": cid,
+            "source": at(layer.get("sources") or [], si),
             "batch": at(layer["batches"], bi),
             "industry": at(layer["industries"], ii),
             "location": at(layer["locations"], li),
@@ -512,6 +513,7 @@ def test_globe_seeds_carry_the_facts_the_filters_need(db):
         "id": "seed-1", "lat": 42.7, "lng": 23.3, "name": "Stripe",
         "tier": 0, "promoted": False, "kind": "seed",
         "company_slug": "stripe", "company_id": 1,
+        "source": "yc",
         "batch": "Summer 2009", "industry": "Fintech",
         "location": "San Francisco, CA, USA", "logo_url": LOGO,
         "team_size": 7000, "is_hiring": True, "top_company": True,
@@ -530,6 +532,23 @@ def test_globe_seeds_are_absent_safe_never_placeholders(db):
     assert pin["team_size"] is None                  # unknown, not 0
     assert pin["is_hiring"] is False and pin["top_company"] is False
     assert pin["name"] == "Sparse" and pin["company_slug"] == "sparse"
+
+
+def test_globe_seeds_include_non_yc_sources_and_interleave(db):
+    """Non-YC sources (Antler, Speedrun, Product Hunt, etc.) appear on /world
+    with their source encoded and interleaved so YC never buries the list."""
+    _company(db, 10, name="YC One", slug="yc-one", source="yc")
+    _company(db, 11, name="YC Two", slug="yc-two", source="yc")
+    _company(db, 7_000_000_001, name="Antler Co", slug="antler-co", source="antler",
+             all_locations="Singapore", industry="Climate")
+    _company(db, 6_000_000_001, name="Speedrun Co", slug="speedrun-co", source="speedrun",
+             batch="SR001", all_locations="San Francisco, CA, USA")
+
+    pins = _decode_seeds(_client(db).get("/api/world/globe").json())
+    by_slug = {p["company_slug"]: p for p in pins}
+    assert by_slug["antler-co"]["source"] == "antler"
+    assert by_slug["speedrun-co"]["source"] == "speedrun"
+    assert [p["source"] for p in pins[:3]] == ["antler", "speedrun", "yc"]
 
 
 def test_globe_seed_team_size_zero_is_not_unknown(db):
