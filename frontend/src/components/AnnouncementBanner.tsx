@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { getActiveAcceleratorPromos } from '../lib/accelerators';
+import { PH_LAUNCH, productHuntLaunchState } from '../lib/productHuntLaunch';
 
 interface BannerItem {
   tag: string;
@@ -16,6 +17,10 @@ export function AnnouncementBanner() {
   const inTerminal = pathname === '/terminal';
 
   const items = useMemo<BannerItem[]>(() => {
+    // Launch day owns the bar: no rotation away from it.
+    if (productHuntLaunchState() === 'live') {
+      return [{ tag: 'PRODUCT HUNT', text: "We're live on Product Hunt today · come say hi", href: PH_LAUNCH.url }];
+    }
     const promos = getActiveAcceleratorPromos();
     const yc = promos[0];
     const vc20 = promos[1];
@@ -48,6 +53,7 @@ export function AnnouncementBanner() {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
+    if (items.length < 2) return;
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
