@@ -15,7 +15,7 @@ import { useApp } from '../contexts/AppContext'
 import { DatabasePreview } from '../components/DatabasePreview'
 import { HomeFaq } from '../components/HomeFaq'
 import { EmailSubscription } from '../components/EmailSubscription'
-import { HomeWorld, WorldListings } from '../components/home/HomeWorld'
+import { HomeWorld, WorldShowcase } from '../components/home/HomeWorld'
 import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import { PH_LAUNCH, productHuntEmbedSrc, productHuntLaunchState } from '../lib/productHuntLaunch'
 import { LiveTrafficBadge } from '../components/LiveTrafficBadge'
@@ -158,7 +158,7 @@ const integrations = {
   },
   api: {
     label: 'REST API',
-    caption: 'JSON over HTTPS · Free 5/day, Pro & Max tiers',
+    caption: 'JSON over HTTPS · Free 100/day, Pro & Max tiers',
     snippet: 'curl -H "Authorization: Bearer YOUR_API_KEY" \\\n  "https://api.exploreyc.com/api/v1/companies?limit=10"',
     cta: { label: 'Read API docs', to: '/api-docs' },
     secondary: { label: 'View pricing', to: '/pricing' },
@@ -316,6 +316,8 @@ export function HomePage() {
           ))}
         </nav>
 
+        <WorldShowcase />
+
         <IntegrationsShowcase />
 
         <SponsorSlot placement="home" />
@@ -334,7 +336,6 @@ export function HomePage() {
           </div>
         </section>
 
-        <WorldListings />
         <div className="py-8">
           <EmailSubscription />
         </div>

@@ -17,11 +17,11 @@
   },
   {
     "q": "Is the ExploreYC API free?",
-    "a": "Yes, there is a free tier. Create a developer account, generate an API key, and start with 5 requests per day at no cost and no credit card. Paid plans lift that limit when you need more."
+    "a": "Yes, there is a free tier. Create a developer account, generate an API key, and start with 100 calls per day at no cost and no credit card. The same quota covers REST requests and MCP tool calls made with your key. Paid plans lift that limit when you need more."
   },
   {
     "q": "How much do the paid API plans cost?",
-    "a": "Free gives you 5 requests per day. Pro is $50/month for 500 requests per day, and Max is $500/month for 5,000 requests per day. You can upgrade from your dashboard in a few clicks — billing runs on Stripe."
+    "a": "Free gives you 100 calls per day. Pro is $50/month for 2,000 calls per day, and Max is $500/month for 20,000 calls per day. A call is one REST request or one MCP tool call. The MCP also works without a key, under fair-use rate limits. You can upgrade from your dashboard in a few clicks — billing runs on Stripe."
   },
   {
     "q": "What are the API rate limits?",

@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 import hashlib
 import json
 import logging
+import os
 import re
 import time
 from typing import Annotated, Callable, Literal
@@ -573,8 +574,16 @@ def create_server(cache: CompanyCache) -> FastMCP:
     return server
 
 
+# Daily tool calls per IP without a key. Off (0) by default: claude.ai and ChatGPT call
+# connectors from shared servers, so a per-IP cap would throttle all of their users together.
+ANON_DAILY_TOOL_CALLS = int(os.getenv("MCP_ANON_DAILY_CAP", "0") or 0)
+MCP_PER_MINUTE = 600
+PLANS_URL = f"{SITE}/pricing"
+DASHBOARD_URL = f"{SITE}/dashboard"
+
+
 def _extract_api_key(request: Request) -> str | None:
-    """Inspect optional X-API-Key or Authorization: Bearer headers without blocking anonymous connectors."""
+    """Optional key from X-API-Key, Authorization: Bearer, or ?key= (claude.ai connectors only take a URL)."""
     key = (request.headers.get("x-api-key") or "").strip()
     if key:
         return key
@@ -583,29 +592,44 @@ def _extract_api_key(request: Request) -> str | None:
         token = auth[7:].strip()
         if token:
             return token
-    return None
+    return (request.query_params.get("key") or "").strip() or None
+
+
+def _rpc_error(payload, message: str) -> JSONResponse:
+    """Answer tool calls with a JSON-RPC error so the assistant shows the user why, instead of a bare 429."""
+    calls = payload if isinstance(payload, list) else [payload]
+    errors = [{"jsonrpc": "2.0", "id": c.get("id") if isinstance(c, dict) else None,
+               "error": {"code": -32029, "message": message}} for c in calls]
+    return JSONResponse(errors if isinstance(payload, list) else errors[0])
 
 
 class _MCPGateway:
-    """An exact /mcp ASGI route avoids a redirect on the handshake POST."""
+    """An exact /mcp ASGI route avoids a redirect on the handshake POST.
 
-    def __init__(self, key_is_valid: Callable[[str], bool] | None = None):
-        self.key_is_valid = key_is_valid
+    Metering: tool calls without a key get ANON_DAILY_TOOL_CALLS per IP per day; with a valid
+    key they count toward the plan's daily quota, shared with the REST API.
+    """
+
+    def __init__(self, key_lookup=None, quota=None, record=None):
+        self.key_lookup = key_lookup  # raw key -> {"id", "plan"} for an active key, else None
+        self.quota = quota            # (account, n_calls) -> (allowed, daily_limit)
+        self.record = record          # (account, tool_names) -> None
 
     async def __call__(self, scope, receive, send):
         request = Request(scope)
-        ip = request.client.host if request.client else "unknown"
+        ip = ratelimit.client_ip(request)
         api_key = _extract_api_key(request)
         # Only a verified key gets its own bucket; unverified tokens share the IP bucket,
         # otherwise rotating made-up Bearer values would bypass the limit.
-        verified = bool(api_key and self.key_is_valid
-                        and await run_in_threadpool(self.key_is_valid, api_key))
-        if verified:
+        account = (await run_in_threadpool(self.key_lookup, api_key)
+                   if api_key and self.key_lookup else None)
+        if account:
             digest = hashlib.sha256(api_key.encode()).hexdigest()[:16]
             rate_key = f"mcp:key:{digest}:{ip}"
         else:
             rate_key = f"mcp:{ip}"
-        allowed, retry = await run_in_threadpool(ratelimit.check_rate_limit, rate_key, 120, 60)
+        # Generous per minute: hosted assistants (claude.ai, ChatGPT) reach us from a few shared IPs.
+        allowed, retry = await run_in_threadpool(ratelimit.check_rate_limit, rate_key, MCP_PER_MINUTE, 60)
         if not allowed:
             response = JSONResponse(
                 {"detail": "MCP request limit reached."}, status_code=429,
@@ -613,11 +637,39 @@ class _MCPGateway:
             )
             return await response(scope, receive, send)
         if scope.get("method") == "POST":
-            receive = await self._count_usage(receive)
+            receive, payload, tools = await self._read_body(receive)
+            if tools:
+                denied = await self._meter(ip, account, payload, tools,
+                                           (request.headers.get("user-agent") or "")[:60])
+                if denied is not None:
+                    return await denied(scope, receive, send)
         await self.transport(scope, receive, send)
 
-    async def _count_usage(self, receive):
-        """Count tool calls per day (tool name only, no arguments or caller data), then replay the body."""
+    async def _meter(self, ip, account, payload, tools, client=""):
+        if account and self.quota:
+            ok, limit = await run_in_threadpool(self.quota, account, len(tools))
+            if not ok:
+                return _rpc_error(payload, (
+                    f"Daily limit reached for the {account.get('plan') or 'free'} plan "
+                    f"({limit:,} calls/day, shared by the API and MCP). Upgrade at {PLANS_URL}"))
+            if self.record:
+                await run_in_threadpool(self.record, account, tools)
+        elif ANON_DAILY_TOOL_CALLS > 0:
+            for _ in tools:
+                ok, _retry = await run_in_threadpool(
+                    ratelimit.check_rate_limit, f"mcpday:{ip}", ANON_DAILY_TOOL_CALLS, 86400)
+                if not ok:
+                    return _rpc_error(payload, (
+                        f"Free MCP limit reached ({ANON_DAILY_TOOL_CALLS} tool calls a day without a key). "
+                        f"Get a free API key at {DASHBOARD_URL} and use https://api.exploreyc.com/mcp?key=YOUR_KEY"))
+        day = time.strftime("%Y-%m-%d", time.gmtime())
+        for tool in tools:
+            logger.info("mcp_tool_call tool=%s keyed=%s client=%s", tool, bool(account), client)
+            await run_in_threadpool(ratelimit.incr_counter, f"mcpstat:{day}:{tool[:40]}", 40 * 86400)
+        return None
+
+    async def _read_body(self, receive):
+        """Read the JSON-RPC body once, find tools/call names, and hand back a replaying receive."""
         messages, body = [], b""
         while True:
             message = await receive()
@@ -634,12 +686,7 @@ class _MCPGateway:
                      if isinstance(c, dict) and c.get("method") == "tools/call"
                      and isinstance(c.get("params"), dict) and isinstance(c["params"].get("name"), str)]
         except (ValueError, TypeError, KeyError):
-            tools = []
-        if tools:
-            day = time.strftime("%Y-%m-%d", time.gmtime())
-            for tool in tools:
-                logger.info("mcp_tool_call tool=%s", tool)
-                await run_in_threadpool(ratelimit.incr_counter, f"mcpstat:{day}:{tool[:40]}", 40 * 86400)
+            payload, tools = None, []
         pending = iter(messages)
 
         async def replay():
@@ -647,12 +694,13 @@ class _MCPGateway:
                 return next(pending)
             except StopIteration:
                 return await receive()
-        return replay
+        return replay, payload, tools
 
 
-def create_mcp_router(cache: CompanyCache,
-                      key_is_valid: Callable[[str], bool] | None = None) -> APIRouter:
-    gateway = _MCPGateway(key_is_valid)
+def create_mcp_router(cache: CompanyCache, key_lookup: Callable[[str], dict | None] | None = None,
+                      quota: Callable[[dict, int], tuple] | None = None,
+                      record: Callable[[dict, list], None] | None = None) -> APIRouter:
+    gateway = _MCPGateway(key_lookup, quota, record)
 
     @asynccontextmanager
     async def lifespan(app):

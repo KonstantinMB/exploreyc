@@ -122,7 +122,7 @@ contact_form_limiter = ResearchRateLimiter(max_requests=5, window_seconds=3600)
 
 def _enforce_rate_limit(limiter: ResearchRateLimiter, request_obj: Request, label: str) -> None:
     """Raise HTTP 429 if the caller's IP has exceeded `limiter`."""
-    client_ip = request_obj.client.host if request_obj.client else "unknown"
+    client_ip = ratelimit.client_ip(request_obj)
     if not limiter.is_allowed(client_ip):
         reset = limiter.get_reset_time(client_ip)
         raise HTTPException(
@@ -1456,7 +1456,7 @@ async def hero_answer(req: HeroAnswerRequest, request: Request):
     if len(idea) < 10:
         raise HTTPException(status_code=400, detail="Describe the idea in a bit more detail.")
 
-    ip = request.client.host if request.client else "unknown"
+    ip = ratelimit.client_ip(request)
     allowed, retry = ratelimit.check_rate_limit(f"hero:{ip}", limit=15, window_seconds=60)
     if not allowed:
         raise HTTPException(status_code=429, detail=f"Slow down — try again in {retry}s.")
@@ -3590,7 +3590,7 @@ async def research_company(request: ResearchRequest, request_obj: Request):
             )
 
         # Rate limit check for new research requests
-        client_ip = request_obj.client.host if request_obj.client else "unknown"
+        client_ip = ratelimit.client_ip(request_obj)
         if not research_rate_limiter.is_allowed(client_ip):
             reset_time = research_rate_limiter.get_reset_time(client_ip)
             raise HTTPException(
@@ -4050,15 +4050,35 @@ except ModuleNotFoundError as exc:
 else:
     from password_utils import hash_token
 
-    def _mcp_key_is_valid(raw: str) -> bool:
+    from plans import plan_limit as _plan_limit
+
+    def _mcp_key_lookup(raw: str):
         try:
             row = db.get_api_key_by_hash(hash_token(raw))
         except Exception:
             logger.exception("MCP API key lookup failed")
-            return False
-        return bool(row and row.get("is_active") and row.get("user_status") == "active")
+            return None
+        if row and row.get("is_active") and row.get("user_status") == "active":
+            return {"id": row["id"], "plan": row.get("plan")}
+        return None
 
-    app.include_router(create_mcp_router(company_cache, key_is_valid=_mcp_key_is_valid))
+    def _mcp_quota(account: dict, n_calls: int):
+        """Same rolling-24h quota as the REST API; MCP tool calls and API requests share it."""
+        limit = _plan_limit(account.get("plan"))
+        if limit is None:
+            return True, None
+        used, _ = db.count_api_usage_since(account["id"], datetime.now(timezone.utc) - timedelta(hours=24))
+        return used + n_calls <= limit, limit
+
+    def _mcp_record(account: dict, tools: list):
+        for tool in tools:
+            try:
+                db.log_api_usage(account["id"], f"mcp:{tool}", 200)
+            except Exception:
+                logger.exception("MCP usage logging failed")
+
+    app.include_router(create_mcp_router(
+        company_cache, key_lookup=_mcp_key_lookup, quota=_mcp_quota, record=_mcp_record))
 
     @app.get("/api/admin/mcp-usage")
     async def admin_mcp_usage(days: int = 14, session: dict = Depends(verify_admin_session)):

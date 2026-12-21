@@ -5,13 +5,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { AxiosError } from 'axios'
 import {
   KeyRound, Copy, Check, Trash2, Plus, LogOut, Loader2, BookOpen, AlertCircle, Activity, Camera,
-  CreditCard, Zap,
+  CreditCard, Zap, Plug,
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../components/ui/dialog'
 import { Avatar } from '../components/ui/Avatar'
+import { ClaudeLogo, CursorLogo } from '../components/ui/AiClientLogos'
 import { useDevAuth } from '../contexts/DevAuthContext'
 import { apiClient, type DevMe, type CreatedApiKey, type UsageStats, type PlanInfo } from '../lib/api'
 
@@ -155,6 +156,8 @@ export function DeveloperDashboard() {
   const plan = me?.plan ?? user.plan
   const paidPlans = (plansData?.plans ?? []).filter((p) => p.purchasable && p.key !== plan)
   const hasActiveSub = ['active', 'trialing', 'past_due'].includes(me?.subscription_status ?? '')
+  const mcpCalls7d = (usageStats?.by_endpoint ?? []).filter((e) => e.endpoint.startsWith('mcp:')).reduce((n, e) => n + e.count, 0)
+  const apiCalls7d = Math.max(0, (usageStats?.total ?? 0) - mcpCalls7d)
 
   return (
     <>
@@ -253,7 +256,7 @@ export function DeveloperDashboard() {
               <div className="text-sm font-medium text-muted-foreground mb-1">Plan</div>
               <div className="text-3xl font-semibold tracking-tight capitalize text-[var(--w-accent-ink)]">{me?.plan_name || user.plan}</div>
               <p className="text-xs text-muted-foreground mt-2">
-                {limit == null ? 'Unlimited requests' : <><span className="font-mono tabular-nums">{limit.toLocaleString()}</span> requests / day · rolling 24h window</>}
+                {limit == null ? 'Unlimited calls' : <><span className="font-mono tabular-nums">{limit.toLocaleString()}</span> calls / day · API + MCP · rolling 24h</>}
               </p>
               {hasActiveSub && (
                 <button
@@ -334,7 +337,7 @@ export function DeveloperDashboard() {
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {p.daily_limit == null ? 'Unlimited requests' : <><span className="font-mono tabular-nums">{p.daily_limit.toLocaleString()}</span> requests / day</>}
+                        {p.daily_limit == null ? 'Unlimited calls' : <><span className="font-mono tabular-nums">{p.daily_limit.toLocaleString()}</span> calls / day · API + MCP</>}
                         {p.daily_limit != null && limit != null && p.daily_limit > limit && (
                           <span className="text-emerald-700 dark:text-emerald-400"> · <span className="font-mono tabular-nums">{Math.round(p.daily_limit / Math.max(1, limit))}×</span> your current limit</span>
                         )}
@@ -362,7 +365,10 @@ export function DeveloperDashboard() {
                 <Activity className="h-5 w-5 text-[var(--w-accent-ink)]" /> Usage — last 7 days
               </h2>
               <span className="text-sm text-muted-foreground">
-                <span className="font-mono tabular-nums">{usageStats?.total ?? 0}</span> requests
+                <span className="font-mono tabular-nums">{usageStats?.total ?? 0}</span> calls
+                <span className="ml-2 text-xs">
+                  (API <span className="font-mono tabular-nums">{apiCalls7d}</span> · MCP <span className="font-mono tabular-nums">{mcpCalls7d}</span>)
+                </span>
               </span>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -380,7 +386,7 @@ export function DeveloperDashboard() {
                         cursor={{ fill: 'rgba(255,102,0,0.08)' }}
                         contentStyle={{ fontSize: 12, background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                         labelFormatter={(d) => new Date(d as string).toLocaleDateString()}
-                        formatter={(v) => [`${v} requests`, '']}
+                        formatter={(v) => [`${v} calls`, '']}
                       />
                       <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                         {usageStats.series.map((_, i) => <Cell key={i} fill="#ff6600" />)}
@@ -389,17 +395,19 @@ export function DeveloperDashboard() {
                   </ResponsiveContainer>
                 ) : (
                   <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                    No requests yet — make your first call to see usage here.
+                    No calls yet. Make an API request or ask your AI assistant to see usage here.
                   </div>
                 )}
               </div>
               <div>
-                <div className="text-xs font-medium text-muted-foreground mb-2">Top endpoints</div>
+                <div className="text-xs font-medium text-muted-foreground mb-2">Top endpoints &amp; MCP tools</div>
                 {usageStats && usageStats.by_endpoint.length > 0 ? (
                   <div className="space-y-1.5">
                     {usageStats.by_endpoint.slice(0, 6).map((e) => (
                       <div key={e.endpoint} className="flex items-center justify-between gap-2 text-xs font-mono">
-                        <span className="truncate text-muted-foreground" title={e.endpoint}>{e.endpoint}</span>
+                        <span className="truncate text-muted-foreground" title={e.endpoint}>
+                          {e.endpoint.startsWith('mcp:') ? <><span className="text-[var(--w-accent-ink)]">MCP</span> {e.endpoint.slice(4)}</> : e.endpoint}
+                        </span>
                         <span className="text-foreground tabular-nums">{e.count}</span>
                       </div>
                     ))}
@@ -409,6 +417,33 @@ export function DeveloperDashboard() {
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Connect the MCP with this account's key */}
+          <div className="rounded-xl border border-border bg-card p-6 mb-6">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between mb-4">
+              <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+                <Plug className="h-5 w-5 text-[var(--w-accent-ink)]" /> Connect the MCP with your key
+              </h2>
+              <span className="text-xs text-muted-foreground">Tool calls then count toward this plan and show above.</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-[#121417] px-4 py-3 font-mono text-[13px] text-white">
+              <span className="truncate">https://api.exploreyc.com/mcp<span className="text-[#ff914d]">?key=YOUR_KEY</span></span>
+              <CopyButton value="https://api.exploreyc.com/mcp?key=YOUR_KEY" />
+            </div>
+            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              <div className="flex items-start gap-2.5 rounded-lg border border-border p-3">
+                <ClaudeLogo size={18} />
+                <p className="text-muted-foreground"><span className="font-medium text-foreground">Claude / ChatGPT:</span> Settings → Connectors → Add custom connector, and paste the URL with your key.</p>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-lg border border-border p-3">
+                <CursorLogo size={18} />
+                <p className="text-muted-foreground"><span className="font-medium text-foreground">Cursor / Claude Code:</span> use the plain URL and send <code className="font-mono text-xs">Authorization: Bearer YOUR_KEY</code>.</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Replace YOUR_KEY with a key from below (shown once when you create it). Without a key the MCP still works under fair-use limits, but calls won't show here.
+            </p>
           </div>
 
           {/* API keys */}
