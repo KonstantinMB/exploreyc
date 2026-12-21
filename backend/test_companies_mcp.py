@@ -273,7 +273,8 @@ def test_latest_batch_paging_and_usage_counts(monkeypatch):
         listed = call(tc, "list_batches")["structuredContent"]["batches"]
         assert [b["batch"] for b in listed] == ["Winter 2027", "Fall 2026", "Summer 2026", "Winter 2026"]
         assert listed[1]["companies"] == 51
-        assert call(tc, "get_batch_insights", batch="latest")["structuredContent"]["batch"] == "Winter 2027"
+        # "latest" skips a just-announced batch with fewer than 10 records.
+        assert call(tc, "get_batch_insights", batch="latest")["structuredContent"]["batch"] == "Fall 2026"
 
         # A 51-company batch comes back in two pages, nothing dropped.
         first = call(tc, "search_companies", batch="Fall 2026", limit=50)["structuredContent"]
