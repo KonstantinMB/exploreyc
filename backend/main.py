@@ -818,7 +818,7 @@ def _company_space(base: dict, limit: int) -> dict:
     yc_batches = Counter(r.get("batch") for r in space if (r.get("source") or "yc") == "yc" and r.get("batch"))
     recent = sorted(yc_batches.items(), key=lambda kv: _space_batch_key(kv[0]))[-8:]
     funded = [r for r in space if (r.get("funding_total_usd") or 0) > 0]
-    keep = ("id", "name", "slug", "one_liner", "small_logo_thumb_url", "source", "batch", "is_hiring", "country")
+    keep = ("id", "name", "slug", "one_liner", "small_logo_thumb_url", "website", "source", "batch", "is_hiring", "country")
     return {
         "space": label,
         "total": len(space),
