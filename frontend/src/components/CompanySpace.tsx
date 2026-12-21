@@ -10,6 +10,7 @@ interface SpaceCompany {
   slug: string
   one_liner?: string | null
   small_logo_thumb_url?: string | null
+  website?: string | null
   source?: string | null
   batch?: string | null
   is_hiring?: boolean | null
@@ -116,7 +117,7 @@ export function CompanySpace({ companyId, companyName }: { companyId: number; co
                 to={`/company/${c.slug}`}
                 className="group flex items-start gap-3 rounded-lg border border-border bg-background/60 p-3 transition-colors hover:border-[#FF6600]/50 hover:bg-muted/30"
               >
-                <CompanyLogo src={c.small_logo_thumb_url} name={c.name} className="h-9 w-9" rounded="rounded-md" letterClass="text-sm" />
+                <CompanyLogo src={c.small_logo_thumb_url} website={c.website} name={c.name} className="h-9 w-9" rounded="rounded-md" letterClass="text-sm" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-sm font-semibold text-foreground group-hover:text-[var(--w-accent-ink)]">{c.name}</span>
