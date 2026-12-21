@@ -3,40 +3,41 @@
  * Add a new source = one entry in BRAND below.
  */
 
-type Brand = { bg: string; fg: string; text: string; label: string; title: string; img?: string };
+// img = the source's official icon (frontend/public/sources/); bg/fg/text are the fallback.
+type Brand = { bg: string; fg: string; text: string; label: string; title: string; img?: string; round?: boolean };
 
 const BRAND: Record<string, Brand> = {
   yc: {
     bg: 'bg-[#FB651E]', fg: 'text-white', text: 'Y',
-    label: 'Y Combinator', title: 'Y Combinator',
+    label: 'Y Combinator', title: 'Y Combinator', img: '/sources/yc.png',
   },
   a16z: {
     bg: 'bg-black dark:bg-white', fg: 'text-white dark:text-black', text: 'a16z',
-    label: 'Andreessen Horowitz', title: 'Andreessen Horowitz (a16z)',
+    label: 'Andreessen Horowitz', title: 'Andreessen Horowitz (a16z)', img: '/sources/a16z.png',
   },
   hackernews: {
     bg: 'bg-[#FF6600]', fg: 'text-white', text: 'HN',
-    label: 'Hacker News', title: 'Hacker News (Launch HN / Show HN)',
+    label: 'Hacker News', title: 'Hacker News (Launch HN / Show HN)', img: '/sources/hackernews.svg',
   },
   producthunt: {
     bg: 'bg-[#DA552F]', fg: 'text-white', text: 'P',
-    label: 'Product Hunt', title: 'Product Hunt', img: '/ph-logo.png',
+    label: 'Product Hunt', title: 'Product Hunt', img: '/sources/producthunt.png', round: true,
   },
   techstars: {
     bg: 'bg-[#12B886]', fg: 'text-white', text: 'T',
-    label: 'Techstars', title: 'Techstars',
+    label: 'Techstars', title: 'Techstars', img: '/sources/techstars.png',
   },
   speedrun: {
     bg: 'bg-zinc-900 dark:bg-zinc-100', fg: 'text-white dark:text-zinc-900', text: 'SR',
-    label: 'a16z Speedrun', title: 'a16z Speedrun',
+    label: 'a16z Speedrun', title: 'a16z Speedrun', img: '/sources/speedrun.png',
   },
   antler: {
     bg: 'bg-[#E11D48]', fg: 'text-white', text: 'A',
-    label: 'Antler', title: 'Antler',
+    label: 'Antler', title: 'Antler', img: '/sources/antler.svg',
   },
   '20vc': {
     bg: 'bg-zinc-900 dark:bg-zinc-100', fg: 'text-white dark:text-zinc-900', text: '20VC',
-    label: '20VC', title: '20VC',
+    label: '20VC', title: '20VC', img: '/sources/20vc.png',
   },
 };
 
@@ -69,7 +70,7 @@ export function SourceBadge({
         <img
           src={brand.img}
           alt={brand.label}
-          className={`${square} rounded-full object-contain`}
+          className={`${square} ${brand.round ? 'rounded-full' : 'rounded-[4px] bg-white ring-1 ring-border/60'} object-contain`}
           loading="lazy"
         />
       ) : (
