@@ -61,6 +61,15 @@ os.makedirs(os.path.join(_STATIC_DIR, "avatars"), exist_ok=True)
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 
 
+# Brand icon on the API domain: MCP clients look up favicons for api.exploreyc.com.
+@app.get("/favicon.ico", include_in_schema=False)
+@app.get("/favicon.png", include_in_schema=False)
+async def favicon(request: Request):
+    name = "favicon.png" if request.url.path.endswith(".png") else "favicon.ico"
+    return FileResponse(os.path.join(_STATIC_DIR, "brand", name),
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
 # Rate Limiter for Research Endpoint
 class ResearchRateLimiter:
     """Simple rate limiter for research requests (5 requests per minute per IP)"""
