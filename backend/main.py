@@ -3963,6 +3963,19 @@ else:
 
     app.include_router(create_mcp_router(company_cache, key_is_valid=_mcp_key_is_valid))
 
+    @app.get("/api/admin/mcp-usage")
+    async def admin_mcp_usage(days: int = 14, session: dict = Depends(verify_admin_session)):
+        """Daily MCP tool-call counts (tool names only) for the last `days` days."""
+        from companies_mcp import TOOL_NAMES
+        days = max(1, min(days, 40))
+        today = datetime.utcnow().date()
+        dates = [(today - timedelta(days=i)).isoformat() for i in range(days)]
+        keys = [f"mcpstat:{d}:{t}" for d in dates for t in TOOL_NAMES]
+        counts = await run_in_threadpool(ratelimit.get_counters, keys)
+        by_day = {d: {t: counts[f"mcpstat:{d}:{t}"] for t in TOOL_NAMES
+                      if counts[f"mcpstat:{d}:{t}"]} for d in dates}
+        return {"days": by_day, "total": sum(counts.values())}
+
 
 if __name__ == "__main__":
     import uvicorn

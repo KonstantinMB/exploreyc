@@ -67,3 +67,42 @@ def check_rate_limit(key: str, limit: int, window_seconds: int) -> tuple[bool, i
     except Exception as e:
         logger.warning("Upstash rate-limit failed, falling back to memory: %s", e)
         return _mem_check(key, limit, window_seconds)
+
+
+_counters: dict[str, int] = {}
+
+
+def incr_counter(key: str, ttl_seconds: int) -> int:
+    """Increment a usage counter (Upstash when configured, else in-process). Never raises."""
+    if _URL and _TOKEN:
+        try:
+            r = requests.post(
+                f"{_URL}/pipeline",
+                headers={"Authorization": f"Bearer {_TOKEN}"},
+                json=[["INCR", key], ["EXPIRE", key, str(ttl_seconds), "NX"]],
+                timeout=2,
+            )
+            r.raise_for_status()
+            return int(r.json()[0]["result"])
+        except Exception as e:
+            logger.warning("Upstash counter failed, falling back to memory: %s", e)
+    _counters[key] = _counters.get(key, 0) + 1
+    return _counters[key]
+
+
+def get_counters(keys: list[str]) -> dict[str, int]:
+    """Read counters by key (missing keys are 0)."""
+    if _URL and _TOKEN and keys:
+        try:
+            r = requests.post(
+                f"{_URL}/pipeline",
+                headers={"Authorization": f"Bearer {_TOKEN}"},
+                json=[["MGET", *keys]],
+                timeout=2,
+            )
+            r.raise_for_status()
+            values = r.json()[0]["result"]
+            return {k: int(v or 0) for k, v in zip(keys, values)}
+        except Exception as e:
+            logger.warning("Upstash counter read failed, using memory: %s", e)
+    return {k: _counters.get(k, 0) for k in keys}

@@ -157,7 +157,7 @@ export default function McpPage() {
               <CopyButton value={server} label="Copy URL" />
             </div>
             <p className="border-t border-zinc-700 pt-4 font-mono text-xs text-zinc-300">
-              Streamable HTTP · 11 tools · Public data · No API key
+              Streamable HTTP · 12 tools · Public data · No API key
             </p>
           </div>
 
