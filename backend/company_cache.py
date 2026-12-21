@@ -18,6 +18,7 @@ class CompanyCache:
         self._industries: List[str] = []
         self._countries: List[str] = []
         self._source_counts: Dict[str, int] = {}
+        self.version = 0  # bumps on every rebuild so derived caches know when to reset
         self._loaded = False
 
     def load(self, db) -> None:
@@ -58,6 +59,7 @@ class CompanyCache:
 
     def _build_cache(self, companies: List[Dict]) -> None:
         """Build indices and derived data from company list."""
+        self.version += 1
         # Order: companies WITH a real logo first, then newest-first, interleaved
         # across sources within each logo tier so multi-source feeds lead evenly.
         sorted_rows = sorted(companies, key=self._priority_sort_key, reverse=True)
