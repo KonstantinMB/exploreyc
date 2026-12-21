@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { BrandLoader } from '../components/ui/BrandLoader';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Loader2, Search, TrendingUp, Users, Building2 } from 'lucide-react';
+import { Search, TrendingUp, Users, Building2 } from 'lucide-react';
 import { apiClient, type HeroAnswer, type SimilarCompany } from '../lib/api';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card';
 import { IndustryBreakdownChart } from '../components/IndustryBreakdownChart';
@@ -106,10 +107,7 @@ export function IdeaBreakdownPage() {
         )}
 
         {loading && (
-          <div className="flex items-center gap-3 py-16 text-sm text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin text-[var(--w-accent-ink)]" />
-            Loading the full breakdown…
-          </div>
+          <BrandLoader label="Finding similar startups" />
         )}
 
         {!loading && error && (

@@ -16,7 +16,6 @@ import {
   DollarSign,
   Calendar,
   UserCheck,
-  Loader2,
   Share2,
   ArrowRight,
   Star,
@@ -29,6 +28,7 @@ import { CompanyResearch } from '../components/CompanyResearch';
 import { SourceBadge, MergedSourceBadges, sourceLabel } from '../components/ui/SourceBadge';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { CompanySpace } from '../components/CompanySpace';
+import { BrandLoader } from '../components/ui/BrandLoader';
 import SponsorSlot from '../components/SponsorSlot';
 
 interface CompanyJob {
@@ -127,10 +127,7 @@ export function CompanyPage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] bg-background font-sans flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-[var(--w-accent-ink)] mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">Loading company…</p>
-        </div>
+        <BrandLoader label="Loading company" />
       </div>
     );
   }
