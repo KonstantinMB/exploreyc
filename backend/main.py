@@ -23,7 +23,7 @@ import secrets
 import requests
 from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
-from collections import defaultdict
+from collections import Counter, defaultdict
 from time import time
 
 from database_factory import get_database
@@ -742,6 +742,80 @@ async def ingest_browser_capture(req: CaptureIngestRequest, request: Request):
     )
     company_cache.refresh(db)
     return {"success": True, **result}
+
+
+_SPACE_SEASONS = {"winter": 0, "spring": 1, "summer": 2, "fall": 3}
+
+
+def _space_batch_key(batch: str) -> tuple:
+    parts = (batch or "").split()
+    if len(parts) == 2 and parts[1].isdigit() and parts[0].casefold() in _SPACE_SEASONS:
+        return int(parts[1]), _SPACE_SEASONS[parts[0].casefold()]
+    return -1, -1
+
+
+def _space_tags(row: dict) -> set:
+    raw = row.get("tags")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = [t.strip() for t in raw.split(",")]
+    return {str(t).strip().casefold() for t in (raw or []) if str(t).strip()}
+
+
+def _space_has_logo(row: dict) -> bool:
+    url = row.get("small_logo_thumb_url") or ""
+    return url.startswith("http") and "clearbit.com" not in url and "missing" not in url
+
+
+def _company_space(base: dict, limit: int) -> dict:
+    industry = (base.get("industry") or "").casefold()
+    sub = (base.get("subindustry") or "").casefold()
+    tags = _space_tags(base)
+    scored, same_sub, same_ind = [], [], []
+    rows = company_cache.get_companies(limit=company_cache.get_stats()["total_all_companies"], source="all")
+    for row in rows:
+        if row.get("id") == base.get("id") or (base.get("dedupe_key") and row.get("dedupe_key") == base.get("dedupe_key")):
+            continue
+        r_sub = (row.get("subindustry") or "").casefold()
+        r_ind = (row.get("industry") or "").casefold()
+        overlap = len(tags & _space_tags(row)) if tags else 0
+        if sub and r_sub == sub:
+            same_sub.append(row)
+        if industry and r_ind == industry:
+            same_ind.append(row)
+        score = (3 if sub and r_sub == sub else 0) + 2 * overlap + (1 if industry and r_ind == industry else 0)
+        if score >= 3:
+            scored.append((score, _space_has_logo(row), row))
+    # Rank by fit, then prefer records that have a real logo.
+    scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
+    space = same_sub if len(same_sub) >= 5 else same_ind
+    label = base.get("subindustry") if space is same_sub else base.get("industry")
+    yc_batches = Counter(r.get("batch") for r in space if (r.get("source") or "yc") == "yc" and r.get("batch"))
+    recent = sorted(yc_batches.items(), key=lambda kv: _space_batch_key(kv[0]))[-8:]
+    funded = [r for r in space if (r.get("funding_total_usd") or 0) > 0]
+    keep = ("id", "name", "slug", "one_liner", "small_logo_thumb_url", "source", "batch", "is_hiring", "country")
+    return {
+        "space": label,
+        "total": len(space),
+        "hiring": sum(bool(r.get("is_hiring")) for r in space),
+        "funded": len(funded),
+        "funding_total_usd": sum(r.get("funding_total_usd") or 0 for r in funded),
+        "by_source": dict(Counter((r.get("source") or "yc") for r in space).most_common()),
+        "top_countries": dict(Counter(r.get("country") for r in space if r.get("country")).most_common(5)),
+        "yc_batches": [{"batch": b, "companies": n} for b, n in recent],
+        "similar": [{k: row.get(k) for k in keep} for _, _, row in scored[:limit]],
+    }
+
+
+@app.get("/api/companies/{company_id}/space")
+async def get_company_space(company_id: int, limit: int = 9):
+    """Companies in the same market as this one, plus counts for that space (all sources)."""
+    base = company_cache.get_company_by_id(company_id)
+    if not base:
+        raise HTTPException(status_code=404, detail="Company not found")
+    return await run_in_threadpool(_company_space, base, max(1, min(limit, 24)))
 
 
 @app.get("/api/companies/{company_id}")

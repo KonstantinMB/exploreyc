@@ -28,6 +28,7 @@ import { Button } from '../components/ui/button';
 import { CompanyResearch } from '../components/CompanyResearch';
 import { SourceBadge, MergedSourceBadges, sourceLabel } from '../components/ui/SourceBadge';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
+import { CompanySpace } from '../components/CompanySpace';
 import SponsorSlot from '../components/SponsorSlot';
 
 interface CompanyJob {
@@ -193,6 +194,8 @@ export function CompanyPage() {
               <CompanyLogo
                 src={company.small_logo_thumb_url}
                 name={company.name}
+                website={company.website}
+                hideWhenMissing
                 className="w-20 h-20 sm:w-24 sm:h-24"
                 rounded="rounded-xl"
                 letterClass="text-3xl sm:text-4xl"
@@ -507,6 +510,9 @@ export function CompanyPage() {
                 </p>
               </div>
             )}
+
+            {/* Same-space peers and market shape */}
+            <CompanySpace companyId={company.id} companyName={company.name} />
 
             {/* Company Intelligence Section */}
             <CompanyResearch companyName={company.name} />
