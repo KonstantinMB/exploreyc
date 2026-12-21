@@ -84,7 +84,7 @@ def test_official_sdk_round_trip(app):
                             "search", "fetch", "search_companies", "explore_map",
                             "compare_companies", "get_batch_insights",
                             "get_company", "find_competitors", "search_founders",
-                            "get_hiring_companies", "get_market_landscape",
+                            "get_hiring_companies", "get_market_landscape", "list_batches",
                         }
                         assert all(t.annotations.readOnlyHint and t.outputSchema for t in tools)
                         result = await session.call_tool("search", {"query": "dentalai"})
@@ -122,7 +122,7 @@ def test_batch_and_comparison(client):
 
 
 @pytest.mark.parametrize("tool,args", [
-    ("search", {"query": " "}), ("search_companies", {"limit": 21}),
+    ("search", {"query": " "}), ("search_companies", {"limit": 51}), ("search_companies", {"offset": -1}),
     ("fetch", {"id": "333"}), ("compare_companies", {"ids": ["14", "14"]}),
     ("get_batch_insights", {"batch": "Fake"}), ("unknown", {}),
     ("get_company", {}), ("get_company", {"id": "not-a-number"}),
@@ -248,3 +248,43 @@ def test_only_verified_keys_get_their_own_bucket(monkeypatch):
     assert anon.startswith("mcp:") and not anon.startswith("mcp:key:")
     assert seen[1] == anon and seen[2] == anon  # fake tokens can't escape the IP bucket
     assert seen[3].startswith("mcp:key:")
+
+
+def _batch_app(monkeypatch, rows):
+    monkeypatch.setattr(ratelimit, "_URL", None)
+    monkeypatch.setattr(ratelimit, "_mem", {})
+    monkeypatch.setattr(ratelimit, "_counters", {})
+    cache = CompanyCache()
+    cache._build_cache(rows)
+    api = FastAPI()
+    api.include_router(create_mcp_router(cache))
+    return api
+
+
+def test_latest_batch_paging_and_usage_counts(monkeypatch):
+    rows = [dict(id=i, name=f"Fall co {i}", slug=f"fall-{i}", batch="Fall 2026", industry="B2B")
+            for i in range(1, 52)]
+    rows += [dict(id=100, name="Rote", slug="rote", batch="Winter 2027", industry="Fintech"),
+             dict(id=101, name="Old", slug="old", batch="Winter 2026", industry="B2B"),
+             dict(id=102, name="Mid", slug="mid", batch="Summer 2026", industry="B2B")]
+    api = _batch_app(monkeypatch, rows)
+    with TestClient(api, headers={"Accept": "application/json, text/event-stream"}) as tc:
+        # Chronological, not alphabetical: Winter 2027 > Fall 2026 > Summer 2026 > Winter 2026.
+        listed = call(tc, "list_batches")["structuredContent"]["batches"]
+        assert [b["batch"] for b in listed] == ["Winter 2027", "Fall 2026", "Summer 2026", "Winter 2026"]
+        assert listed[1]["companies"] == 51
+        assert call(tc, "get_batch_insights", batch="latest")["structuredContent"]["batch"] == "Winter 2027"
+
+        # A 51-company batch comes back in two pages, nothing dropped.
+        first = call(tc, "search_companies", batch="Fall 2026", limit=50)["structuredContent"]
+        assert first["total_matches"] == 51 and len(first["companies"]) == 50 and first["next_offset"] == 50
+        rest = call(tc, "search_companies", batch="fall 2026", limit=50, offset=50)["structuredContent"]
+        assert len(rest["companies"]) == 1 and rest["next_offset"] is None
+        seen_ids = {c["id"] for c in first["companies"]} | {c["id"] for c in rest["companies"]}
+        assert len(seen_ids) == 51
+
+    day = __import__("time").strftime("%Y-%m-%d", __import__("time").gmtime())
+    counts = ratelimit.get_counters([f"mcpstat:{day}:list_batches", f"mcpstat:{day}:search_companies",
+                                     f"mcpstat:{day}:get_batch_insights"])
+    assert counts == {f"mcpstat:{day}:list_batches": 1, f"mcpstat:{day}:search_companies": 2,
+                      f"mcpstat:{day}:get_batch_insights": 1}

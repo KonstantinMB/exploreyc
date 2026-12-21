@@ -52,7 +52,7 @@ Description (≤500 chars):
 >
 > In July you took ExploreYC to #1 Product of the Day — thank you. Since then 2,099 people from 81 countries used it in the last 30 days alone. I read every comment, and the questions were pretty consistent. So this launch is my answer to them:
 >
-> **"Can my agent use it?"** Yes. ExploreYC is now an MCP server. Paste `https://api.exploreyc.com/mcp` into Claude, ChatGPT or Cursor and you get 11 tools: search, compare, find competitors, market landscape, hiring, founders, and a link that drops the results onto a world map.
+> **"Can my agent use it?"** Yes. ExploreYC is now an MCP server. Paste `https://api.exploreyc.com/mcp` into Claude, ChatGPT or Cursor and you get 12 tools: search, compare, find competitors, market landscape, hiring, founders, and a link that drops the results onto a world map.
 >
 > **"Is it only YC?"** Not anymore. YC, a16z, a16z Speedrun, Antler and 20VC — 8,000+ funded startups — plus 55k Product Hunt and HN launches.
 >

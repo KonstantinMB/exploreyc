@@ -7,7 +7,9 @@ from collections import Counter
 from contextlib import asynccontextmanager
 import hashlib
 import json
+import logging
 import re
+import time
 from typing import Annotated, Callable, Literal
 from urllib.parse import quote
 
@@ -23,13 +25,21 @@ from starlette.responses import JSONResponse
 import ratelimit
 from company_cache import CompanyCache
 
+logger = logging.getLogger(__name__)
+TOOL_NAMES = (
+    "search", "fetch", "search_companies", "explore_map", "compare_companies", "list_batches",
+    "get_batch_insights", "get_company", "find_competitors", "search_founders",
+    "get_hiring_companies", "get_market_landscape",
+)
 SITE = "https://exploreyc.com"
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 CompanyId = Annotated[str, Field(pattern=r"^[0-9]{1,19}$")]
 Source = Literal[
     "all", "yc", "a16z", "speedrun", "antler", "20vc", "producthunt", "hackernews", "techstars"
 ]
-Limit = Annotated[int, Field(ge=1, le=20, strict=True)]
+Limit = Annotated[int, Field(ge=1, le=50, strict=True)]
+Offset = Annotated[int, Field(ge=0, le=100_000, strict=True)]
+_SEASONS = {"winter": 0, "spring": 1, "summer": 2, "fall": 3}
 READ_ONLY = ToolAnnotations(
     readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
 )
@@ -74,6 +84,16 @@ class Matches(BaseModel):
     mapped_in_results: int
     map_url: str | None
     compare_url: str | None = None
+    next_offset: int | None = None
+
+
+class BatchSummary(BaseModel):
+    batch: str
+    companies: int
+
+
+class BatchList(BaseModel):
+    batches: list[BatchSummary]
 
 
 class BatchInsights(BaseModel):
@@ -190,8 +210,16 @@ def _is_numeric_id(value) -> bool:
     return value is not None and bool(re.fullmatch(r"[0-9]{1,19}", str(value)))
 
 
-def _matches(rows: list[dict], limit: int) -> Matches:
-    page = rows[:limit]
+def _batch_key(batch: str) -> tuple[int, int]:
+    """Chronological sort key for YC batch labels like 'Fall 2026' (unknown labels sort last)."""
+    parts = (batch or "").split()
+    if len(parts) == 2 and parts[1].isdigit() and parts[0].casefold() in _SEASONS:
+        return int(parts[1]), _SEASONS[parts[0].casefold()]
+    return -1, -1
+
+
+def _matches(rows: list[dict], limit: int, offset: int = 0) -> Matches:
+    page = rows[offset:offset + limit]
     mapped = sum(_located(row) for row in page)
     ids = ",".join(str(row["id"]) for row in page)
     can_compare = len(page) >= 2 and all(_is_numeric_id(row.get("id")) for row in page)
@@ -200,6 +228,7 @@ def _matches(rows: list[dict], limit: int) -> Matches:
         total_matches=len(rows), mapped_in_results=mapped,
         map_url=f"{SITE}/world?ids={ids}" if mapped else None,
         compare_url=f"{SITE}/compare?ids={ids}" if can_compare else None,
+        next_offset=offset + limit if offset + limit < len(rows) else None,
     )
 
 
@@ -225,7 +254,19 @@ def create_server(cache: CompanyCache) -> FastMCP:
         ),
     )
 
+    def yc_batches() -> list[tuple[str, int]]:
+        counts = Counter(r.get("batch") for r in cache.get_companies(
+            limit=cache.get_stats()["total_all_companies"], source="yc") if r.get("batch"))
+        return sorted(counts.items(), key=lambda kv: _batch_key(kv[0]), reverse=True)
+
+    def resolve_batch(batch):
+        if batch and batch.casefold() == "latest":
+            ordered = yc_batches()
+            return ordered[0][0] if ordered else None
+        return batch
+
     def find(query=None, source="all", country=None, industry=None, batch=None, is_hiring=None):
+        batch = resolve_batch(batch)
         rows = cache.get_companies(
             limit=cache.get_stats()["total_all_companies"], source=source,
             search=query, is_hiring=is_hiring,
@@ -266,24 +307,25 @@ def create_server(cache: CompanyCache) -> FastMCP:
     async def search_companies(
         query: Text | None = None, source: Source = "all", country: Text | None = None,
         industry: Text | None = None, batch: Text | None = None, is_hiring: bool | None = None,
-        limit: Limit = 10,
+        limit: Limit = 25, offset: Offset = 0,
     ) -> Matches:
         """Filter startup records. Query is a literal substring. Country, industry and YC batch
-        (e.g. Winter 2024) are exact labels ignoring case. Counts are records across sources.
-        The map link covers only the returned records with locations."""
+        (e.g. Winter 2024, or "latest" for the newest YC batch) are exact labels ignoring case.
+        Up to 50 per page; pass next_offset back as offset to get the rest. Counts are records
+        across sources. The map link covers only the returned records with locations."""
         rows = await run_in_threadpool(find, query, source, country, industry, batch, is_hiring)
-        return _matches(rows, limit)
+        return _matches(rows, limit, offset)
 
     @server.tool(annotations=READ_ONLY)
     async def explore_map(
         query: Text | None = None, source: Source = "all", country: Text | None = None,
         industry: Text | None = None, batch: Text | None = None, is_hiring: bool | None = None,
-        limit: Limit = 20,
+        limit: Limit = 20, offset: Offset = 0,
     ) -> Matches:
         """Find geolocated startups and link to their filtered World map. Same filters as
         search_companies. Only records with coordinates count toward total_matches."""
         rows = await run_in_threadpool(find, query, source, country, industry, batch, is_hiring)
-        return _matches([row for row in rows if _located(row)], limit)
+        return _matches([row for row in rows if _located(row)], limit, offset)
 
     @server.tool(annotations=READ_ONLY)
     def compare_companies(ids: Annotated[list[CompanyId], Field(min_length=2, max_length=6)]) -> Matches:
@@ -294,8 +336,16 @@ def create_server(cache: CompanyCache) -> FastMCP:
         return _matches(rows, len(rows))
 
     @server.tool(annotations=READ_ONLY)
+    async def list_batches(limit: Limit = 8) -> BatchList:
+        """List YC batches newest first with company counts. Use it to find the latest batch;
+        a just-announced batch may still be filling in."""
+        ordered = await run_in_threadpool(yc_batches)
+        return BatchList(batches=[BatchSummary(batch=b, companies=n) for b, n in ordered[:limit]])
+
+    @server.tool(annotations=READ_ONLY)
     async def get_batch_insights(batch: Text) -> BatchInsights:
-        """Count YC companies, hiring flags and leading industries in a batch such as Winter 2024."""
+        """Count YC companies, hiring flags and leading industries in a batch such as Winter 2024,
+        or "latest" for the newest YC batch."""
         rows = await run_in_threadpool(find, source="yc", batch=batch)
         if not rows:
             raise ValueError("Unknown YC batch. Use a season and four-digit year, e.g. Winter 2024.")
@@ -465,10 +515,11 @@ def create_server(cache: CompanyCache) -> FastMCP:
         industry: Text | None = None,
         batch: Text | None = None,
         limit: Limit = 20,
+        offset: Offset = 0,
     ) -> Matches:
         """Find startups that are currently hiring across sources, with optional filters."""
         rows = await run_in_threadpool(find, query, source, country, industry, batch, True)
-        return _matches(rows, limit)
+        return _matches(rows, limit, offset)
 
     @server.tool(annotations=READ_ONLY)
     async def get_market_landscape(
@@ -543,7 +594,42 @@ class _MCPGateway:
                 headers={"Retry-After": str(retry)},
             )
             return await response(scope, receive, send)
+        if scope.get("method") == "POST":
+            receive = await self._count_usage(receive)
         await self.transport(scope, receive, send)
+
+    async def _count_usage(self, receive):
+        """Count tool calls per day (tool name only, no arguments or caller data), then replay the body."""
+        messages, body = [], b""
+        while True:
+            message = await receive()
+            messages.append(message)
+            if message["type"] != "http.request":
+                break
+            body += message.get("body", b"")
+            if not message.get("more_body") or len(body) > 65_536:
+                break
+        try:
+            payload = json.loads(body)
+            calls = payload if isinstance(payload, list) else [payload]
+            tools = [c["params"]["name"] for c in calls
+                     if isinstance(c, dict) and c.get("method") == "tools/call"
+                     and isinstance(c.get("params"), dict) and isinstance(c["params"].get("name"), str)]
+        except (ValueError, TypeError, KeyError):
+            tools = []
+        if tools:
+            day = time.strftime("%Y-%m-%d", time.gmtime())
+            for tool in tools:
+                logger.info("mcp_tool_call tool=%s", tool)
+                await run_in_threadpool(ratelimit.incr_counter, f"mcpstat:{day}:{tool[:40]}", 40 * 86400)
+        pending = iter(messages)
+
+        async def replay():
+            try:
+                return next(pending)
+            except StopIteration:
+                return await receive()
+        return replay
 
 
 def create_mcp_router(cache: CompanyCache,
