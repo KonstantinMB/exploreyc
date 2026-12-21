@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { track } from '@vercel/analytics'
+import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import {
   ChatGptLogo,
   ClaudeLogo,
@@ -133,6 +134,7 @@ export default function McpPage() {
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-3 py-1 font-mono text-xs">
           <McpLogo size={14} /> MCP
         </span>
+        <ProductHuntBadge compact className="ml-auto" />
       </div>
 
       <h1 className="mt-5 max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">

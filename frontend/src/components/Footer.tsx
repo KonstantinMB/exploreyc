@@ -3,6 +3,7 @@ import { Github } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { openSupport } from '../lib/support';
 import { BuyMeCoffeeLogo } from './BuyMeCoffeeLogo';
+import { ProductHuntBadge } from './ProductHuntBadge';
 import { Brand } from './ui/Logo';
 
 const groups = [
@@ -20,6 +21,7 @@ export function Footer() {
           <div>
             <Link to="/" className="inline-flex" aria-label="ExploreYC home"><Brand size={28} /></Link>
             <p className="mt-2 max-w-[28ch] text-muted-foreground">Startup data for founders, developers and AI assistants.</p>
+            <ProductHuntBadge compact className="mt-3" />
           </div>
           <nav aria-label="Footer" className="grid grid-cols-3 gap-3 text-[13px] sm:gap-16 sm:text-sm">
             {groups.map(({ title, links }) => (
