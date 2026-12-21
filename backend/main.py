@@ -9,6 +9,7 @@ load_dotenv()
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, BackgroundTasks, Request, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse, Response, HTMLResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from typing import Optional, List
 import asyncio
@@ -2035,63 +2036,59 @@ def _verify_cron_secret(request: Request):
         raise HTTPException(status_code=401, detail="Invalid or missing Authorization")
 
 
+def _finish_daily_scrape(total_scraped: int):
+    """Run post-scrape cache refresh, cleanup, embeddings & audience sync off the event loop."""
+    company_cache.refresh(db)
+
+    deleted = db.cleanup_old_changes(days_to_keep=90)
+    if deleted > 0:
+        logger.info(f"Cleaned up {deleted} old change log entries (>90 days old)")
+
+    embeddings_generated = 0
+    try:
+        if hasattr(db, "get_companies_for_embedding"):
+            missing = db.get_companies_for_embedding(only_missing=True, limit=2000)
+            if missing:
+                embedding_service = get_embedding_service()
+                texts = [get_search_text_for_embedding(db.build_company_embedding_text(c)) for c in missing]
+                vectors = embedding_service.generate_embeddings_batch(texts)
+                embeddings_generated = db.update_company_embeddings_batch([(c["id"], v) for c, v in zip(missing, vectors)])
+                logger.info(f"Daily embedding backfill: embedded {embeddings_generated} new companies")
+            else:
+                logger.info("Daily embedding backfill: all companies already have embeddings")
+    except Exception as e:
+        logger.error(f"Daily embedding backfill failed (non-fatal): {e}")
+
+    try:
+        expired = db.expire_world_promotions()
+        if expired:
+            logger.info(f"World promotions hygiene: expired {expired} promotion(s)")
+    except Exception as e:
+        logger.error(f"World promotion expiry failed (non-fatal): {e}")
+
+    try:
+        import world_audience
+        if world_audience.is_configured():
+            if world_audience.refresh(db) is None:
+                logger.warning("World audience refresh returned nothing; cache left as-is")
+    except Exception as e:
+        logger.error(f"World audience refresh failed (non-fatal): {e}")
+
+    logger.info(f"Daily scrape completed: {total_scraped} companies, {embeddings_generated} embeddings, {deleted} changes cleaned")
+    return {"scraped": total_scraped, "embeddings_generated": embeddings_generated, "cleaned_up": deleted}
+
+
 async def _run_daily_scrape():
     """Background task: scrape YC API and update DB. Runs after response."""
 
     try:
-        job_id = db.create_scrape_job({})
+        job_id = await run_in_threadpool(db.create_scrape_job, {})
         total_scraped = await scraper.scrape_companies(
             job_id=job_id,
             hits_per_page=1000,
             max_pages=20,
         )
-        company_cache.refresh(db)
-
-        # Cleanup old changes (keep last 90 days only)
-        deleted = db.cleanup_old_changes(days_to_keep=90)
-        if deleted > 0:
-            logger.info(f"Cleaned up {deleted} old change log entries (>90 days old)")
-
-        # Generate embeddings for new companies using batch API
-        embeddings_generated = 0
-        try:
-            if hasattr(db, "get_companies_for_embedding"):
-                missing = db.get_companies_for_embedding(only_missing=True, limit=2000)
-                if missing:
-                    embedding_service = get_embedding_service()
-                    texts = [get_search_text_for_embedding(db.build_company_embedding_text(c)) for c in missing]
-                    vectors = embedding_service.generate_embeddings_batch(texts)
-                    embeddings_generated = db.update_company_embeddings_batch([(c["id"], v) for c, v in zip(missing, vectors)])
-                    logger.info(f"Daily embedding backfill: embedded {embeddings_generated} new companies")
-                else:
-                    logger.info("Daily embedding backfill: all companies already have embeddings")
-        except Exception as e:
-            logger.error(f"Daily embedding backfill failed (non-fatal): {e}")
-
-        # World promotions hygiene: flip status to 'expired' when the window has
-        # passed (queries already filter on ends_at; this keeps rows honest).
-        try:
-            expired = db.expire_world_promotions()
-            if expired:
-                logger.info(f"World promotions hygiene: expired {expired} promotion(s)")
-        except Exception as e:
-            logger.error(f"World promotion expiry failed (non-fatal): {e}")
-
-        # Platform reach: refresh the cached Vercel Web Analytics read, so
-        # /api/world/audience serves a number measured today without any page
-        # load ever making an outbound request. No-ops when
-        # VERCEL_ANALYTICS_TOKEN is unset — in which case the endpoint keeps
-        # reporting null traffic and the UI keeps saying nothing.
-        try:
-            import world_audience
-            if world_audience.is_configured():
-                if world_audience.refresh(db) is None:
-                    logger.warning("World audience refresh returned nothing; cache left as-is")
-        except Exception as e:
-            logger.error(f"World audience refresh failed (non-fatal): {e}")
-
-        logger.info(f"Daily scrape completed: {total_scraped} companies, {embeddings_generated} embeddings, {deleted} changes cleaned")
-        return {"scraped": total_scraped, "embeddings_generated": embeddings_generated, "cleaned_up": deleted}
+        return await run_in_threadpool(_finish_daily_scrape, total_scraped)
     except Exception as e:
         logger.error(f"Daily scrape error: {e}")
         raise
@@ -2126,12 +2123,9 @@ async def daily_scrape(request: Request, background_tasks: BackgroundTasks):
     }
 
 
-async def _run_source_sync(full: bool = False):
-    """Background task: pull new companies from all registered sources, embed, refresh."""
+def _run_source_sync(full: bool = False):
+    """Background worker (threadpool): pull new companies from all registered sources, embed, refresh."""
     from ingestion import sync_service
-    # Guard: the multi-source migration must be applied first. Probe the sync_state
-    # table so a missing migration surfaces a clear, actionable message rather than a
-    # cryptic 500 mid-sync.
     try:
         db.get_sync_cursor("__schema_probe__")
     except Exception as e:
@@ -2147,12 +2141,10 @@ async def _run_source_sync(full: bool = False):
         db.backfill_dedupe_keys()
         results = sync_service.run_sync(db, full=full)
         embedded = sync_service.embed_missing(db, limit=500)
-        # Drop HN/PH rows that carry a YC batch — they duplicate the canonical YC row.
         deduped = (
             db.delete_source_companies_with_batch()
             if hasattr(db, "delete_source_companies_with_batch") else 0
         )
-        # Null out broken Clearbit logo URLs so they stop rendering as broken images.
         cleaned_logos = (
             db.clear_broken_logos() if hasattr(db, "clear_broken_logos") else 0
         )
@@ -2170,14 +2162,14 @@ async def _run_source_sync(full: bool = False):
 
 @app.post("/api/cron/sync-sources")
 async def cron_sync_sources(request: Request, background_tasks: BackgroundTasks):
-    """Pull new companies from non-YC sources (Hacker News, ...), backfill dedupe_key
-    + embeddings, and refresh the cache. ?full=1 forces a full backfill; ?sync=1 waits."""
+    """Pull new companies from non-YC sources (a16z, HN, PH, Speedrun, Antler, 20VC),
+    backfill dedupe_key + embeddings, and refresh cache. ?full=1 full backfill; ?sync=1 waits."""
     _verify_cron_secret(request)
     full = request.query_params.get("full", "").lower() in ("1", "true", "yes")
     sync_mode = request.query_params.get("sync", "").lower() in ("1", "true", "yes")
 
     if sync_mode:
-        result = await _run_source_sync(full=full)
+        result = await run_in_threadpool(_run_source_sync, full=full)
         return {"success": True, "status": "completed", **result}
 
     background_tasks.add_task(_run_source_sync, full)
@@ -2188,12 +2180,8 @@ async def cron_sync_sources(request: Request, background_tasks: BackgroundTasks)
     }
 
 
-async def _run_founder_sync(full: bool = False, limit: Optional[int] = None):
-    """Background task: scrape YC founders, upsert founders + edges, refresh stats.
-
-    ``limit`` (when set) bounds the run to that many not-yet-sourced YC companies so
-    the nightly cron drains the backlog over time instead of re-scraping everything.
-    """
+def _run_founder_sync(full: bool = False, limit: Optional[int] = None):
+    """Background worker (threadpool): scrape YC founders, upsert founders + edges, refresh stats."""
     import founder_scraper_service
     try:
         summary = founder_scraper_service.sync_founders(db, slugs=None, full=full, limit=limit)
@@ -2222,7 +2210,7 @@ async def cron_sync_founders(request: Request, background_tasks: BackgroundTasks
             limit = None
 
     if sync_mode:
-        result = await _run_founder_sync(full=full, limit=limit)
+        result = await run_in_threadpool(_run_founder_sync, full=full, limit=limit)
         return {"success": True, "status": "completed", **result}
 
     background_tasks.add_task(_run_founder_sync, full, limit)
@@ -2233,8 +2221,8 @@ async def cron_sync_founders(request: Request, background_tasks: BackgroundTasks
     }
 
 
-async def _run_founder_enrichment(limit: int = 25, include_all: bool = False):
-    """Background task: enrich a prioritized batch of founders (supplementary)."""
+def _run_founder_enrichment(limit: int = 25, include_all: bool = False):
+    """Background worker (threadpool): enrich a prioritized batch of founders (supplementary)."""
     from founder_enrichment_service import get_founder_enrichment_service
     try:
         svc = get_founder_enrichment_service()
@@ -2261,7 +2249,7 @@ async def cron_enrich_founders(request: Request, background_tasks: BackgroundTas
     limit = max(1, min(limit, 200))
 
     if sync_mode:
-        result = await _run_founder_enrichment(limit=limit, include_all=include_all)
+        result = await run_in_threadpool(_run_founder_enrichment, limit=limit, include_all=include_all)
         return {"success": True, "status": "completed", **result}
 
     background_tasks.add_task(_run_founder_enrichment, limit, include_all)
@@ -2272,12 +2260,8 @@ async def cron_enrich_founders(request: Request, background_tasks: BackgroundTas
     }
 
 
-async def _run_company_enrichment(limit: int = 50, include_all: bool = False):
-    """Background task: enrich a prioritized batch of companies' funding.
-
-    Funding is Perplexity-sourced (web, cited) — this replaces CoreSignal as the
-    funding source feeding the Founder Leaderboards. Refreshes founder_stats after.
-    """
+def _run_company_enrichment(limit: int = 50, include_all: bool = False):
+    """Background worker (threadpool): enrich a prioritized batch of companies' funding."""
     from company_enrichment_service import get_company_enrichment_service
     try:
         svc = get_company_enrichment_service()
@@ -2305,7 +2289,7 @@ async def cron_enrich_companies(request: Request, background_tasks: BackgroundTa
     limit = max(1, min(limit, 200))
 
     if sync_mode:
-        result = await _run_company_enrichment(limit=limit, include_all=include_all)
+        result = await run_in_threadpool(_run_company_enrichment, limit=limit, include_all=include_all)
         return {"success": True, "status": "completed", **result}
 
     background_tasks.add_task(_run_company_enrichment, limit, include_all)
@@ -2321,10 +2305,9 @@ async def update_hiring_board_cron(request: Request, background_tasks: Backgroun
     """Update hiring board data from WorkAtAStartup API (triggered by daily cron)"""
     _verify_cron_secret(request)
 
-    # ?sync=1 for manual testing: run in foreground
     sync_mode = request.query_params.get("sync", "").lower() in ("1", "true", "yes")
 
-    async def _update_hiring():
+    def _update_hiring():
         try:
             hiring_service = get_hiring_service()
             success = hiring_service.update_hiring_data(db)
@@ -2335,7 +2318,7 @@ async def update_hiring_board_cron(request: Request, background_tasks: Backgroun
             return {"success": False, "error": str(e)}
 
     if sync_mode:
-        result = await _update_hiring()
+        result = await run_in_threadpool(_update_hiring)
         return {
             "success": result.get("success", False),
             "status": "completed",
@@ -2351,7 +2334,7 @@ async def update_hiring_board_cron(request: Request, background_tasks: Backgroun
 
 
 @app.post("/api/cron/send-digests")
-async def send_daily_digests(request: Request):
+def send_daily_digests(request: Request):
     """Send daily email digests (triggered by cron)"""
     _verify_cron_secret(request)
 
@@ -3896,7 +3879,7 @@ async def cron_cleanup_api(request: Request):
 
 
 @app.post("/api/cron/send-terminal-alerts")
-async def cron_send_terminal_alerts(request: Request):
+def cron_send_terminal_alerts(request: Request):
     """Dispatch Email & Slack/HTTP webhook alerts for Terminal watchlist subscriptions."""
     _verify_cron_secret(request)
     from terminal_alerts import dispatch_terminal_alerts
@@ -3906,7 +3889,7 @@ async def cron_send_terminal_alerts(request: Request):
 
 # ---- Cron: refresh the cached Vercel Web Analytics read ----
 @app.post("/api/cron/refresh-world-audience")
-async def cron_refresh_world_audience(request: Request):
+def cron_refresh_world_audience(request: Request):
     """Pull the last 30 days of real traffic from Vercel into
     world_audience_cache, so GET /api/world/audience never has to.
 

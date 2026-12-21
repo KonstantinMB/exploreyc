@@ -293,17 +293,25 @@ class ScraperService:
                     if not hits:
                         break
 
+                    fresh_hits = []
                     for company in hits:
                         cid = company.get('id')
                         if cid is not None:
                             if cid in seen_ids:
                                 continue
                             seen_ids.add(cid)
-                        self._record_company(company)
-                        total_scraped += 1
+                        fresh_hits.append(company)
 
                     current_step += 1
-                    self.db.update_scrape_job(job_id, 'running', total_scraped, current_step)
+                    next_total = total_scraped + len(fresh_hits)
+
+                    def _persist_batch(batch_hits=fresh_hits, next_count=next_total, step=current_step):
+                        for item in batch_hits:
+                            self._record_company(item)
+                        self.db.update_scrape_job(job_id, 'running', next_count, step)
+
+                    await loop.run_in_executor(None, _persist_batch)
+                    total_scraped = next_total
 
                     if progress_callback:
                         await progress_callback({
@@ -317,9 +325,9 @@ class ScraperService:
                         break
 
                     page += 1
-                    await asyncio.sleep(0.2)
+                    await asyncio.sleep(0.05)
 
-            self.db.update_scrape_job(job_id, 'completed', total_scraped, current_step)
+            await loop.run_in_executor(None, lambda: self.db.update_scrape_job(job_id, 'completed', total_scraped, current_step))
 
             if progress_callback:
                 await progress_callback({
