@@ -213,6 +213,8 @@ class AntlerAdapter:
                     logo_url = src
 
             country_raw = _attr("data-filter-country")
+            if country_raw and country_raw.upper() == "DEFAULT":
+                country_raw = None
             sectors_raw = _attr("data-filter-sectors") or ""
             industries = [s.strip() for s in sectors_raw.split("|") if s.strip()]
             year_raw = _attr("data-filter-year")

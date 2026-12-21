@@ -40,8 +40,8 @@ def test_sources_offsets_and_display_names():
     assert from_global_id(8_000_000_007) == ("20vc", 7)
 
 
-def test_registry_registers_speedrun_and_antler():
-    for key in ("a16z", "hackernews", "producthunt", "techstars", "speedrun", "antler"):
+def test_registry_registers_speedrun_antler_and_20vc():
+    for key in ("a16z", "hackernews", "producthunt", "techstars", "speedrun", "antler", "20vc"):
         assert registry.get_adapter(key) is not None
 
 
@@ -57,6 +57,12 @@ def test_geocode_location_exact_partial_and_short_code_safety():
     assert country == "United Kingdom"
 
     assert geocode_location("") == (None, None, None)
+
+    lat, lng, country = geocode_location("Sweden")
+    assert country == "Sweden" and lat is not None and lng is not None
+
+    lat, lng, country = geocode_location("UK")
+    assert country == "United Kingdom" and lat is not None and lng is not None
 
 
 # ---------------------------------------------------------------------------
@@ -409,3 +415,77 @@ def test_admin_ingest_capture_and_terminal_alerts_endpoints(tmp_path, monkeypatc
     r_unsub = client.get(f"/api/terminal/alerts/unsubscribe/{token}")
     assert r_unsub.status_code == 200
     assert r_unsub.json()["unsubscribed"] is True
+
+
+def test_twentyvc_adapter_parses_framer_chunk_and_html_fallback(monkeypatch):
+    import struct
+    from ingestion.twentyvc import TwentyVCAdapter, extract_sector_map, parse_framer_chunk
+
+    def encode_chunk(records):
+        buf = bytearray(struct.pack(">I", len(records)))
+        for rec in records:
+            buf += struct.pack(">H", len(rec))
+            for k, tag, val in rec:
+                kb = k.encode("utf-8")
+                buf += struct.pack(">I", len(kb)) + kb + bytes([tag])
+                if tag == 2:
+                    buf += bytes([1 if val else 0])
+                elif tag in (5, 12):
+                    vb = val.encode("utf-8")
+                    buf += struct.pack(">I", len(vb)) + vb
+                elif tag in (7, 10):
+                    vb = json.dumps(val).encode("utf-8")
+                    buf += struct.pack(">I", len(vb)) + vb
+        return bytes(buf)
+
+    chunk_bytes = encode_chunk([
+        [
+            ("TKx4vX3c1", 12, "Cognition"),
+            ("GcgCCechW", 12, "cognition"),
+            ("L4P02KUYE", 12, "Applied AI lab"),
+            ("B3x6FmtlM", 7, "https://cognition.ai/"),
+            ("uXmLpgANg", 5, "U12FpddaG"),
+            ("ddOvyJHHr", 10, {"src": "https://cdn.example.com/cognition.png"}),
+            ("ySEkzFtEM", 2, False),
+        ]
+    ])
+    parsed = parse_framer_chunk(chunk_bytes)
+    assert parsed[0]["TKx4vX3c1"] == "Cognition"
+
+    sectors = extract_sector_map('case"U12FpddaG":return"Artificial Intelligence";')
+    assert sectors["U12FpddaG"] == "Artificial Intelligence"
+
+    def fake_get(url, **kwargs):
+        resp = MagicMock()
+        resp.ok = True
+        if url.endswith("/portfolio"):
+            resp.text = '<a href="https://framerusercontent.com/sites/test/page.mjs"></a>'
+            resp.text += '<script type="module" src="https://framerusercontent.com/sites/test/page.mjs"></script>'
+        elif url.endswith(".mjs"):
+            resp.text = 'import"https://framerusercontent.com/modules/a/b/Mod.js"'
+        elif url.endswith(".js"):
+            resp.text = 'displayName:"Portfolio",chunks:["./Mod-chunk-default-0.framercms"],case"U12FpddaG":return"Artificial Intelligence"'
+        else:
+            resp.content = chunk_bytes
+        return resp
+
+    monkeypatch.setattr("ingestion.twentyvc.requests.get", fake_get)
+    res = TwentyVCAdapter().fetch(cursor=None)
+    assert len(res.rows) == 1
+    row = res.rows[0]
+    assert row["source"] == "20vc"
+    assert row["name"] == "Cognition"
+    assert row["industry"] == "Artificial Intelligence"
+    assert row["dedupe_key"] == "cognition.ai"
+    assert row["small_logo_thumb_url"] == "https://cdn.example.com/cognition.png"
+
+    # Fallback HTML path when CMS discovery yields nothing
+    fallback = TwentyVCAdapter()._rows_from_html(
+        '<a href="https://www.airwallex.com/" target="_blank">'
+        '<img src="https://cdn.example.com/awx.png">'
+        '<p>Airwallex</p><p>Global payments</p><p>Fintech</p>'
+        '</a>'
+    )
+    assert len(fallback) == 1
+    assert fallback[0]["name"] == "Airwallex"
+    assert fallback[0]["industry"] == "Fintech"

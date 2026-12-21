@@ -390,10 +390,10 @@ export function ComparePage() {
   return (
     <div className="mx-auto max-w-[1480px] px-4 pb-24 pt-6 sm:px-7 lg:pt-10">
       <Helmet>
-        <title>Compare Startups — ExploreYC</title>
+        <title>Compare Startups Side by Side — Funding, Team &amp; Hiring | ExploreYC</title>
         <meta
           name="description"
-          content="Compare startups side by side across Y Combinator, a16z, Product Hunt, and Hacker News — funding, team size, hiring status, cohort, and HQ location."
+          content="Compare startups side by side across Y Combinator, a16z, Speedrun, Antler, 20VC, Product Hunt, and Hacker News — funding, team size, hiring status, cohort, and HQ location."
         />
       </Helmet>
 

@@ -25,9 +25,59 @@ _NEXT_DATA_RE = re.compile(
 _COORDS_LOWER = {city.lower(): coords for city, coords in EXTENDED_LOCATION_COORDS.items()}
 _COORDS_BY_LEN = sorted(EXTENDED_LOCATION_COORDS.items(), key=lambda kv: len(kv[0]), reverse=True)
 
+# Country-level hub fallbacks for sources (e.g. Antler) that publish country names rather than cities.
+_COUNTRY_FALLBACK_COORDS = {
+    "australia": {"lat": -33.8688, "lng": 151.2093, "country": "Australia"},
+    "austria": {"lat": 48.2082, "lng": 16.3738, "country": "Austria"},
+    "belgium": {"lat": 50.8503, "lng": 4.3517, "country": "Belgium"},
+    "brazil": {"lat": -23.5505, "lng": -46.6333, "country": "Brazil"},
+    "bulgaria": {"lat": 42.6977, "lng": 23.3219, "country": "Bulgaria"},
+    "canada": {"lat": 43.6532, "lng": -79.3832, "country": "Canada"},
+    "chile": {"lat": -33.4489, "lng": -70.6693, "country": "Chile"},
+    "colombia": {"lat": 4.7110, "lng": -74.0721, "country": "Colombia"},
+    "denmark": {"lat": 55.6761, "lng": 12.5683, "country": "Denmark"},
+    "egypt": {"lat": 30.0444, "lng": 31.2357, "country": "Egypt"},
+    "estonia": {"lat": 59.4370, "lng": 24.7536, "country": "Estonia"},
+    "finland": {"lat": 60.1699, "lng": 24.9384, "country": "Finland"},
+    "france": {"lat": 48.8566, "lng": 2.3522, "country": "France"},
+    "germany": {"lat": 52.5200, "lng": 13.4050, "country": "Germany"},
+    "india": {"lat": 12.9716, "lng": 77.5946, "country": "India"},
+    "indonesia": {"lat": -6.2088, "lng": 106.8456, "country": "Indonesia"},
+    "ireland": {"lat": 53.3498, "lng": -6.2603, "country": "Ireland"},
+    "israel": {"lat": 32.0853, "lng": 34.7818, "country": "Israel"},
+    "italy": {"lat": 45.4642, "lng": 9.1900, "country": "Italy"},
+    "japan": {"lat": 35.6762, "lng": 139.6503, "country": "Japan"},
+    "kenya": {"lat": -1.2864, "lng": 36.8172, "country": "Kenya"},
+    "korea": {"lat": 37.5665, "lng": 126.9780, "country": "South Korea"},
+    "south korea": {"lat": 37.5665, "lng": 126.9780, "country": "South Korea"},
+    "malaysia": {"lat": 3.1390, "lng": 101.6869, "country": "Malaysia"},
+    "mexico": {"lat": 19.4326, "lng": -99.1332, "country": "Mexico"},
+    "netherlands": {"lat": 52.3676, "lng": 4.9041, "country": "Netherlands"},
+    "nigeria": {"lat": 6.5244, "lng": 3.3792, "country": "Nigeria"},
+    "norway": {"lat": 59.9139, "lng": 10.7522, "country": "Norway"},
+    "philippines": {"lat": 14.5995, "lng": 120.9842, "country": "Philippines"},
+    "poland": {"lat": 52.2297, "lng": 21.0122, "country": "Poland"},
+    "portugal": {"lat": 38.7223, "lng": -9.1393, "country": "Portugal"},
+    "saudi arabia": {"lat": 24.7136, "lng": 46.6753, "country": "Saudi Arabia"},
+    "singapore": {"lat": 1.3521, "lng": 103.8198, "country": "Singapore"},
+    "south africa": {"lat": -33.9249, "lng": 18.4241, "country": "South Africa"},
+    "spain": {"lat": 40.4168, "lng": -3.7038, "country": "Spain"},
+    "sweden": {"lat": 59.3293, "lng": 18.0686, "country": "Sweden"},
+    "switzerland": {"lat": 47.3769, "lng": 8.5417, "country": "Switzerland"},
+    "thailand": {"lat": 13.7563, "lng": 100.5018, "country": "Thailand"},
+    "uae": {"lat": 25.2048, "lng": 55.2708, "country": "United Arab Emirates"},
+    "united arab emirates": {"lat": 25.2048, "lng": 55.2708, "country": "United Arab Emirates"},
+    "uk": {"lat": 51.5074, "lng": -0.1278, "country": "United Kingdom"},
+    "united kingdom": {"lat": 51.5074, "lng": -0.1278, "country": "United Kingdom"},
+    "us": {"lat": 37.7749, "lng": -122.4194, "country": "United States"},
+    "usa": {"lat": 37.7749, "lng": -122.4194, "country": "United States"},
+    "united states": {"lat": 37.7749, "lng": -122.4194, "country": "United States"},
+    "vietnam": {"lat": 10.8231, "lng": 106.6297, "country": "Vietnam"},
+}
+
 
 def geocode_location(location: Optional[str]) -> Tuple[Optional[float], Optional[float], Optional[str]]:
-    """Geocode a location string using EXTENDED_LOCATION_COORDS (exact or partial city match)."""
+    """Geocode a location string using EXTENDED_LOCATION_COORDS, falling back to country hubs."""
     if not location or not isinstance(location, str):
         return None, None, None
     loc = location.strip()
@@ -53,6 +103,12 @@ def geocode_location(location: Optional[str]) -> Tuple[Optional[float], Optional
             if re.search(rf"\b{re.escape(city_lower)}\b", loc_lower):
                 return coords["lat"], coords["lng"], coords["country"]
         elif city_lower in loc_lower:
+            return coords["lat"], coords["lng"], coords["country"]
+
+    # 3. Country-level fallback (used when upstream gives e.g. "Sweden" or "UK")
+    for cand in candidates:
+        coords = _COUNTRY_FALLBACK_COORDS.get(cand.lower())
+        if coords:
             return coords["lat"], coords["lng"], coords["country"]
 
     return None, None, None

@@ -152,7 +152,7 @@ export function BatchWrappedPage() {
   return (
     <>
       <Helmet>
-        <title>{stats.batch} Wrapped - ExploreYC</title>
+        <title>{`${stats.batch} Batch Wrapped — Cohort Analytics & Insights | ExploreYC`}</title>
         <meta
           name="description"
           content={`Explore ${stats.batch} batch wrapped: ${stats.total_companies} companies, ${stats.hiring_percentage}% hiring, top industry ${stats.top_industries[0]?.name}`}
