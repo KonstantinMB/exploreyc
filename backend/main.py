@@ -769,6 +769,29 @@ def _space_has_logo(row: dict) -> bool:
     return url.startswith("http") and "clearbit.com" not in url and "missing" not in url
 
 
+_space_memo: dict = {"version": None, "tags": {}, "results": {}}
+
+
+def _space_tags_cached(row: dict) -> set:
+    key = row.get("id")
+    hit = _space_memo["tags"].get(key)
+    if hit is None:
+        hit = _space_memo["tags"][key] = frozenset(_space_tags(row))
+    return hit
+
+
+def _company_space_cached(base: dict, limit: int) -> dict:
+    """Same answer until the company cache rebuilds; the first call per company pays for the scan."""
+    if _space_memo["version"] != company_cache.version:
+        _space_memo.update(version=company_cache.version, tags={}, results={})
+    key = (base.get("id"), limit)
+    if key not in _space_memo["results"]:
+        if len(_space_memo["results"]) > 5000:
+            _space_memo["results"].clear()
+        _space_memo["results"][key] = _company_space(base, limit)
+    return _space_memo["results"][key]
+
+
 def _company_space(base: dict, limit: int) -> dict:
     industry = (base.get("industry") or "").casefold()
     sub = (base.get("subindustry") or "").casefold()
@@ -780,7 +803,7 @@ def _company_space(base: dict, limit: int) -> dict:
             continue
         r_sub = (row.get("subindustry") or "").casefold()
         r_ind = (row.get("industry") or "").casefold()
-        overlap = len(tags & _space_tags(row)) if tags else 0
+        overlap = len(tags & _space_tags_cached(row)) if tags else 0
         if sub and r_sub == sub:
             same_sub.append(row)
         if industry and r_ind == industry:
@@ -815,7 +838,7 @@ async def get_company_space(company_id: int, limit: int = 9):
     base = company_cache.get_company_by_id(company_id)
     if not base:
         raise HTTPException(status_code=404, detail="Company not found")
-    return await run_in_threadpool(_company_space, base, max(1, min(limit, 24)))
+    return await run_in_threadpool(_company_space_cached, base, max(1, min(limit, 24)))
 
 
 @app.get("/api/companies/{company_id}")
