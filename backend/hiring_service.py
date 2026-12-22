@@ -282,7 +282,10 @@ class HiringBoardService:
         data = yc_jobs.fetch_all(company_slugs)
         before = db.count_hiring_jobs() if hasattr(db, "count_hiring_jobs") else 0
         if not data["jobs"]:
-            return {"success": False, "reason": "no jobs fetched", **{k: data[k] for k in ("pages", "failed")}}
+            self.last_refresh = {"success": False, "reason": "no jobs fetched", "pages": data["pages"],
+                                 "failed": data["failed"], "statuses": data.get("statuses", {}),
+                                 "finished_at": datetime.now().isoformat()}
+            return self.last_refresh
         if not db.update_hiring_board(data):
             return {"success": False, "reason": "database upsert failed"}
         removed = 0
@@ -290,8 +293,12 @@ class HiringBoardService:
         if healthy and hasattr(db, "prune_hiring_board"):
             removed = db.prune_hiring_board([j["id"] for j in data["jobs"]])
         self.cache.refresh(db)
-        return {"success": True, "companies": len(data["companies"]), "jobs": len(data["jobs"]),
-                "removed_closed": removed, "pruned": healthy, "pages": data["pages"], "failed": data["failed"]}
+        self.last_refresh = {
+            "success": True, "companies": len(data["companies"]), "jobs": len(data["jobs"]),
+            "removed_closed": removed, "pruned": healthy, "pages": data["pages"], "failed": data["failed"],
+            "statuses": data.get("statuses", {}), "finished_at": datetime.now().isoformat(),
+        }
+        return self.last_refresh
 
     def update_hiring_data(self, db: Any):
         """
