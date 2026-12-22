@@ -13,6 +13,9 @@ import { ContactFormModal } from './components/ContactFormModal';
 import { Footer } from './components/Footer';
 import { LoadingScreen } from './components/LoadingScreen';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
+import { CookieBanner } from './components/CookieBanner';
+import { useConsent } from './lib/consent';
+const PrivacyPage = React.lazy(() => import('./pages/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
 const HomePage = React.lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })));
 
 import { PageTitleManager } from './components/PageTitleManager';
@@ -469,6 +472,7 @@ function AnimatedRoutes() {
         <Route path="founders/leaderboard" element={<FounderLeaderboardPage />} />
         <Route path="founder/:slug" element={<FounderProfilePage />} />
         <Route path="roadmap" element={<RoadmapPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
         <Route path="share" element={<ShareHub />} />
         {/* Public API developer portal — in-platform (navbar, burger, ⌘K) */}
         <Route path="api-docs" element={<ApiDocsPage />} />
@@ -479,6 +483,11 @@ function AnimatedRoutes() {
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
+}
+
+/** Optional trackers load only after the visitor accepts (see lib/consent). */
+function ConsentedAnalytics() {
+  return useConsent() === 'granted' ? <Analytics /> : null;
 }
 
 function App() {
@@ -493,8 +502,9 @@ function App() {
               <React.Suspense fallback={<PageLoader />}><AnimatedRoutes /></React.Suspense>
             </AppProvider>
           </DevAuthProvider>
+          <CookieBanner />
         </BrowserRouter>
-        <Analytics />
+        <ConsentedAnalytics />
       </HelmetProvider>
     </QueryClientProvider>
   );
