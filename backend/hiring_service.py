@@ -1,6 +1,7 @@
 """
 Optimized Hiring Board Service
-- Fetches hiring data from WorkAtAStartup API
+- Fetches live postings from each hiring YC company's public jobs page (yc_jobs.py);
+  the WorkAtAStartup API below returns 404 since 2026 and is kept only as a fallback
 - Stores in database
 - Loads into memory on startup
 - Daily scheduler updates new jobs
@@ -46,6 +47,15 @@ class HiringBoardCache:
                 data = db.get_hiring_board()
                 self.companies = data.get("companies", [])
                 self.jobs = data.get("jobs", [])
+                for job in self.jobs:
+                    # YC-sourced postings keep their currency in raw_json (the upsert has no column for it).
+                    if not job.get("salary_currency") and job.get("raw_json"):
+                        raw = job["raw_json"]
+                        try:
+                            raw = json.loads(raw) if isinstance(raw, str) else raw
+                            job["salary_currency"] = (raw or {}).get("salary_currency") or "USD"
+                        except (ValueError, TypeError):
+                            pass
                 self.last_updated = datetime.now()
                 logger.info(f"Loaded hiring cache: {len(self.companies)} companies, {len(self.jobs)} jobs")
                 self._calculate_stats()
@@ -261,6 +271,27 @@ class HiringBoardService:
         except Exception as e:
             logger.error(f"Error fetching from WorkAtAStartup API: {e}")
             return None
+
+    def update_from_yc(self, db: Any, company_slugs: List[str]) -> Dict[str, Any]:
+        """Refresh the board from YC company jobs pages, then drop postings that closed.
+
+        Pruning only happens when the crawl looks complete (most pages readable and at least
+        half as many jobs as before), so an outage or block never empties the board.
+        """
+        import yc_jobs
+        data = yc_jobs.fetch_all(company_slugs)
+        before = db.count_hiring_jobs() if hasattr(db, "count_hiring_jobs") else 0
+        if not data["jobs"]:
+            return {"success": False, "reason": "no jobs fetched", **{k: data[k] for k in ("pages", "failed")}}
+        if not db.update_hiring_board(data):
+            return {"success": False, "reason": "database upsert failed"}
+        removed = 0
+        healthy = data["failed"] <= 0.2 * max(1, data["pages"]) and len(data["jobs"]) >= 0.5 * before
+        if healthy and hasattr(db, "prune_hiring_board"):
+            removed = db.prune_hiring_board([j["id"] for j in data["jobs"]])
+        self.cache.refresh(db)
+        return {"success": True, "companies": len(data["companies"]), "jobs": len(data["jobs"]),
+                "removed_closed": removed, "pruned": healthy, "pages": data["pages"], "failed": data["failed"]}
 
     def update_hiring_data(self, db: Any):
         """

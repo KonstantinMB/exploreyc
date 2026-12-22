@@ -2408,7 +2408,7 @@ async def cron_enrich_companies(request: Request, background_tasks: BackgroundTa
 
 @app.post("/api/cron/update-hiring-board")
 async def update_hiring_board_cron(request: Request, background_tasks: BackgroundTasks):
-    """Update hiring board data from WorkAtAStartup API (triggered by daily cron)"""
+    """Refresh the hiring board from live YC company jobs pages (triggered by daily cron)."""
     _verify_cron_secret(request)
 
     sync_mode = request.query_params.get("sync", "").lower() in ("1", "true", "yes")
@@ -2416,20 +2416,19 @@ async def update_hiring_board_cron(request: Request, background_tasks: Backgroun
     def _update_hiring():
         try:
             hiring_service = get_hiring_service()
-            success = hiring_service.update_hiring_data(db)
-            logger.info(f"Hiring board update {'completed' if success else 'failed'}")
-            return {"success": success}
+            rows = company_cache.get_companies(
+                limit=company_cache.get_stats()["total_all_companies"], source="yc", is_hiring=True)
+            slugs = [r["slug"] for r in rows if r.get("slug")]
+            result = hiring_service.update_from_yc(db, slugs)
+            logger.info(f"Hiring board update: {result}")
+            return result
         except Exception as e:
             logger.error(f"Hiring board update error: {e}")
             return {"success": False, "error": str(e)}
 
     if sync_mode:
         result = await run_in_threadpool(_update_hiring)
-        return {
-            "success": result.get("success", False),
-            "status": "completed",
-            "message": "Hiring board updated (sync mode)"
-        }
+        return {"status": "completed", **result}
 
     background_tasks.add_task(_update_hiring)
     return {

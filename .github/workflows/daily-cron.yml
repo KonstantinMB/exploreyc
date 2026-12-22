@@ -4,6 +4,8 @@ on:
   schedule:
     # Daily scrape at 2 AM UTC
     - cron: '0 2 * * *'
+    # Hiring board refresh from YC company jobs pages at 2:15 AM UTC (after the YC scrape)
+    - cron: '15 2 * * *'
     # Multi-source sync (Hacker News, ...) at 2:30 AM UTC (after scrape, before pre-warm)
     - cron: '30 2 * * *'
     # Send digests at 10 AM UTC
@@ -27,6 +29,19 @@ jobs:
             -H "Content-Type: application/json" \
             -v
         timeout-minutes: 10
+
+  update-hiring:
+    runs-on: ubuntu-latest
+    # Refresh live job postings at 2:15 AM UTC (after the 2 AM YC scrape updates hiring flags)
+    if: github.event.schedule == '15 2 * * *' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Refresh hiring board from YC company jobs pages
+        run: |
+          curl -f --show-error -X POST "${{ secrets.BACKEND_URL }}/api/cron/update-hiring-board" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            -v
+        timeout-minutes: 5
 
   sync-sources:
     runs-on: ubuntu-latest
