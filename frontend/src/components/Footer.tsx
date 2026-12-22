@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Github } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { openSupport } from '../lib/support';
+import { resetConsent } from '../lib/consent';
 import { BuyMeCoffeeLogo } from './BuyMeCoffeeLogo';
 import { ProductHuntBadge } from './ProductHuntBadge';
 import { Brand } from './ui/Logo';
@@ -40,6 +41,8 @@ export function Footer() {
             <a href="https://github.com/KonstantinMB/exploreyc" target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 hover:text-foreground"><Github className="size-3.5" /> GitHub</a>
             <button type="button" onClick={() => setContactFormOpen(true)} className="hover:text-foreground">Contact</button>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <button type="button" onClick={resetConsent} className="hover:text-foreground">Cookie settings</button>
             <button type="button" onClick={() => openSupport('footer')}
               className="inline-flex items-center gap-1.5 font-medium text-[var(--w-accent-ink)]">
               <BuyMeCoffeeLogo className="size-3.5" /> Buy me a coffee
