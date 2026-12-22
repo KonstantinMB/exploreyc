@@ -1,36 +1,27 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
-  Wrench, BookOpen, Map as MapIcon, DollarSign, Share2, Megaphone, Plug, GitCompareArrows,
-  Moon, Sun, Search, Briefcase, Mail, Terminal, ChevronDown, Code2,
-  LayoutDashboard, LogOut, Trophy, PanelTop, CreditCard,
+  Moon, Sun, Search, Mail, Terminal, ChevronDown, Code2, Plug, Share2,
+  LayoutDashboard, LogOut, PanelTop,
 } from 'lucide-react';
+import { FEATURES, FEATURE_GROUPS } from '../lib/features';
 import { useApp } from '../contexts/AppContext';
 import { useDevAuth } from '../contexts/DevAuthContext';
 import { Avatar } from './ui/Avatar';
 import { Brand } from './ui/Logo';
 
-const primary = [
-  ['/database', 'Database'],
-  ['/world', 'World'],
-  ['/analytics', 'Insights'],
-  ['/api-docs', 'API'],
-  ['/mcp', 'MCP'],
+// Visible tabs; `wide` ones appear from xl up so the bar never crowds on laptops.
+const primary: { path: string; label: string; wide?: boolean }[] = [
+  { path: '/database', label: 'Database' },
+  { path: '/world', label: 'World' },
+  { path: '/compare', label: 'Compare' },
+  { path: '/hiring', label: 'Hiring', wide: true },
+  { path: '/analytics', label: 'Insights', wide: true },
+  { path: '/mcp', label: 'MCP' },
+  { path: '/pricing', label: 'Pricing' },
 ];
 
-const more = [
-  { label: 'Compare', icon: GitCompareArrows, path: '/compare' },
-  { label: 'Hiring', icon: Briefcase, path: '/hiring' },
-  { label: 'Funding', icon: DollarSign, path: '/funding' },
-  { label: 'Founders', icon: BookOpen, path: '/founders' },
-  { label: 'Founder ranks', icon: Trophy, path: '/founders/leaderboard' },
-  { label: 'Tools', icon: Wrench, path: '/tools' },
-  { label: 'Roadmap', icon: MapIcon, path: '/roadmap' },
-  ...(['1', 'true'].includes(import.meta.env.VITE_SHOW_SHARE_NAV)
-    ? [{ label: 'Share', icon: Share2, path: '/share' }] : []),
-  { label: 'Pricing', icon: CreditCard, path: '/pricing' },
-  { label: 'Advertise', icon: Megaphone, path: '/advertise' },
-];
+const showShare = ['1', 'true'].includes(import.meta.env.VITE_SHOW_SHARE_NAV);
 
 const panel = 'absolute right-0 top-full mt-2 z-50 border border-border bg-popover rounded-lg shadow-xl p-1.5 max-h-[calc(100dvh-100px)] overflow-y-auto';
 const row = 'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-foreground';
@@ -71,24 +62,45 @@ export function Navbar() {
       <div className="container flex h-14 items-center justify-between gap-3 px-4">
         <Link to="/" aria-label="ExploreYC home"><Brand /></Link>
         <div className="flex items-center gap-0.5">
-          {primary.map(([path, label]) => (
-            <NavLink key={path} to={path} className={tab}>{label}</NavLink>
+          {primary.map(({ path, label, wide }) => (
+            <NavLink key={path} to={path} className={`${tab} ${wide ? 'hidden xl:flex' : ''}`}>{label}</NavLink>
           ))}
           <div className="relative" ref={menu === 'more' ? panelRef : null}>
             <button onClick={() => setMenu(menu === 'more' ? null : 'more')} aria-expanded={menu === 'more'}
-              className={`${tab} ${more.some(item => pathname === item.path) ? 'bg-muted text-foreground' : ''}`}>
-              More <ChevronDown className="size-3.5" />
+              className={`${tab} ${menu === 'more' ? 'bg-muted text-foreground' : ''}`}>
+              Explore <ChevronDown className={`size-3.5 transition-transform ${menu === 'more' ? 'rotate-180' : ''}`} />
             </button>
             {menu === 'more' && (
-              <div className={`${panel} w-52`}>
-                {more.map(({ path, label, icon: Icon }) => (
-                  <NavLink key={path} end to={path} onClick={close} className={row}>
-                    <Icon className="size-4" /> {label}
-                  </NavLink>
-                ))}
-                <button onClick={() => { close(); setContactFormOpen(true); }} className={`${row} w-full`}>
-                  <Mail className="size-4" /> Contact
-                </button>
+              <div className={`${panel} -right-40 w-[560px] p-3`}>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                  {FEATURE_GROUPS.map((group) => (
+                    <div key={group}>
+                      <div className="px-2 pb-1 font-mono text-[11px] font-semibold text-muted-foreground">{group}</div>
+                      {FEATURES.filter((f) => f.group === group).map(({ path, label, blurb, icon: Icon }) => (
+                        <NavLink key={path} end to={path} onClick={close}
+                          className="group flex items-start gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted aria-[current=page]:bg-muted">
+                          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-[#ff6600]/10 text-[var(--w-accent-ink)] group-hover:bg-[#ff6600] group-hover:text-black">
+                            <Icon className="size-4" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium text-foreground">{label}</span>
+                            <span className="block text-xs leading-snug text-muted-foreground">{blurb}</span>
+                          </span>
+                        </NavLink>
+                      ))}
+                      {group === 'Company' && (
+                        <button onClick={() => { close(); setContactFormOpen(true); }}
+                          className="flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-muted">
+                          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-[#ff6600]/10 text-[var(--w-accent-ink)]"><Mail className="size-4" /></span>
+                          <span><span className="block text-sm font-medium">Contact</span><span className="block text-xs text-muted-foreground">Questions, data fixes, partnerships.</span></span>
+                        </button>
+                      )}
+                      {group === 'Company' && showShare && (
+                        <NavLink to="/share" onClick={close} className={row}><Share2 className="size-4" /> Share</NavLink>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

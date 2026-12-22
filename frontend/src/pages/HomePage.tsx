@@ -3,12 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
-  Braces,
   Check,
   Copy,
   Search,
   Sparkles,
-  SquareTerminal,
 } from 'lucide-react'
 import { ChatGptLogo, ClaudeLogo, CursorLogo, VsCodeLogo } from '../components/ui/AiClientLogos'
 import { useApp } from '../contexts/AppContext'
@@ -19,6 +17,7 @@ import { HomeWorld, WorldShowcase } from '../components/home/HomeWorld'
 import { ProductHuntBadge } from '../components/ProductHuntBadge'
 import { PH_LAUNCH, productHuntEmbedSrc, productHuntLaunchState } from '../lib/productHuntLaunch'
 import { LiveTrafficBadge } from '../components/LiveTrafficBadge'
+import { FEATURES } from '../lib/features'
 import SponsorSlot from '../components/SponsorSlot'
 
 const searches = {
@@ -122,36 +121,10 @@ function DiscoverySearch() {
   )
 }
 
-const tools = [
-  {
-    title: 'Terminal',
-    to: '/terminal',
-    renderIcon: () => <SquareTerminal size={22} className="mt-1 shrink-0 text-[var(--w-accent-ink)]" />,
-    text: 'Build a watchlist and spot live hiring, team, and funding changes across startups.',
-  },
-  {
-    title: 'Claude & ChatGPT',
-    to: '/mcp',
-    renderIcon: () => (
-      <span className="mt-1 flex shrink-0 items-center gap-1" aria-hidden="true">
-        <ClaudeLogo size={20} />
-        <ChatGptLogo size={19} />
-      </span>
-    ),
-    text: 'Connect ExploreYC via MCP to research companies and competitors in your AI assistant.',
-  },
-  {
-    title: 'REST API',
-    to: '/api-docs',
-    renderIcon: () => <Braces size={22} className="mt-1 shrink-0 text-[var(--w-accent-ink)]" />,
-    text: 'Query companies, founders, batches, and hiring signals directly from your own app.',
-  },
-]
-
 const integrations = {
   mcp: {
     label: 'MCP (Claude & ChatGPT)',
-    caption: 'Streamable HTTP · 11 research tools · No API key required',
+    caption: 'Streamable HTTP · 12 research tools · No API key required',
     snippet: 'https://api.exploreyc.com/mcp',
     cta: { label: 'Open MCP setup', to: '/mcp' },
     secondary: { label: 'Open Terminal', to: '/terminal' },
@@ -302,19 +275,26 @@ export function HomePage() {
           ))}
         </div>
 
-        <nav aria-label="Research tools" className="grid gap-5 py-8 md:grid-cols-3 md:gap-8 lg:py-10">
-          {tools.map(({ title, to, renderIcon, text }) => (
-            <Link key={to} to={to} className="group flex gap-3">
-              {renderIcon()}
-              <div>
-                <span className="flex items-center gap-2 text-lg font-semibold tracking-tight group-hover:underline">
-                  {title} <ArrowRight size={16} />
+        <section aria-labelledby="features-title" className="py-8 lg:py-10">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+            <h2 id="features-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Everything in ExploreYC</h2>
+            <p className="text-sm text-muted-foreground">Free to use. No sign-up for the web or the MCP.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
+            {FEATURES.map(({ path, label, blurb, icon: Icon }) => (
+              <Link key={path} to={path}
+                className="group relative flex flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#ff6600]/60 hover:shadow-[0_10px_28px_-14px_rgba(255,102,0,0.45)] motion-reduce:hover:translate-y-0 sm:p-4">
+                <span className="flex size-9 items-center justify-center rounded-lg bg-[#ff6600]/10 text-[var(--w-accent-ink)] transition-colors group-hover:bg-[#ff6600] group-hover:text-black">
+                  <Icon size={18} />
                 </span>
-                <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">{text}</p>
-              </div>
-            </Link>
-          ))}
-        </nav>
+                <span className="flex items-center gap-1 text-sm font-semibold tracking-tight sm:text-base">
+                  {label} <ArrowRight size={14} className="opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
+                </span>
+                <span className="text-xs leading-snug text-muted-foreground sm:text-sm">{blurb}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <WorldShowcase />
 
