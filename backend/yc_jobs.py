@@ -12,6 +12,7 @@ import json
 import logging
 import re
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
@@ -108,14 +109,31 @@ def map_company(company: dict) -> dict:
     }
 
 
-def fetch_company_jobs(slug: str, session: Optional[requests.Session] = None) -> Optional[dict]:
-    """One company's postings in hiring_jobs shape, or None when the page can't be read."""
+def fetch_company_jobs(slug: str, session: Optional[requests.Session] = None,
+                       statuses: Optional[Counter] = None, retries: int = 3) -> Optional[dict]:
+    """One company's postings in hiring_jobs shape, or None when the page can't be read.
+
+    Backs off on 429/503 (honouring Retry-After): YC throttles bursts from server IPs.
+    """
     http = session or requests
-    try:
-        resp = http.get(f"{YC}/companies/{slug}/jobs", headers={"User-Agent": USER_AGENT}, timeout=20)
-    except requests.RequestException as e:
-        logger.debug("YC jobs fetch failed for %s: %s", slug, e)
-        return None
+    resp = None
+    for attempt in range(retries + 1):
+        try:
+            resp = http.get(f"{YC}/companies/{slug}/jobs", headers={"User-Agent": USER_AGENT}, timeout=20)
+        except requests.RequestException as e:
+            logger.debug("YC jobs fetch failed for %s: %s", slug, e)
+            if statuses is not None:
+                statuses["error"] += 1
+            return None
+        if resp.status_code not in (429, 503) or attempt == retries:
+            break
+        try:
+            wait = float(resp.headers.get("Retry-After") or 0)
+        except ValueError:
+            wait = 0
+        time.sleep(min(60.0, wait or 5.0 * (attempt + 1)))
+    if statuses is not None:
+        statuses[resp.status_code] += 1
     if resp.status_code != 200:
         return None
     props = parse_page(resp.text)
@@ -128,14 +146,19 @@ def fetch_company_jobs(slug: str, session: Optional[requests.Session] = None) ->
     }
 
 
-def fetch_all(slugs: List[str], workers: int = 3, pause: float = 0.2) -> Dict[str, list]:
-    """Walk companies politely (a few requests a second). Returns companies, jobs and counts."""
+def fetch_all(slugs: List[str], workers: int = 1, pause: float = 0.8) -> Dict[str, list]:
+    """Walk companies politely (about one request a second from one worker).
+
+    Parallel bursts from Railway got throttled (267 of ~5,000 postings came back), so the
+    nightly crawl trades speed (~30 min for ~1,500 companies) for completeness.
+    """
     companies, jobs, failed = [], [], 0
+    statuses: Counter = Counter()
     session = requests.Session()
 
     def one(slug):
         time.sleep(pause)
-        return fetch_company_jobs(slug, session)
+        return fetch_company_jobs(slug, session, statuses)
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for result in pool.map(one, slugs):
@@ -145,6 +168,7 @@ def fetch_all(slugs: List[str], workers: int = 3, pause: float = 0.2) -> Dict[st
             if result["jobs"]:
                 companies.append(result["company"])
                 jobs.extend(result["jobs"])
-    logger.info("YC jobs: %d companies with %d jobs from %d pages (%d unreadable)",
-                len(companies), len(jobs), len(slugs), failed)
-    return {"companies": companies, "jobs": jobs, "pages": len(slugs), "failed": failed}
+    logger.info("YC jobs: %d companies with %d jobs from %d pages (%d unreadable, statuses %s)",
+                len(companies), len(jobs), len(slugs), failed, dict(statuses))
+    return {"companies": companies, "jobs": jobs, "pages": len(slugs), "failed": failed,
+            "statuses": {str(k): v for k, v in statuses.items()}}

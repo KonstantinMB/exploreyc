@@ -2406,6 +2406,13 @@ async def cron_enrich_companies(request: Request, background_tasks: BackgroundTa
     }
 
 
+@app.get("/api/cron/update-hiring-board/status")
+async def update_hiring_board_status(request: Request):
+    """Result of the last hiring refresh in this process (counts and HTTP statuses, no job data)."""
+    _verify_cron_secret(request)
+    return getattr(get_hiring_service(), "last_refresh", None) or {"status": "no refresh since last restart"}
+
+
 @app.post("/api/cron/update-hiring-board")
 async def update_hiring_board_cron(request: Request, background_tasks: BackgroundTasks):
     """Refresh the hiring board from live YC company jobs pages (triggered by daily cron)."""

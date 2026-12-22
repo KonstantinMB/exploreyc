@@ -87,3 +87,24 @@ def test_empty_crawl_changes_nothing(monkeypatch):
     db = FakeDB(before=10)
     res = _service(monkeypatch, jobs=0).update_from_yc(db, ["a"])
     assert res["success"] is False and db.upserted is None
+
+
+def test_backs_off_on_throttle_then_succeeds(monkeypatch):
+    from collections import Counter
+    calls = []
+
+    class Resp:
+        def __init__(self, code):
+            self.status_code = code
+            self.headers = {"Retry-After": "1"} if code == 429 else {}
+            self.text = _page({"company": COMPANY, "jobPostings": [POSTING]})
+
+    def fake_get(*a, **k):
+        calls.append(1)
+        return Resp(429 if len(calls) == 1 else 200)
+
+    monkeypatch.setattr(yc_jobs.requests, "get", fake_get)
+    monkeypatch.setattr(yc_jobs.time, "sleep", lambda s: None)
+    statuses = Counter()
+    out = yc_jobs.fetch_company_jobs("acme", statuses=statuses)
+    assert len(calls) == 2 and out and len(out["jobs"]) == 1 and statuses[200] == 1
